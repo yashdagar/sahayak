@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sahayak.auth.models import User
 from sahayak.auth.schemas import LoginRequest, RefreshRequest, SignupRequest, TokenPair, UserOut
 from sahayak.auth.service import AuthError, AuthService, IssuedTokens
+from sahayak.auth.sessions import RefreshSessions
 from sahayak.core.db import get_session
 from sahayak.core.rate_limit import rate_limit
 
@@ -17,7 +18,9 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 def get_service(request: Request, session: SessionDep) -> AuthService:
-    return AuthService(session, request.app.state.settings)
+    settings = request.app.state.settings
+    sessions = RefreshSessions(request.app.state.redis, settings.refresh_token_days * 86400)
+    return AuthService(session, settings, sessions)
 
 
 ServiceDep = Annotated[AuthService, Depends(get_service)]

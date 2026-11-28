@@ -1,4 +1,5 @@
 import httpx
+from fakeredis import FakeAsyncRedis
 
 from sahayak.core.rate_limit import SlidingWindowLimiter
 from tests.conftest import MakeClient, signup
@@ -8,7 +9,7 @@ async def test_health_responds_ok(client: httpx.AsyncClient) -> None:
     response = await client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"ok": True}
+    assert response.json() == {"ok": True, "database": True, "redis": True}
 
 
 async def test_responses_carry_security_headers(client: httpx.AsyncClient) -> None:
@@ -83,7 +84,7 @@ async def test_cors_allows_only_configured_origins(make_client: MakeClient) -> N
 
 async def test_limiter_frees_capacity_once_the_window_passes() -> None:
     now = [0.0]
-    limiter = SlidingWindowLimiter(clock=lambda: now[0])
+    limiter = SlidingWindowLimiter(FakeAsyncRedis(decode_responses=True), clock=lambda: now[0])
 
     first = await limiter.hit("k", limit=1, window=10)
     blocked = await limiter.hit("k", limit=1, window=10)
@@ -96,7 +97,7 @@ async def test_limiter_frees_capacity_once_the_window_passes() -> None:
 
 
 async def test_limiter_counts_keys_independently() -> None:
-    limiter = SlidingWindowLimiter(clock=lambda: 0.0)
+    limiter = SlidingWindowLimiter(FakeAsyncRedis(decode_responses=True), clock=lambda: 0.0)
 
     await limiter.hit("a", limit=1, window=10)
 

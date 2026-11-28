@@ -13,11 +13,23 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build: ./backend
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sahayak}:${POSTGRES_PASSWORD:-sahayak-local-only}@db:5432/${POSTGRES_DB:-sahayak}
+      REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
@@ -25,6 +37,8 @@ services:
       SMS_API_KEY: ${SMS_API_KEY:-}
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   web:
@@ -37,3 +51,4 @@ services:
 
 volumes:
   db-data:
+  redis-data:

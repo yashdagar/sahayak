@@ -81,18 +81,21 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 
 - `app/`: Flutter app for web, Android and iOS. Riverpod state, go_router navigation, and a design system in `lib/core/design` (tokens, type scale, buttons, fields, messages). Light theme, black reserved for the main action, saffron as the single accent.
 - `backend/`: FastAPI service in Python 3.12, managed with uv. Data model, multi-person accounts and the form catalog: [docs/data-model.md](docs/data-model.md). Agent skeleton: [docs/agents.md](docs/agents.md).
-- `docker-compose.yml`: Postgres, the API, and nginx serving the Flutter web build on port 3000 with `/api` proxied to the backend.
+- `docker-compose.yml`: Postgres (users, conversations, applications), Redis (sessions, rate limits, idempotency), the API, and nginx serving the Flutter web build on port 3000 with `/api` proxied to the backend.
 
 ## Security
 
 Written from scratch in `backend/src/sahayak`:
 
-- Passwords hashed with argon2, with a policy that rejects short, common or email-based passwords.
+- Passwords hashed with Argon2id (3 passes, 64 MiB, 4 lanes, 16-byte salt), with a policy that rejects short, common or email-based passwords.
 - 15-minute JWT access tokens and 14-day refresh tokens that rotate on every use; reusing an old refresh token signs out the whole session.
 - Account lockout after repeated failed logins, with the same error for unknown emails and wrong passwords.
-- Sliding-window rate limits per client on every route, stricter on auth.
+- Sliding-window rate limits per client on every route, stricter on auth, kept in Redis so they hold across restarts and instances.
 - Request body size limits, strict CORS, and security headers on every response.
-- Refresh tokens stored hashed on the server and in secure storage on the device.
+- Refresh tokens stored only as SHA-256 hashes in Redis with an expiry, and in secure storage on the device.
+- Every mutating API call except auth needs an `Idempotency-Key` header. A retry with the same key gets the first response back (`Idempotent-Replayed: true`) instead of doing the work twice; the same key with a different body is refused.
+- One JSON log line per request with a request ID (`X-Request-ID`), method, path, status and duration. Bodies, tokens and query strings are never logged.
+- `/api/health` checks Postgres and Redis; if either is down it fails and the app stops until it is back.
 
 ## Quality
 

@@ -4,10 +4,12 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from argon2 import PasswordHasher
+from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError
 
-_hasher = PasswordHasher()
+_hasher = PasswordHasher(
+    time_cost=3, memory_cost=64 * 1024, parallelism=4, hash_len=32, salt_len=16, type=Type.ID
+)
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
 
 COMMON_PASSWORDS = frozenset(
