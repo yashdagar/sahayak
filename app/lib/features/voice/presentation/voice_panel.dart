@@ -11,6 +11,7 @@ import '../application/voice_controller.dart';
 import 'voice_copy.dart';
 import 'voice_wave.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/design/components/app_lottie.dart';
 
 class VoicePanel extends ConsumerStatefulWidget {
   const VoicePanel({super.key, this.web = kIsWeb});
@@ -60,9 +61,6 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
           child: _StatusCard(
             key: ValueKey((state.phase, state.interruption)),
             copy: copy,
-            busy:
-                state.phase == VoicePhase.checking ||
-                state.phase == VoicePhase.requestingPermission,
             onAction: switch (copy.action) {
               VoiceAction.allowMicrophone ||
               VoiceAction.retryPermission => () => unawaited(controller.allowMicrophone()),
@@ -111,10 +109,9 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
 }
 
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({super.key, required this.copy, required this.busy, this.onAction});
+  const _StatusCard({super.key, required this.copy, this.onAction});
 
   final VoiceCopy copy;
-  final bool busy;
   final VoidCallback? onAction;
 
   @override
@@ -150,15 +147,13 @@ class _StatusCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: busy
-                      ? const Padding(
-                          padding: EdgeInsets.all(3),
-                          child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.ink),
-                        )
-                      : Icon(icon, color: fg, size: 24),
+                SizedBox.square(
+                  dimension: 44,
+                  child: Center(
+                    child: copy.animation == null
+                        ? Icon(icon, color: fg, size: 26)
+                        : AppLottie(copy.animation!, size: 44),
+                  ),
                 ),
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
