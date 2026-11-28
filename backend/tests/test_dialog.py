@@ -1,9 +1,13 @@
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
+import pytest
 
 from sahayak.dialog.engine import DialogState, Event, Kind, Phase, start, step
-from tests.conftest import signup
+from sahayak.dialog.understanding import Command, Extraction, Reply
+from tests.conftest import MakeClient, signup
+from tests.scripted import NO, NOTHING, YES, ScriptedUnderstander, meaning
 
 
 def said(events: list[Event]) -> list[dict[str, Any]]:
@@ -14,25 +18,36 @@ def last_said(events: list[Event]) -> dict[str, Any]:
     return said(events)[-1]
 
 
-def talk(*lines: str) -> tuple[DialogState, list[Event]]:
+def talk(*lines: Extraction) -> tuple[DialogState, list[Event]]:
     state, events = start()
     for line in lines:
         state, events = step(state, line)
     return state, events
 
 
+OPENING = meaning(marital_status="widow", gender="female", other_pension=False)
 KAMLA = (
-    "Mere pati 2 saal pehle guzar gaye, koi pension nahi milti",
-    "haan",
-    "64 saal",
-    "haan",
-    "gaon mein",
-    "haan",
-    "mahine ke 3000",
-    "haan",
-    "zameen nahi hai",
-    "haan",
+    OPENING,
+    YES,
+    meaning(age=64),
+    YES,
+    meaning(area="rural"),
+    YES,
+    meaning(annual_income=36_000),
+    YES,
+    meaning(owns_cultivable_land=False),
+    YES,
 )
+AGE_64_WOMAN = meaning(age=64, gender="female")
+DONT_KNOW_LAND = meaning(unknown=("owns_cultivable_land",))
+
+
+def test_the_greeting_ends_with_a_question_in_both_languages() -> None:
+    _, events = start()
+
+    greeting = last_said(events)
+    assert greeting["hi"].rstrip().endswith("?")
+    assert greeting["en"].rstrip().endswith("?")
 
 
 def test_the_conversation_opens_with_a_greeting_in_hindi_and_english() -> None:
@@ -45,7 +60,7 @@ def test_the_conversation_opens_with_a_greeting_in_hindi_and_english() -> None:
 
 
 def test_every_fact_is_read_back_before_it_is_used() -> None:
-    state, events = talk("main 64 saal ki hoon")
+    state, events = talk(AGE_64_WOMAN)
 
     assert state.phase == Phase.readback
     assert state.profile.age is None
@@ -53,14 +68,14 @@ def test_every_fact_is_read_back_before_it_is_used() -> None:
 
 
 def test_yes_confirms_the_facts_and_moves_to_the_next_question() -> None:
-    state, events = talk("main 64 saal ki hoon", "haan")
+    state, events = talk(AGE_64_WOMAN, YES)
 
     assert state.profile.age == 64
     assert last_said(events)["kind"] == Kind.question
 
 
 def test_no_drops_the_facts_and_asks_again() -> None:
-    state, events = talk("main 64 saal ki hoon", "nahi")
+    state, events = talk(AGE_64_WOMAN, NO)
 
     assert state.profile.age is None
     assert state.pending == {}
@@ -68,20 +83,20 @@ def test_no_drops_the_facts_and_asks_again() -> None:
 
 
 def test_a_correction_in_the_same_breath_replaces_the_wrong_fact() -> None:
-    state, events = talk("64 saal", "nahi, 62 saal")
+    state, events = talk(meaning(age=64), meaning(reply=Reply.no, age=62))
 
     assert state.pending["age"] == 62
     assert "62" in last_said(events)["hi"]
 
 
 def test_questions_skip_what_the_user_already_said() -> None:
-    _, events = talk(KAMLA[0], "haan")
+    _, events = talk(OPENING, YES)
 
     assert last_said(events)["field"] == "age"
 
 
 def test_a_man_is_never_asked_about_a_husband() -> None:
-    _, events = talk("main 66 saal ka hoon", "haan")
+    _, events = talk(meaning(age=66, gender="male"), YES)
 
     asked = [p.get("field") for p in said(events)]
     assert "marital_status" not in asked
@@ -100,7 +115,7 @@ def test_kamla_qualifies_for_both_pensions_and_is_asked_to_choose() -> None:
 
 
 def test_not_knowing_names_the_document_and_moves_on() -> None:
-    state, events = talk(*KAMLA[:8], "pata nahi")
+    state, events = talk(*KAMLA[:8], DONT_KNOW_LAND)
 
     assert state.unknown == ["owns_cultivable_land"]
     assert "खतौनी" in last_said(events)["hi"]
@@ -108,7 +123,14 @@ def test_not_knowing_names_the_document_and_moves_on() -> None:
 
 
 def test_an_unknown_fact_shows_up_as_missing_proof_in_the_result() -> None:
-    _, events = talk(*KAMLA[:8], "pata nahi", "nahi", "haan", "nahi", "haan")
+    _, events = talk(
+        *KAMLA[:8],
+        DONT_KNOW_LAND,
+        meaning(income_tax_payer=False),
+        YES,
+        meaning(government_employee=False),
+        YES,
+    )
 
     result = next(e for e in events if e.type == "eligibility.result")
     pm_kisan = next(r for r in result.payload["results"] if r["scheme_id"] == "pm_kisan")
@@ -116,28 +138,28 @@ def test_an_unknown_fact_shows_up_as_missing_proof_in_the_result() -> None:
 
 
 def test_gibberish_is_met_with_an_apology_and_the_same_question() -> None:
-    state, events = talk(KAMLA[0], "haan", "asdf qwer")
+    state, events = talk(OPENING, YES, NOTHING)
 
     assert last_said(events)["kind"] == Kind.clarify
     assert state.asking == "age"
 
 
 def test_a_second_miss_adds_an_example_answer() -> None:
-    _, events = talk(KAMLA[0], "haan", "asdf", "qwer")
+    _, events = talk(OPENING, YES, NOTHING, NOTHING)
 
     assert "जैसे बोलिए" in last_said(events)["hi"]
 
 
 def test_an_unclear_reply_to_a_readback_asks_for_yes_or_no() -> None:
-    state, events = talk("64 saal", "asdf")
+    state, events = talk(meaning(age=64), NOTHING)
 
     assert state.phase == Phase.readback
     assert "हाँ या नहीं" in last_said(events)["hi"]
 
 
 def test_ruko_pauses_and_aage_repeats_the_question() -> None:
-    paused, paused_events = talk(KAMLA[0], "haan", "ruko")
-    resumed, resumed_events = step(paused, "aage")
+    paused, paused_events = talk(OPENING, YES, meaning(command=Command.pause))
+    resumed, resumed_events = step(paused, meaning(command=Command.resume))
 
     assert paused.phase == Phase.paused
     assert last_said(paused_events)["kind"] == Kind.paused
@@ -146,15 +168,15 @@ def test_ruko_pauses_and_aage_repeats_the_question() -> None:
 
 
 def test_an_answer_while_paused_resumes_and_is_used() -> None:
-    paused, _ = talk(KAMLA[0], "haan", "ruko")
-    state, _ = step(paused, "64 saal")
+    paused, _ = talk(OPENING, YES, meaning(command=Command.pause))
+    state, _ = step(paused, meaning(age=64))
 
     assert state.pending == {"age": 64}
 
 
 def test_band_karo_cancels_and_later_turns_change_nothing() -> None:
-    cancelled, _ = talk(KAMLA[0], "band karo")
-    after, events = step(cancelled, "64 saal")
+    cancelled, _ = talk(OPENING, meaning(command=Command.cancel))
+    after, events = step(cancelled, meaning(age=64))
 
     assert after.phase == Phase.cancelled
     assert after.pending == cancelled.pending
@@ -163,10 +185,10 @@ def test_band_karo_cancels_and_later_turns_change_nothing() -> None:
 
 def test_a_young_married_man_gets_a_clear_no_without_needless_questions() -> None:
     _, events = talk(
-        "main 30 saal ka hoon, shaadi shuda, shahar mein rehta hoon",
-        "haan",
-        "nahi",
-        "haan",
+        meaning(age=30, gender="male", marital_status="married", area="urban"),
+        YES,
+        meaning(owns_cultivable_land=False),
+        YES,
     )
 
     result = last_said(events)
@@ -177,7 +199,12 @@ def test_a_young_married_man_gets_a_clear_no_without_needless_questions() -> Non
 def test_only_questions_that_can_change_the_answer_are_asked() -> None:
     state, _ = start()
     asked = []
-    for line in ("main 30 saal ka hoon, shahar mein rehta hoon", "haan", "nahi", "haan"):
+    for line in (
+        meaning(age=30, gender="male", area="urban"),
+        YES,
+        meaning(owns_cultivable_land=False),
+        YES,
+    ):
         state, events = step(state, line)
         asked += [p.get("field") for p in said(events) if p["kind"] == Kind.question]
 
@@ -185,10 +212,10 @@ def test_only_questions_that_can_change_the_answer_are_asked() -> None:
 
 
 def test_state_survives_a_json_round_trip() -> None:
-    state, _ = talk(KAMLA[0])
+    state, _ = talk(OPENING)
 
     restored = DialogState.model_validate(state.model_dump(mode="json"))
-    after, _ = step(restored, "haan")
+    after, _ = step(restored, YES)
 
     assert after.profile.marital_status == "widow"
 
@@ -196,6 +223,24 @@ def test_state_survives_a_json_round_trip() -> None:
 async def bearer(client: httpx.AsyncClient, email: str = "kamla@example.com") -> dict[str, str]:
     token = (await signup(client, email=email)).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+def script() -> ScriptedUnderstander:
+    return ScriptedUnderstander({"opening": OPENING, "haan": YES})
+
+
+@pytest.fixture
+async def scripted(
+    make_client: MakeClient,
+) -> AsyncIterator[tuple[httpx.AsyncClient, ScriptedUnderstander]]:
+    understander = script()
+    async with make_client(understander=understander) as client:
+        yield client, understander
+
+
+async def new_conversation(client: httpx.AsyncClient, headers: dict[str, str]) -> str:
+    response = await client.post("/api/conversations", headers=headers)
+    return str(response.json()["conversation"]["id"])
 
 
 async def test_conversations_require_sign_in(client: httpx.AsyncClient) -> None:
@@ -214,15 +259,31 @@ async def test_starting_a_conversation_returns_the_greeting_as_event_one(
     assert body["conversation"]["phase"] == "asking"
 
 
-async def test_turns_append_numbered_events_and_persist_the_profile(
+async def test_without_a_language_model_a_turn_says_the_key_is_not_set_and_changes_nothing(
     client: httpx.AsyncClient,
 ) -> None:
     headers = await bearer(client)
-    conversation = (await client.post("/api/conversations", headers=headers)).json()
-    cid = conversation["conversation"]["id"]
+    cid = await new_conversation(client, headers)
+
+    turn = await client.post(
+        f"/api/conversations/{cid}/turns", json={"text": "main 64 saal ki hoon"}, headers=headers
+    )
+    replay = await client.get(f"/api/conversations/{cid}/events", headers=headers)
+
+    assert turn.status_code == 503
+    assert "LLM key not set" in turn.json()["detail"]
+    assert [e["seq"] for e in replay.json()["events"]] == [1]
+
+
+async def test_turns_append_numbered_events_and_persist_the_profile(
+    scripted: tuple[httpx.AsyncClient, ScriptedUnderstander],
+) -> None:
+    client, _ = scripted
+    headers = await bearer(client)
+    cid = await new_conversation(client, headers)
 
     first = await client.post(
-        f"/api/conversations/{cid}/turns", json={"text": KAMLA[0]}, headers=headers
+        f"/api/conversations/{cid}/turns", json={"text": "opening"}, headers=headers
     )
     second = await client.post(
         f"/api/conversations/{cid}/turns", json={"text": "haan"}, headers=headers
@@ -233,10 +294,27 @@ async def test_turns_append_numbered_events_and_persist_the_profile(
     assert second.json()["conversation"]["profile"]["marital_status"] == "widow"
 
 
-async def test_replay_returns_only_events_after_the_given_seq(client: httpx.AsyncClient) -> None:
+async def test_the_understander_is_told_which_question_is_being_answered(
+    scripted: tuple[httpx.AsyncClient, ScriptedUnderstander],
+) -> None:
+    client, understander = scripted
     headers = await bearer(client)
-    cid = (await client.post("/api/conversations", headers=headers)).json()["conversation"]["id"]
-    await client.post(f"/api/conversations/{cid}/turns", json={"text": KAMLA[0]}, headers=headers)
+    cid = await new_conversation(client, headers)
+
+    await client.post(f"/api/conversations/{cid}/turns", json={"text": "opening"}, headers=headers)
+    await client.post(f"/api/conversations/{cid}/turns", json={"text": "haan"}, headers=headers)
+
+    assert understander.views[0].expecting is None
+    assert understander.views[1].phase == "readback"
+
+
+async def test_replay_returns_only_events_after_the_given_seq(
+    scripted: tuple[httpx.AsyncClient, ScriptedUnderstander],
+) -> None:
+    client, _ = scripted
+    headers = await bearer(client)
+    cid = await new_conversation(client, headers)
+    await client.post(f"/api/conversations/{cid}/turns", json={"text": "opening"}, headers=headers)
 
     everything = await client.get(f"/api/conversations/{cid}/events", headers=headers)
     missed = await client.get(f"/api/conversations/{cid}/events?after=1", headers=headers)
@@ -246,9 +324,12 @@ async def test_replay_returns_only_events_after_the_given_seq(client: httpx.Asyn
     assert [e["seq"] for e in missed.json()["events"]] == all_seqs[1:]
 
 
-async def test_another_users_conversation_is_not_found(client: httpx.AsyncClient) -> None:
+async def test_another_users_conversation_is_not_found(
+    scripted: tuple[httpx.AsyncClient, ScriptedUnderstander],
+) -> None:
+    client, _ = scripted
     owner = await bearer(client)
-    cid = (await client.post("/api/conversations", headers=owner)).json()["conversation"]["id"]
+    cid = await new_conversation(client, owner)
     stranger = await bearer(client, email="other@example.com")
 
     turn = await client.post(
@@ -262,7 +343,7 @@ async def test_another_users_conversation_is_not_found(client: httpx.AsyncClient
 
 async def test_empty_and_oversized_turns_are_rejected(client: httpx.AsyncClient) -> None:
     headers = await bearer(client)
-    cid = (await client.post("/api/conversations", headers=headers)).json()["conversation"]["id"]
+    cid = await new_conversation(client, headers)
 
     empty = await client.post(f"/api/conversations/{cid}/turns", json={"text": ""}, headers=headers)
     huge = await client.post(

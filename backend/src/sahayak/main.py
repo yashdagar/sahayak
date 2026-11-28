@@ -19,6 +19,11 @@ from sahayak.core.middleware import (
 from sahayak.core.rate_limit import SlidingWindowLimiter
 from sahayak.dialog import models as _dialog_models
 from sahayak.dialog.routes import router as dialog_router
+from sahayak.dialog.understanding import (
+    NoModelUnderstander,
+    Understander,
+    UnderstandingUnavailable,
+)
 from sahayak.eligibility.routes import router as eligibility_router
 from sahayak.forms import models as _form_models
 from sahayak.forms.flow import FlowError
@@ -30,7 +35,9 @@ assert _dialog_models
 assert _form_models
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, understander: Understander | None = None
+) -> FastAPI:
     settings = settings or get_settings()
 
     @asynccontextmanager
@@ -51,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = Database(settings.database_url)
     app.state.limiter = SlidingWindowLimiter()
+    app.state.understander = understander or NoModelUnderstander()
 
     app.add_middleware(GlobalRateLimitMiddleware)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
@@ -72,6 +80,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(FlowError)
     async def form_flow_error(_: Request, exc: FlowError) -> JSONResponse:
         return flow_error(exc)
+
+    @app.exception_handler(UnderstandingUnavailable)
+    async def understanding_unavailable(_: Request, exc: UnderstandingUnavailable) -> JSONResponse:
+        return JSONResponse({"detail": exc.detail, "code": "understanding_unavailable"}, 503)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
