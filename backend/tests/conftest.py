@@ -8,9 +8,11 @@ import httpx
 import pytest
 from fakeredis import FakeAsyncRedis
 
+from sahayak.agents.llm import LanguageModel
+from sahayak.agents.session import Session, Stored
 from sahayak.core.config import Settings
 from sahayak.core.migrations import upgrade
-from sahayak.dialog.understanding import Understander
+from sahayak.eligibility.engine import catalog_key
 from sahayak.main import create_app
 
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -25,13 +27,13 @@ class ClientContext:
     def __init__(
         self,
         settings: Settings,
-        understander: Understander | None = None,
+        model: LanguageModel | None = None,
         redis: FakeAsyncRedis | None = None,
         auto_idempotency: bool = True,
     ) -> None:
         self.settings = settings
         self.redis = redis or FakeAsyncRedis(decode_responses=True)
-        self.app = create_app(settings, understander, self.redis)
+        self.app = create_app(settings, model, self.redis)
         self.auto_idempotency = auto_idempotency
         self._lifespan = self.app.router.lifespan_context(self.app)
         self.client: httpx.AsyncClient | None = None
@@ -58,7 +60,7 @@ MakeClient = Callable[..., ClientContext]
 @pytest.fixture
 def make_client(tmp_path: Path) -> MakeClient:
     def factory(
-        understander: Understander | None = None,
+        model: LanguageModel | None = None,
         auto_idempotency: bool = True,
         redis: FakeAsyncRedis | None = None,
         **overrides: Any,
@@ -69,7 +71,7 @@ def make_client(tmp_path: Path) -> MakeClient:
             jwt_secret="test-secret-that-is-long-enough-for-hs256-signing",
             **overrides,
         )
-        return ClientContext(settings, understander, redis, auto_idempotency)
+        return ClientContext(settings, model, redis, auto_idempotency)
 
     return factory
 
@@ -89,3 +91,19 @@ async def signup(
     return await client.post(
         "/api/auth/signup", json={"name": name, "email": email, "password": password}
     )
+
+
+async def bearer(client: httpx.AsyncClient, email: str = "kamla@example.com") -> dict[str, str]:
+    token = (await signup(client, email=email)).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def new_conversation(client: httpx.AsyncClient, headers: dict[str, str]) -> str:
+    response = await client.post("/api/conversations", headers=headers)
+    return str(response.json()["conversation"]["id"])
+
+
+def finished_with(profile: dict[str, Any]) -> dict[str, Any]:
+    """A stored conversation that ended with these facts confirmed (engine or catalog keys)."""
+    confirmed = {catalog_key(k): v for k, v in profile.items()}
+    return Stored(state="done", session=Session(confirmed=confirmed)).model_dump(mode="json")

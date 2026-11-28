@@ -1,0 +1,111 @@
+"""Drive the live states turn by turn with a scripted model, the way the route does."""
+
+from typing import Any
+
+from sahayak.agents.context import TurnContext
+from sahayak.agents.flow import build_machine
+from sahayak.agents.pipeline import TurnPipeline
+from sahayak.agents.session import Person, Session, Stored
+from sahayak.dialog.events import Event
+from sahayak.people.directory import MemoryPeople, OpenWork
+from tests.scripted import ScriptedModel, tool_call
+
+YES = tool_call("confirm", answer="yes")
+NO = tool_call("confirm", answer="no")
+UNCLEAR = tool_call("say", text_hi="माफ़ कीजिए, फिर से बताइए?", purpose="clarify")
+KAMLA_NAME = tool_call(
+    "record_facts",
+    about="subject",
+    facts={"full_name_hi": "कमला देवी", "full_name_en": "Kamla Devi"},
+)
+
+
+def facts(about: str = "subject", unknown: tuple[str, ...] = (), **values: object) -> str:
+    return tool_call("record_facts", about=about, facts=values, unknown=list(unknown))
+
+
+def intent(name: str, **extra: object) -> str:
+    return tool_call("switch_intent", intent=name, **extra)
+
+
+def correct(answer: str, **corrections: object) -> str:
+    return tool_call("confirm", answer=answer, corrections=corrections)
+
+
+class Talk:
+    def __init__(self, people: list[Person] | None = None, work: OpenWork | None = None) -> None:
+        self.model = ScriptedModel()
+        self.machine = build_machine()
+        self.people = MemoryPeople(
+            known=people if people is not None else [Person(person_id="me", name_en="Kamla Devi")],
+            work=work,
+        )
+        self.stored = Stored(state=self.machine.initial)
+        self.events: list[Event] = []
+        self.all_events: list[Event] = []
+
+    def context(self, text: str | None) -> TurnContext:
+        restored = Stored.model_validate(self.stored.model_dump(mode="json"))
+        return TurnContext(
+            conversation_id="c1",
+            user_id="u1",
+            user_text=text,
+            memory=restored.memory,
+            session=restored.session,
+            people=self.people,
+        )
+
+    def keep(self, state: str, ctx: TurnContext) -> list[Event]:
+        self.stored = Stored(state=state, session=ctx.session, memory=ctx.memory)
+        self.events = ctx.events
+        self.all_events += ctx.events
+        return ctx.events
+
+    async def start(self) -> list[Event]:
+        ctx = self.context(None)
+        result = await self.machine.run(None, ctx)
+        return self.keep(result.state, ctx)
+
+    async def turn(self, reply: str | None, text: str = "...", **kw: Any) -> list[Event]:
+        if reply is not None:
+            self.model.replies.append(reply)
+        ctx = self.context(text)
+        if self.stored.closed:
+            result = await self.machine.run(self.stored.state, ctx)
+        else:
+            result = await TurnPipeline(self.machine, self.model).run(self.stored.state, ctx, **kw)
+        return self.keep(result.state, ctx)
+
+    async def talk(self, *replies: str) -> list[Event]:
+        for reply in replies:
+            await self.turn(reply)
+        return self.events
+
+    @property
+    def state(self) -> str:
+        return self.stored.state
+
+    @property
+    def session(self) -> Session:
+        return self.stored.session
+
+    def said(self, events: list[Event] | None = None) -> list[dict[str, Any]]:
+        return [
+            e.payload
+            for e in (events if events is not None else self.events)
+            if e.type == "agent.speaking"
+        ]
+
+    def last(self) -> dict[str, Any]:
+        return self.said(self.all_events)[-1]
+
+    def of_type(self, kind: str) -> list[Event]:
+        return [e for e in self.all_events if e.type == kind]
+
+
+async def named(**kw: Any) -> Talk:
+    """Started, came for themselves, name confirmed: now at the welcome."""
+    talk = Talk(**kw)
+    await talk.start()
+    await talk.talk(YES, KAMLA_NAME, YES)
+    return talk

@@ -83,7 +83,20 @@ class DocStatus(Tool):
 class SwitchIntent(Tool):
     name = "switch_intent"
     tool: Literal["switch_intent"]
-    intent: Literal["track", "complain", "apply", "help", "pause", "cancel", "switch_person"]
+    intent: Literal[
+        "track",
+        "complain",
+        "apply",
+        "help",
+        "pause",
+        "resume",
+        "repeat",
+        "undo",
+        "identity",
+        "cancel",
+        "switch_person",
+    ]
+    scheme_focus: list[Text] = Field(default_factory=list, max_length=4)
 
 
 class AnswerAboutScheme(Tool):
@@ -103,7 +116,7 @@ class Say(Tool):
     name = "say"
     tool: Literal["say"]
     text_hi: Text
-    purpose: Literal["clarify", "reassure", "redirect"]
+    purpose: Literal["clarify", "reassure", "redirect", "greet"]
 
 
 ToolCall = Annotated[
@@ -141,6 +154,7 @@ class Rejection(StrEnum):
     invalid_json = "invalid_json"
     invalid_arguments = "invalid_arguments"
     not_allowed = "not_allowed"
+    not_in_catalog = "not_in_catalog"
 
 
 class ToolCallRejected(ValueError):

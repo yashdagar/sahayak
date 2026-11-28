@@ -1,0 +1,198 @@
+from typing import ClassVar
+
+from sahayak.agents.context import TurnContext
+from sahayak.agents.facts import key_problems
+from sahayak.agents.guards import say_guard
+from sahayak.agents.pipeline import Expects, PromptView, ToolState
+from sahayak.agents.session import Spoken
+from sahayak.agents.speech import cat, line, profile_changed, speak
+from sahayak.agents.states import Transition
+from sahayak.agents.templates import Line
+from sahayak.agents.tools import (
+    AnswerAboutScheme,
+    Confirm,
+    RecordFacts,
+    Say,
+    SwitchIntent,
+    Tool,
+)
+
+GLOBAL_INTENTS = frozenset(
+    {"pause", "help", "cancel", "repeat", "resume", "identity", "undo", "switch_person"}
+)
+OVERLAYS = {"pause": "paused", "help": "help", "cancel": "cancel.confirm"}
+
+
+class FlowState(ToolState):
+    """A user-facing state: speaks when it is entered, and shares the global edge cases."""
+
+    overlay: ClassVar[bool] = False
+    own_intents: ClassVar[frozenset[str]] = frozenset()
+    reserved_keys: ClassVar[frozenset[str]] = frozenset()
+    model_may_clarify: ClassVar[bool] = True
+
+    async def without_call(self, ctx: TurnContext) -> Transition:
+        return await self.enter(ctx)
+
+    async def enter(self, ctx: TurnContext) -> Transition:
+        last = ctx.session.last
+        self.say(ctx, "question", (last.hi, last.en), field=last.field)
+        return Transition.stay()
+
+    async def goto(self, ctx: TurnContext, name: str, reason: str = "") -> Transition:
+        if name == self.name:
+            return await self.enter(ctx)
+        return Transition.go(name, reason=reason)
+
+    async def handle(self, ctx: TurnContext) -> Transition:
+        call = ctx.tool_call
+        if call is not None and type(call) in self.tools(ctx):
+            ctx.tool_call = None
+            handled = await self.intercept(call, ctx)
+            if handled is not None:
+                return handled
+            misses = ctx.session.misses
+            transition = await self.apply(call, ctx)
+            if ctx.session.misses == misses:
+                ctx.session.misses = 0
+            return transition
+        return await super().handle(ctx)
+
+    # what the state says
+
+    def say(
+        self,
+        ctx: TurnContext,
+        kind: str,
+        said: Line,
+        *,
+        expects: Expects | None = None,
+        field: str | None = None,
+        **extra: object,
+    ) -> None:
+        shown = (expects or self.expecting(ctx)).value
+        speak(ctx, self.name, kind, said, shown, field=field, **extra)
+
+    def question(self, ctx: TurnContext) -> Spoken:
+        return ctx.session.last
+
+    def question_line(self, ctx: TurnContext) -> Line:
+        last = self.question(ctx)
+        return last.hi, last.en
+
+    def example(self, ctx: TurnContext) -> Line | None:
+        return None
+
+    def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
+        return line(ctx, "fallback.open"), Expects.open
+
+    def clarify_line(self, ctx: TurnContext) -> Line:
+        return cat(line(ctx, "sorry"), self.question_line(ctx))
+
+    async def miss(self, ctx: TurnContext, said: Line | None) -> Transition:
+        s = ctx.session
+        s.misses += 1
+        field = self.question(ctx).field
+        if s.misses >= 3:
+            fallback, expects = self.fallback(ctx)
+            self.say(
+                ctx,
+                "clarify",
+                cat(fallback, line(ctx, "miss.family_help")),
+                expects=expects,
+                field=field,
+            )
+            return Transition.stay("fallback")
+        said = said or self.clarify_line(ctx)
+        if s.misses == 2:
+            said = cat(said, self.example(ctx))
+        self.say(ctx, "clarify", said, field=field)
+        return Transition.stay("miss")
+
+    async def not_understood(self, ctx: TurnContext) -> None:
+        await self.miss(ctx, None)
+
+    async def reask(self, ctx: TurnContext, reason: str) -> None:
+        await self.miss(ctx, line(ctx, "reask.silence"))
+
+    async def greet(self, ctx: TurnContext) -> Transition:
+        self.say(ctx, "clarify", cat(line(ctx, "greet.back"), self.question_line(ctx)))
+        return Transition.stay("greeted")
+
+    # what the model sees
+
+    def prompt_view(self, ctx: TurnContext) -> PromptView:
+        person = ctx.session.subject
+        if person is None:
+            return PromptView(subject_name="not chosen yet", relation="unknown", facts={})
+        return PromptView(
+            subject_name=person.name_en or person.name_hi,
+            relation=person.relation,
+            facts=dict(ctx.session.confirmed),
+        )
+
+    def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
+        if isinstance(call, RecordFacts):
+            return key_problems(list(call.facts), reserved=self.reserved_keys)
+        if isinstance(call, Confirm):
+            return key_problems(list(call.corrections))
+        return []
+
+    # global edge cases, handled before the state applies a call
+
+    async def intercept(self, call: Tool, ctx: TurnContext) -> Transition | None:
+        s = ctx.session
+        if isinstance(call, Say):
+            return await self.on_say(call, ctx)
+        if isinstance(call, AnswerAboutScheme):
+            self.say(ctx, "clarify", cat(line(ctx, "know.unavailable"), self.question_line(ctx)))
+            return Transition.stay("knowledge base not built yet")
+        if not isinstance(call, SwitchIntent) or call.intent in self.own_intents:
+            return None
+        if call.intent not in GLOBAL_INTENTS:
+            return None
+        s.misses = 0
+        match call.intent:
+            case "pause" | "help" | "cancel":
+                if not self.overlay:
+                    s.return_to = self.name
+                return Transition.go(OVERLAYS[call.intent], reason=call.intent)
+            case "repeat" | "resume":
+                last = s.last
+                self.say(ctx, last.kind, (last.hi, last.en), field=last.field)
+                return Transition.stay("repeated")
+            case "identity":
+                self.say(ctx, "clarify", cat(line(ctx, "identity"), self.question_line(ctx)))
+                return Transition.stay("identity")
+            case "undo":
+                return await self.undo(ctx)
+            case _:
+                return Transition.go("subject.switch_requested", reason="switch person")
+
+    async def on_say(self, call: Say, ctx: TurnContext) -> Transition:
+        match call.purpose:
+            case "greet":
+                return await self.greet(ctx)
+            case "reassure":
+                self.say(ctx, "clarify", cat(line(ctx, "reassure"), self.question_line(ctx)))
+                return Transition.stay("reassured")
+            case "redirect":
+                return await self.miss(ctx, cat(line(ctx, "off_topic"), self.question_line(ctx)))
+        problems = say_guard(call.text_hi, ctx.user_text)
+        if problems:
+            ctx.emit("guard.rejected", state=self.name, problems=problems)
+        if problems or not self.model_may_clarify:
+            return await self.miss(ctx, None)
+        sorry_en = cat(line(ctx, "sorry"), self.question_line(ctx))[1]
+        return await self.miss(ctx, (call.text_hi, sorry_en))
+
+    async def undo(self, ctx: TurnContext) -> Transition:
+        s = ctx.session
+        if s.subject is None or not s.committed:
+            self.say(ctx, "clarify", cat(line(ctx, "undo.nothing"), self.question_line(ctx)))
+            return Transition.stay("nothing to undo")
+        key = s.committed.pop()
+        s.pending = {key: s.confirmed.pop(key)}
+        s.queued, s.which_wrong = {}, False
+        profile_changed(ctx)
+        return await self.goto(ctx, "intake.readback", reason="undo")

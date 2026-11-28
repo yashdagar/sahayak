@@ -5,7 +5,8 @@
       "email": "kamla@example.com",
       "password": "Gaon2026pension",
       "conversation": [
-        {"name": {"hi": "कमला देवी", "en": "Kamla Devi"}},
+        {"reply": "yes"},
+        {"facts": {"full_name_hi": "कमला देवी", "full_name_en": "Kamla Devi"}},
         {"reply": "yes"},
         {"facts": {"marital_status": "widow", "gender": "female", "other_pension": false}},
         {"reply": "yes"},

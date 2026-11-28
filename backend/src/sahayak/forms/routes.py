@@ -11,10 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sahayak.auth.routes import CurrentUser
 from sahayak.core.config import Settings
 from sahayak.core.db import get_session
-from sahayak.dialog.engine import DialogState, Event
-from sahayak.dialog.routes import EventOut, owned_conversation, record_events
+from sahayak.dialog.events import Event
+from sahayak.dialog.routes import EventOut, owned_conversation, record_events, stored_state
 from sahayak.eligibility.engine import Status as Eligibility
-from sahayak.eligibility.engine import evaluate
+from sahayak.eligibility.engine import evaluate, profile_from_facts
 from sahayak.eligibility.schemes import SCHEMES
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError
@@ -123,8 +123,7 @@ async def _save(
     conversation = await owned_conversation(session, conversation_id, user_id)
     application.state = state.model_dump(mode="json")
     application.status = state.status
-    dialog = DialogState.model_validate(conversation.state)
-    out = await record_events(session, conversation, dialog, stored)
+    out = await record_events(session, conversation, stored)
     return ApplicationOut(application=flow.snapshot(state), events=out, demo_code=demo)
 
 
@@ -137,8 +136,8 @@ async def start_application(
     session: SessionDep,
 ) -> ApplicationOut:
     conversation = await owned_conversation(session, conversation_id, user.id)
-    dialog = DialogState.model_validate(conversation.state)
-    results = {r.scheme_id: r for r in evaluate(dialog.profile)}
+    profile = profile_from_facts(stored_state(conversation).session.confirmed)
+    results = {r.scheme_id: r for r in evaluate(profile)}
     result = results.get(body.scheme_id)
     if result is None or result.status != Eligibility.eligible:
         raise FlowError(
@@ -165,7 +164,7 @@ async def start_application(
                 "इनमें से एक ही पेंशन मिलती है, और एक का आवेदन हो चुका है।",
             )
     state, events = flow.open_application(
-        body.scheme_id, dialog.profile.model_dump(mode="json", exclude_none=True), user.name
+        body.scheme_id, profile.model_dump(mode="json", exclude_none=True), user.name
     )
     application = Application(
         user_id=user.id,

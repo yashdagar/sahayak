@@ -16,10 +16,9 @@ from sahayak.agents.providers.gemini import GeminiModel
 from sahayak.agents.providers.groq import GroqModel
 from sahayak.agents.providers.select import language_model
 from sahayak.core.config import Settings
-from sahayak.dialog.understanding import DialogView, Extraction, UnderstandingUnavailable
-from tests.conftest import MakeClient
+from sahayak.dialog.understanding import UnderstandingUnavailable
+from tests.conftest import MakeClient, bearer, new_conversation
 from tests.scripted import ScriptedModel
-from tests.test_dialog import bearer, new_conversation
 
 MESSAGES = [Message(role="system", content="rules"), Message(role="user", content="haan")]
 SCHEMA: dict[str, object] = {"type": "object"}
@@ -280,15 +279,14 @@ def test_gemini_alone_runs_the_agent() -> None:
     assert language_model(Settings(_env_file=None, gemini_api_key="m")).names == ["gemini"]
 
 
-class RateLimitedUnderstander:
-    async def understand(self, text: str, view: DialogView) -> Extraction:
-        raise UnderstandingUnavailable("No language model answered.", retry_after=11.2)
-
-
 async def test_an_unavailable_model_with_a_retry_time_sends_retry_after(
     make_client: MakeClient,
 ) -> None:
-    async with make_client(understander=RateLimitedUnderstander()) as client:
+    clock = iter([100.0, 100.0, 100.0])
+    chain = ProviderChain(
+        [ScriptedModel(RateLimited("groq", 11.2), name="groq")], clock=lambda: next(clock, 100.0)
+    )
+    async with make_client(model=chain) as client:
         headers = await bearer(client)
         cid = await new_conversation(client, headers)
         turn = await client.post(

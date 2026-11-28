@@ -4,12 +4,10 @@ from typing import Any
 import httpx
 import pytest
 
-from sahayak.dialog.engine import DialogState
 from sahayak.dialog.models import Conversation
-from sahayak.eligibility.engine import Profile
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError, Status
-from tests.conftest import ClientContext, MakeClient, signup
+from tests.conftest import ClientContext, MakeClient, finished_with, signup
 
 NOW = datetime(2026, 11, 28, 10, 0, tzinfo=UTC)
 TODAY = date(2026, 11, 28)
@@ -251,8 +249,7 @@ async def started(
     async with ctx.app.state.db.sessions() as session:
         conversation = await session.get(Conversation, cid)
         assert conversation is not None
-        state = DialogState(profile=Profile.model_validate(profile))
-        conversation.state = state.model_dump(mode="json")
+        conversation.state = finished_with(profile)
         await session.commit()
     return ctx, client, headers, cid
 
@@ -329,9 +326,7 @@ async def test_production_without_an_sms_key_says_the_key_is_not_set(
         async with ctx.app.state.db.sessions() as session:
             conversation = await session.get(Conversation, cid)
             assert conversation is not None
-            conversation.state = DialogState(profile=Profile.model_validate(KAMLA)).model_dump(
-                mode="json"
-            )
+            conversation.state = finished_with(KAMLA)
             await session.commit()
         base = f"/api/conversations/{cid}/application"
         await client.post(base, json={"scheme_id": "up_widow_pension"}, headers=headers)

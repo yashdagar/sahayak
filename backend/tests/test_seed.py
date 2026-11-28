@@ -5,10 +5,10 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 
+from sahayak.agents.session import Stored
 from sahayak.core.config import Settings
 from sahayak.core.db import Database
 from sahayak.core.migrations import upgrade
-from sahayak.dialog.engine import DialogState
 from sahayak.dialog.models import Conversation
 from sahayak.seed import load_demo, seed, seed_if_enabled
 from tests.conftest import MakeClient
@@ -53,12 +53,14 @@ async def test_seeded_conversation_resumes_where_the_demo_left_off(tmp_path: Pat
     finally:
         await db.dispose()
     assert conversation is not None
-    state = DialogState.model_validate(conversation.state)
-    assert state.name is not None
-    assert state.name.en == "Kamla Devi"
-    profile = state.profile
-    assert profile.age == 64
-    assert profile.marital_status == "widow"
+    stored = Stored.load(conversation.state)
+    assert stored.session.subject is not None
+    assert stored.session.subject.name_en == "Kamla Devi"
+    assert stored.session.subject.name_hi == "कमला देवी"
+    assert stored.session.confirmed["age"] == 64
+    assert stored.session.confirmed["marital_status"] == "widow"
+    assert stored.state == "intake.ask"
+    assert conversation.subject_person_id == stored.session.subject.person_id
 
 
 async def test_seeding_is_skipped_once_any_user_exists(tmp_path: Path) -> None:

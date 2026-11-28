@@ -1,6 +1,7 @@
 import logging
 import time
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from typing import Protocol
 
 from sahayak.agents.llm import LanguageModel, LanguageModelUnavailable, Message
@@ -8,6 +9,7 @@ from sahayak.agents.providers.base import ProviderDown, RateLimited
 
 logger = logging.getLogger("sahayak.llm")
 DEFAULT_COOLDOWN = 30.0
+SWITCHES: ContextVar[list[tuple[str, str]] | None] = ContextVar("llm_switches", default=None)
 
 
 class NamedModel(LanguageModel, Protocol):
@@ -52,6 +54,9 @@ class ProviderChain:
                     "llm.provider_switched",
                     extra={"fields": {"from": previous, "to": provider.name}},
                 )
+                sink = SWITCHES.get()
+                if sink is not None:
+                    sink.append((previous, provider.name))
             try:
                 return await provider.complete(messages, json_schema=json_schema)
             except RateLimited as exc:

@@ -9,7 +9,7 @@ An account is whoever signs in: a citizen, a family member helping a parent, or 
 ### Tables
 
 - `users`: the login only. Email, name, password hash, lockout. Nothing about schemes.
-- `people`: everyone an account acts for.
+- `people`: everyone an account acts for. Built (migration `0003`); `user_details` and `households` are not yet, so confirmed facts live in the conversation's state for now.
   - `id`, `account_id` (users.id), `display_name`, `relation_to_account` (self, mother, father, spouse, son, daughter, other, client), `is_self`, `created_at`, `last_used_at`, `archived_at`.
   - Exactly one `is_self` person per account, created at signup.
 - `user_details`: one row per person, everything we know about them.
@@ -42,7 +42,7 @@ An account is whoever signs in: a citizen, a family member helping a parent, or 
 
 Every conversation has exactly one subject person at a time. No fact is saved, and no stored detail is spoken, until the subject is settled.
 
-### States (defined here, not implemented yet)
+### States (implemented in `agents/flow/subject.py`)
 
 - `subject.unknown`: a new conversation starts here.
 - `subject.check_people`: count the account's people.
