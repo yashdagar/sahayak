@@ -34,6 +34,8 @@ scripts/check.sh backend    # or: app, all
 
 It runs exactly what CI runs: ruff, ruff format, mypy strict and pytest for the backend; dart format, flutter analyze and flutter test for the app. Push only when it passes.
 
+CI runs only what a change can break. `backend` runs when `backend/` changes, `app` when `app/` changes (not `app/tool/`), and `compose` when either changes outside tests, or `docker-compose.yml` changes. Markdown files never trigger them, and any edit to `ci.yml` runs all three. A skipped job counts as passing for the `protect-main` ruleset. `conventions` runs on every PR.
+
 ## Branches and pull requests
 
 - Never push to `main`. Branch from the latest `main`: `feat/...`, `fix/...`, `docs/...`, `chore/...`.
