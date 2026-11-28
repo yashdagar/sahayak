@@ -15,7 +15,7 @@ class ConnectivityOverlay extends StatelessWidget {
     return Stack(
       children: [
         child,
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           top: 0,
@@ -23,8 +23,8 @@ class ConnectivityOverlay extends StatelessWidget {
             bottom: false,
             child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 560),
-                child: ConnectivityBanner(),
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: const ConnectivityBanner(),
               ),
             ),
           ),
