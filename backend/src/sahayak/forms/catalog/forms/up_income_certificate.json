@@ -1,0 +1,147 @@
+{
+ "id": "up_income_certificate",
+ "version": 1,
+ "scheme_id": "up_income_certificate",
+ "state": "UP",
+ "title_hi": "आय प्रमाण पत्र आवेदन (ई-डिस्ट्रिक्ट, उत्तर प्रदेश)",
+ "title_en": "Income certificate application (e-District, Uttar Pradesh)",
+ "portal_url": "https://edistrict.up.gov.in",
+ "applies_to": "person",
+ "sections": [
+  {
+   "id": "applicant",
+   "title_hi": "आवेदक का विवरण",
+   "title_en": "Applicant",
+   "fields": [
+    {
+     "key": "full_name_hi",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "full_name_en",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "father_name_hi",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "father_name_en",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "gender",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "date_of_birth",
+     "subject": "applicant",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "address",
+   "title_hi": "पता",
+   "title_en": "Address",
+   "fields": [
+    {
+     "key": "village",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "gram_panchayat",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "tehsil",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "district",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "income",
+   "title_hi": "आय का विवरण",
+   "title_en": "Income",
+   "fields": [
+    {
+     "key": "household_annual_income",
+     "subject": "household",
+     "required": true
+    },
+    {
+     "key": "occupation",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "certificate_purpose",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "contact",
+   "title_hi": "संपर्क और पहचान",
+   "title_en": "Contact and identity",
+   "fields": [
+    {
+     "key": "mobile",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "aadhaar_number",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "id": "aadhaar_copy",
+   "label_hi": "आधार कार्ड की कॉपी",
+   "label_en": "Copy of the Aadhaar card",
+   "required": true
+  },
+  {
+   "id": "self_declaration",
+   "label_hi": "स्व-प्रमाणित घोषणा पत्र",
+   "label_en": "Self-certified income declaration",
+   "required": true
+  },
+  {
+   "id": "ration_card_copy",
+   "label_hi": "राशन कार्ड की कॉपी (अगर हो)",
+   "label_en": "Copy of the ration card, if the household has one",
+   "required": false
+  },
+  {
+   "id": "pension_pay_slip",
+   "label_hi": "पेंशन पर्ची (केवल पेंशनभोगी के लिए)",
+   "label_en": "Pension pay slip, only for a pensioner",
+   "required": false
+  }
+ ],
+ "source": {
+  "url": "https://www.citizennest.com/guide/up-income-certificate-apply-online",
+  "read_on": "2026-11-28",
+  "method": "Secondary guide and the Kannauj district document list (https://kannauj.nic.in/?p=20617). The e-District form itself is not yet checked field by field.",
+  "verified": false
+ }
+}
