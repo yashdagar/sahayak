@@ -6,6 +6,7 @@ import '../design/tokens.dart';
 import 'connectivity_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../design/assets.dart';
+import '../design/components/app_button.dart';
 import '../design/components/app_lottie.dart';
 
 class ConnectivityOverlay extends StatelessWidget {
@@ -18,6 +19,7 @@ class ConnectivityOverlay extends StatelessWidget {
     return Stack(
       children: [
         child,
+        const Positioned.fill(child: ServerUnreachable()),
         Positioned(
           left: 0,
           right: 0,
@@ -37,6 +39,67 @@ class ConnectivityOverlay extends StatelessWidget {
   }
 }
 
+class ServerUnreachable extends ConsumerWidget {
+  const ServerUnreachable({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connectivity = ref.watch(connectivityProvider);
+    final down = connectivity.status == NetworkStatus.offline;
+    final l = AppLocalizations.of(context);
+    return IgnorePointer(
+      ignoring: !down,
+      child: AnimatedSwitcher(
+        duration: AppMotion.base,
+        child: !down
+            ? const SizedBox.shrink(key: ValueKey('reachable'))
+            : Semantics(
+                key: const ValueKey('unreachable'),
+                liveRegion: true,
+                container: true,
+                child: Material(
+                  color: AppColors.canvas,
+                  child: SafeArea(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: AppSize.maxContentWidth),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(AppSpace.page),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AppLottie(AppAnimation.connecting, size: 220),
+                              const SizedBox(height: AppSpace.lg),
+                              Text(
+                                l.serverDownTitle,
+                                style: AppText.title,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: AppSpace.sm),
+                              Text(
+                                l.serverDownDetail,
+                                style: AppText.body.copyWith(color: AppColors.textSecondary),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: AppSpace.xl),
+                              AppButton(
+                                label: l.tryAgain,
+                                loading: connectivity.checking,
+                                onPressed: () => ref.read(connectivityProvider.notifier).checkNow(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
 class ConnectivityBanner extends ConsumerWidget {
   const ConnectivityBanner({super.key});
 
@@ -46,19 +109,7 @@ class ConnectivityBanner extends ConsumerWidget {
     final connectivity = ref.watch(connectivityProvider);
     final content = switch (connectivity.status) {
       NetworkStatus.online => null,
-      NetworkStatus.offline => _BannerContent(
-        key: const ValueKey('offline'),
-        icon: Icons.wifi_off_rounded,
-        animation: AppAnimation.offline,
-        title: l.offlineTitle,
-        detail: l.offlineDetail,
-        background: AppColors.textPrimary,
-        foreground: AppColors.onInk,
-        action: _RetryButton(
-          checking: connectivity.checking,
-          onPressed: () => ref.read(connectivityProvider.notifier).checkNow(),
-        ),
-      ),
+      NetworkStatus.offline => null,
       NetworkStatus.degraded => _BannerContent(
         key: const ValueKey('degraded'),
         icon: Icons.network_check_rounded,
@@ -98,8 +149,6 @@ class _BannerContent extends StatelessWidget {
     this.detail,
     required this.background,
     required this.foreground,
-    this.action,
-    this.animation,
   });
 
   final IconData icon;
@@ -107,8 +156,6 @@ class _BannerContent extends StatelessWidget {
   final String? detail;
   final Color background;
   final Color foreground;
-  final Widget? action;
-  final AppAnimation? animation;
 
   @override
   Widget build(BuildContext context) {
@@ -127,16 +174,7 @@ class _BannerContent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
             child: Row(
               children: [
-                if (animation == null)
-                  Icon(icon, color: foreground, size: 26)
-                else
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: AppLottie(animation!, size: 36),
-                  ),
+                Icon(icon, color: foreground, size: 26),
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Column(
@@ -149,45 +187,7 @@ class _BannerContent extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (action != null) ...[const SizedBox(width: AppSpace.xs), action!],
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RetryButton extends StatelessWidget {
-  const _RetryButton({required this.checking, required this.onPressed});
-
-  final bool checking;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.onInk,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: checking ? null : onPressed,
-        child: SizedBox(
-          height: AppSize.touchTarget,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-            child: Center(
-              child: checking
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.ink),
-                    )
-                  : Text(
-                      AppLocalizations.of(context).tryAgain,
-                      style: AppText.label.copyWith(color: AppColors.ink),
-                    ),
             ),
           ),
         ),

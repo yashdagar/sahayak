@@ -14,9 +14,10 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/design/components/app_lottie.dart';
 
 class VoicePanel extends ConsumerStatefulWidget {
-  const VoicePanel({super.key, this.web = kIsWeb});
+  const VoicePanel({super.key, this.web = kIsWeb, this.compact = false});
 
   final bool web;
+  final bool compact;
 
   @override
   ConsumerState<VoicePanel> createState() => _VoicePanelState();
@@ -46,7 +47,7 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
     final l = AppLocalizations.of(context);
     final copy = voiceCopyFor(state, l, web: widget.web);
     final listening = state.phase == VoicePhase.listening;
-    final showWave = listening || state.phase == VoicePhase.processing;
+    final showWave = !widget.compact && (listening || state.phase == VoicePhase.processing);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,16 +59,17 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
             opacity: animation,
             child: SizeTransition(sizeFactor: animation, child: child),
           ),
-          child: _StatusCard(
-            key: ValueKey((state.phase, state.interruption)),
-            copy: copy,
-            onAction: switch (copy.action) {
-              VoiceAction.allowMicrophone ||
-              VoiceAction.retryPermission => () => unawaited(controller.allowMicrophone()),
-              VoiceAction.speakAgain => controller.finishProcessing,
-              null => null,
-            },
-          ),
+          child: widget.compact && _quietPhases.contains(state.phase)
+              ? const SizedBox(key: ValueKey('quiet'), width: double.infinity)
+              : _StatusCard(
+                  key: ValueKey((state.phase, state.interruption)),
+                  copy: copy,
+                  onAction: switch (copy.action) {
+                    VoiceAction.allowMicrophone ||
+                    VoiceAction.retryPermission => () => unawaited(controller.allowMicrophone()),
+                    null => null,
+                  },
+                ),
         ),
         AnimatedSize(
           duration: AppMotion.slow,
@@ -93,9 +95,10 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
                 )
               : const SizedBox(width: double.infinity),
         ),
-        const SizedBox(height: AppSpace.xl),
+        SizedBox(height: widget.compact ? AppSpace.xs : AppSpace.xl),
         Center(
           child: HoldToSpeakButton(
+            size: widget.compact ? 88 : 112,
             listening: listening,
             enabled: state.canListen || listening,
             level: state.level,
@@ -107,6 +110,8 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
     );
   }
 }
+
+const _quietPhases = {VoicePhase.ready, VoicePhase.listening, VoicePhase.processing};
 
 class _StatusCard extends StatelessWidget {
   const _StatusCard({super.key, required this.copy, this.onAction});
@@ -129,7 +134,6 @@ class _StatusCard extends StatelessWidget {
     final actionLabel = switch (copy.action) {
       VoiceAction.allowMicrophone => l.allowMicrophone,
       VoiceAction.retryPermission => l.tryAgain,
-      VoiceAction.speakAgain => l.speakAgain,
       null => null,
     };
     return Semantics(
@@ -192,9 +196,10 @@ class HoldToSpeakButton extends StatelessWidget {
     required this.level,
     required this.onStart,
     required this.onEnd,
+    this.size = 112,
   });
 
-  static const double size = 112;
+  final double size;
 
   final bool listening;
   final bool enabled;

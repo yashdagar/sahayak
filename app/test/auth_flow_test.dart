@@ -169,7 +169,7 @@ void main() {
       find.text('Could not reach Sahayak. Check your internet and try again.'),
       findsOneWidget,
     );
-    expect(find.text('No internet'), findsOneWidget);
+    expect(find.text('Connecting to Sahayak'), findsOneWidget);
   });
 
   testWidgets('forgot password explains that email delivery is not set up', (tester) async {
@@ -181,5 +181,24 @@ void main() {
     await tapText(tester, 'Send reset link');
 
     expect(find.textContaining('Email delivery is not set up'), findsOneWidget);
+  });
+
+  testWidgets('a saved session survives the server being down when the app opens', (tester) async {
+    final api = FakeAuthApi()..unreachable = true;
+    api.validRefresh['saved'] = kamla;
+    final store = MemorySessionStore();
+    await store.writeRefreshToken('saved');
+    final probe = FakeHealthProbe(null);
+    await pumpApp(tester, api: api, store: store, probe: probe);
+
+    expect(find.text('Connecting to Sahayak'), findsOneWidget);
+    expect(await store.readRefreshToken(), 'saved');
+
+    api.unreachable = false;
+    probe.result = const Duration(milliseconds: 40);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Namaste, Kamla'), findsOneWidget);
   });
 }

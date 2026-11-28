@@ -9,6 +9,7 @@ class FakeMicrophone implements Microphone {
   bool granted;
   bool grantOnRequest;
   bool failOnStart = false;
+  bool supported = true;
   int permissionRequests = 0;
   int starts = 0;
   int stops = 0;
@@ -16,8 +17,16 @@ class FakeMicrophone implements Microphone {
   bool recording = false;
   final _levels = StreamController<double>.broadcast(sync: true);
   final _endings = StreamController<CaptureEnd>.broadcast(sync: true);
+  final _partials = StreamController<String>.broadcast(sync: true);
+  String? transcript;
+  Uint8List? audio = Uint8List.fromList([1, 2, 3]);
 
   void speak([double level = 0.6]) => _levels.add(level);
+  void hear(String words) {
+    transcript = words;
+    _partials.add(words);
+  }
+
   void silence() => _levels.add(0.02);
   void end(CaptureEnd reason) => _endings.add(reason);
 
@@ -26,6 +35,12 @@ class FakeMicrophone implements Microphone {
 
   @override
   Stream<CaptureEnd> get endings => _endings.stream;
+
+  @override
+  Stream<String> get partials => _partials.stream;
+
+  @override
+  Future<bool> isSupported() async => supported;
 
   @override
   Future<bool> hasPermission() async => granted;
@@ -45,10 +60,10 @@ class FakeMicrophone implements Microphone {
   }
 
   @override
-  Future<Uint8List> stop() async {
+  Future<Heard> stop() async {
     stops++;
     recording = false;
-    return Uint8List.fromList([1, 2, 3]);
+    return Heard(audio: audio, transcript: transcript);
   }
 
   @override

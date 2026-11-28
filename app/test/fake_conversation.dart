@@ -1,0 +1,143 @@
+import 'dart:async';
+
+import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/conversation/data/conversation_api.dart';
+import 'package:sahayak/features/conversation/data/conversation_models.dart';
+import 'package:sahayak/features/voice/data/speaker.dart';
+
+typedef Reply = List<(String, Map<String, dynamic>)> Function(String text);
+
+Map<String, dynamic> says(String hi, String en, {String kind = 'question'}) => {
+  'kind': kind,
+  'hi': hi,
+  'en': en,
+  'phase': 'asking',
+};
+
+const greetingHi = 'नमस्ते! मैं सहायक हूँ। आपकी उम्र कितनी है?';
+const greetingEn = 'Namaste! I am Sahayak. How old are you?';
+
+List<(String, Map<String, dynamic>)> readbackOf(String text) => [
+  (
+    'agent.speaking',
+    says(
+      'मैंने समझा: $text। क्या यह सही है?',
+      'I understood: $text. Is that right?',
+      kind: 'readback',
+    ),
+  ),
+  (
+    'profile.updated',
+    {
+      'profile': <String, dynamic>{},
+      'pending': {'age': 64},
+      'unknown': <String>[],
+    },
+  ),
+];
+
+class FakeConversationApi implements ConversationApi {
+  final log = <ConversationEvent>[];
+  final turns = <String>[];
+  final keys = <String>[];
+  final _answered = <String, ConversationPage>{};
+  int starts = 0;
+  int currents = 0;
+  bool offline = false;
+  bool loseResponse = false;
+  int expiredCalls = 0;
+  ApiException? failNext;
+  String phase = 'asking';
+  Reply reply = readbackOf;
+  ConversationPage? resumable;
+
+  int get _seq => log.isEmpty ? 0 : log.last.seq;
+
+  List<ConversationEvent> _emit(List<(String, Map<String, dynamic>)> events) {
+    final out = <ConversationEvent>[];
+    for (final (type, payload) in events) {
+      final event = ConversationEvent(seq: _seq + 1, type: type, payload: payload);
+      log.add(event);
+      out.add(event);
+    }
+    return out;
+  }
+
+  Future<void> _guard() async {
+    if (offline) throw const ApiException(ApiProblem.unreachable);
+    if (expiredCalls > 0) {
+      expiredCalls--;
+      throw const ApiException(ApiProblem.unknown, status: 401);
+    }
+    final failure = failNext;
+    if (failure != null) {
+      failNext = null;
+      throw failure;
+    }
+  }
+
+  ConversationPage _page(List<ConversationEvent> events) =>
+      ConversationPage(id: 'c1', phase: phase, events: events);
+
+  @override
+  Future<ConversationPage?> current(String token) async {
+    await _guard();
+    currents++;
+    return resumable;
+  }
+
+  @override
+  Future<ConversationPage> start(String token, String key) async {
+    await _guard();
+    keys.add(key);
+    starts++;
+    log.clear();
+    return _page(_emit([('agent.speaking', says(greetingHi, greetingEn, kind: 'greeting'))]));
+  }
+
+  @override
+  Future<ConversationPage> turn(String token, String id, String text, String key) async {
+    keys.add(key);
+    final seen = _answered[key];
+    if (seen != null) return seen;
+    if (loseResponse) {
+      loseResponse = false;
+      turns.add(text);
+      _answered[key] = _page(_emit(reply(text)));
+      throw const ApiException(ApiProblem.unreachable);
+    }
+    await _guard();
+    turns.add(text);
+    return _answered[key] = _page(_emit(reply(text)));
+  }
+}
+
+class FakeSpeaker implements Speaker {
+  final spoken = <String>[];
+  final languages = <String>[];
+  int stops = 0;
+  bool fail = false;
+  Completer<void>? hold;
+  final _levels = StreamController<double>.broadcast(sync: true);
+
+  void level(double value) => _levels.add(value);
+
+  @override
+  Stream<double> get levels => _levels.stream;
+
+  @override
+  Future<void> speak(String text, {required String language}) async {
+    if (fail) throw StateError('no voice');
+    spoken.add(text);
+    languages.add(language);
+    final wait = hold;
+    if (wait != null) await wait.future;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    final wait = hold;
+    if (wait != null && !wait.isCompleted) wait.complete();
+  }
+}

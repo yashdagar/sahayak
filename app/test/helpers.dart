@@ -9,8 +9,10 @@ import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/auth/application/auth_controller.dart';
 import 'package:sahayak/features/auth/data/auth_api.dart';
 import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/conversation/application/conversation_controller.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 
+import 'fake_conversation.dart';
 import 'fake_microphone.dart';
 
 const kamla = AppUser(id: 'u1', name: 'Kamla Devi', email: 'kamla@example.com');
@@ -37,6 +39,7 @@ class FakeAuthApi implements AuthApi {
   final loggedOut = <String>[];
   int calls = 0;
   ApiException? nextError;
+  bool unreachable = false;
 
   void addAccount(AppUser user, String password) => accounts[user.email] = (user, password);
 
@@ -83,6 +86,7 @@ class FakeAuthApi implements AuthApi {
 
   @override
   Future<Session> refresh(String refreshToken) async {
+    if (unreachable) throw const ApiException(ApiProblem.unreachable);
     final user = validRefresh.remove(refreshToken);
     if (user == null) throw const ApiException(ApiProblem.unknown, status: 401);
     return _issue(user);
@@ -101,6 +105,8 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   AppLanguage? language = AppLanguage.en,
   MemoryLanguageStore? languageStore,
   bool reduceMotion = true,
+  FakeConversationApi? conversations,
+  FakeSpeaker? speaker,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -123,6 +129,8 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         microphoneProvider.overrideWithValue(mic ?? FakeMicrophone()),
         initialLanguageProvider.overrideWithValue(language),
         languageStoreProvider.overrideWithValue(languageStore ?? MemoryLanguageStore(language)),
+        conversationApiProvider.overrideWithValue(conversations ?? FakeConversationApi()),
+        speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
       ],
       child: const SahayakApp(),
     ),

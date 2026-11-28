@@ -64,9 +64,12 @@ ApiException toApiException(DioException error) {
     423 => ApiProblem.locked,
     401 => ApiProblem.wrongLogin,
     409 => ApiProblem.emailTaken,
+    404 => ApiProblem.notFound,
+    502 || 503 || 504 => ApiProblem.unreachable,
     _ => ApiProblem.unknown,
   };
   if (data is Map<String, dynamic>) {
+    if (data['code'] == 'understanding_unavailable') problem = ApiProblem.understandingUnavailable;
     if (data['detail'] is List) {
       problem = ApiProblem.weakPassword;
       fields['password'] = FieldProblem.password;

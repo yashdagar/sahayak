@@ -38,6 +38,8 @@ enum ApiProblem {
   emailTaken,
   weakPassword,
   invalidFields,
+  understandingUnavailable,
+  notFound,
   unknown,
 }
 
@@ -60,6 +62,8 @@ class ApiException implements Exception {
     ApiProblem.emailTaken => l.errorEmailTaken,
     ApiProblem.weakPassword => l.errorWeakPassword,
     ApiProblem.invalidFields => l.errorFixFields,
+    ApiProblem.understandingUnavailable => l.errorUnderstanding,
+    ApiProblem.notFound => l.errorGeneric,
     ApiProblem.unknown => l.errorGeneric,
   };
 

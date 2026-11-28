@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 import 'package:sahayak/features/voice/data/microphone.dart';
+import 'package:sahayak/features/voice/data/platform_speech.dart';
 
 import 'fake_microphone.dart';
 
@@ -80,6 +81,14 @@ void main() {
       }, mic: FakeMicrophone(granted: false, grantOnRequest: false));
     });
 
+    test('a browser without speech recognition says so and never listens', () {
+      withVoice((v) {
+        press(v);
+        expect(stateOf(v).phase, VoicePhase.unsupported);
+        expect(v.mic.starts, 0);
+      }, mic: FakeMicrophone()..supported = false);
+    });
+
     test('ignores the speak button until the microphone is allowed', () {
       withVoice((v) {
         press(v);
@@ -103,7 +112,45 @@ void main() {
         talkFor(v, const Duration(seconds: 2));
         release(v);
         expect(stateOf(v).phase, VoicePhase.processing);
-        expect(stateOf(v).recording, [1, 2, 3]);
+        expect(stateOf(v).heard?.audio, [1, 2, 3]);
+      });
+    });
+
+    test('words recognised so far count as speech when no level is reported', () {
+      withVoice((v) {
+        press(v);
+        v.mic.hear('mere pati');
+        v.async.elapse(const Duration(seconds: 1));
+        release(v);
+        expect(stateOf(v).phase, VoicePhase.processing);
+        expect(stateOf(v).heard?.transcript, 'mere pati');
+      });
+    });
+
+    test('partial words are shown while listening', () {
+      withVoice((v) {
+        press(v);
+        v.mic.hear('mere pati');
+        expect(stateOf(v).partial, 'mere pati');
+      });
+    });
+
+    test('recognised words keep the silence timer from firing', () {
+      withVoice((v) {
+        press(v);
+        v.async.elapse(const Duration(seconds: 7));
+        v.mic.hear('mere');
+        v.async.elapse(const Duration(seconds: 7));
+        expect(stateOf(v).phase, VoicePhase.listening);
+      });
+    });
+
+    test('a turn that comes back empty is treated as nothing heard', () {
+      withVoice((v) {
+        v.mic.audio = null;
+        talkFor(v, const Duration(seconds: 1));
+        release(v);
+        expect(stateOf(v).phase, VoicePhase.noSpeech);
       });
     });
 
@@ -134,7 +181,7 @@ void main() {
         v.async.elapse(const Duration(seconds: 2));
         release(v);
         expect(stateOf(v).phase, VoicePhase.noSpeech);
-        expect(stateOf(v).recording, isNull);
+        expect(stateOf(v).heard, isNull);
       });
     });
 
@@ -188,7 +235,7 @@ void main() {
         v.async.flushMicrotasks();
         expect(stateOf(v).phase, VoicePhase.interrupted);
         expect(stateOf(v).interruption, Interruption.phoneCall);
-        expect(stateOf(v).recording, isNull);
+        expect(stateOf(v).heard, isNull);
         expect(v.mic.cancels, 1);
         expect(v.mic.stops, 0);
       });
@@ -221,6 +268,15 @@ void main() {
         v.mic.end(CaptureEnd.deviceChanged);
         v.async.flushMicrotasks();
         expect(stateOf(v).interruption, Interruption.deviceChanged);
+      });
+    });
+
+    test('speech recognition losing the internet is reported', () {
+      withVoice((v) {
+        press(v);
+        v.mic.end(CaptureEnd.offline);
+        v.async.flushMicrotasks();
+        expect(stateOf(v).interruption, Interruption.offline);
       });
     });
 
@@ -259,6 +315,36 @@ void main() {
         controllerOf(v).appPaused();
         expect(stateOf(v).phase, VoicePhase.ready);
       });
+    });
+  });
+
+  group('platform speech errors', () {
+    test('a lost connection means offline', () {
+      expect(captureEndForSpeechError('network', appWasInterrupted: false), CaptureEnd.offline);
+    });
+
+    test('losing the audio right after the app was interrupted means a call', () {
+      expect(
+        captureEndForSpeechError('error_audio', appWasInterrupted: true),
+        CaptureEnd.phoneCall,
+      );
+    });
+
+    test('losing the audio without an interruption is a mic failure', () {
+      expect(
+        captureEndForSpeechError('audio-capture', appWasInterrupted: false),
+        CaptureEnd.failed,
+      );
+    });
+
+    test('no speech is not an interruption', () {
+      expect(captureEndForSpeechError('no-speech', appWasInterrupted: false), isNull);
+    });
+
+    test('android and decibel levels both map onto zero to one', () {
+      expect(levelFromPlatform(-2), 0);
+      expect(levelFromPlatform(10), 1);
+      expect(levelFromPlatform(-25), 0.5);
     });
   });
 
