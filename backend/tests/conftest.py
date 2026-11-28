@@ -6,12 +6,13 @@ import httpx
 import pytest
 
 from sahayak.core.config import Settings
+from sahayak.dialog.understanding import Understander
 from sahayak.main import create_app
 
 
 class ClientContext:
-    def __init__(self, settings: Settings) -> None:
-        self.app = create_app(settings)
+    def __init__(self, settings: Settings, understander: Understander | None = None) -> None:
+        self.app = create_app(settings, understander)
         self._lifespan = self.app.router.lifespan_context(self.app)
         self.client: httpx.AsyncClient | None = None
 
@@ -32,14 +33,14 @@ MakeClient = Callable[..., ClientContext]
 
 @pytest.fixture
 def make_client(tmp_path: Path) -> MakeClient:
-    def factory(**overrides: Any) -> ClientContext:
+    def factory(understander: Understander | None = None, **overrides: Any) -> ClientContext:
         settings = Settings(
             _env_file=None,
             database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
             jwt_secret="test-secret-that-is-long-enough-for-hs256-signing",
             **overrides,
         )
-        return ClientContext(settings)
+        return ClientContext(settings, understander)
 
     return factory
 

@@ -1,15 +1,16 @@
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahayak.auth.routes import CurrentUser
 from sahayak.core.db import get_session
-from sahayak.dialog.engine import DialogState, Event, Phase, start, step
+from sahayak.dialog.engine import DialogState, Event, Phase, start, step, view
 from sahayak.dialog.models import Conversation, ConversationEvent
+from sahayak.dialog.understanding import Extraction, Understander
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
@@ -91,10 +92,18 @@ async def create_conversation(user: CurrentUser, session: SessionDep) -> EventsO
 
 @router.post("/{conversation_id}/turns")
 async def take_turn(
-    conversation_id: str, body: TurnRequest, user: CurrentUser, session: SessionDep
+    conversation_id: str,
+    body: TurnRequest,
+    request: Request,
+    user: CurrentUser,
+    session: SessionDep,
 ) -> EventsOut:
     conversation = await owned_conversation(session, conversation_id, user.id)
-    state, events = step(DialogState.model_validate(conversation.state), body.text)
+    current = DialogState.model_validate(conversation.state)
+    understander: Understander = request.app.state.understander
+    closed = current.phase in {Phase.done, Phase.cancelled}
+    extraction = Extraction() if closed else await understander.understand(body.text, view(current))
+    state, events = step(current, extraction)
     out = await record_events(session, conversation, state, events)
     return EventsOut(conversation=_summary(conversation), events=out)
 

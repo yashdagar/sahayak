@@ -3,10 +3,10 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from sahayak.dialog.understanding import Command, DialogView, Extraction, Reply
 from sahayak.eligibility.engine import Profile, Status, closest_scheme, evaluate
 from sahayak.eligibility.schemes import PROOF_DOCUMENTS
 from sahayak.eligibility.schemes import Field as FactField
-from sahayak.intake.parser import Command, Extraction, Reply, parse
 
 ASK_ORDER: tuple[FactField, ...] = (
     "gender",
@@ -71,10 +71,10 @@ QUESTIONS: dict[str, tuple[str, str, str, str]] = {
 }
 
 GREETING = (
-    "नमस्ते! मैं सहायक हूँ। अपने बारे में अपनी भाषा में बताइए, जैसे उम्र, परिवार और कमाई। "
-    "मैं देखूँगा कि आपको कौन सी सरकारी योजनाएँ मिल सकती हैं।",
-    "Namaste! I am Sahayak. Tell me about yourself in your own words, like your age, family "
-    "and income. I will find the government schemes you can get.",
+    "नमस्ते! मैं सहायक हूँ। मैं देखूँगा कि आपको कौन सी सरकारी योजनाएँ मिल सकती हैं। "
+    "शुरू करते हैं: अपने बारे में बताइए, आपकी उम्र कितनी है और घर में कौन-कौन है?",
+    "Namaste! I am Sahayak. I will find the government schemes you can get. "
+    "Let us begin: tell me about yourself, how old are you and who is in your family?",
 )
 
 
@@ -349,12 +349,26 @@ def start() -> tuple[DialogState, list[Event]]:
 
 
 def _expecting(state: DialogState) -> FactField | None:
-    if state.phase != Phase.asking:
+    phase = state.paused_from if state.phase == Phase.paused else state.phase
+    if phase != Phase.asking:
         return None
     return next((f for f in ASK_ORDER if f == state.asking), None)
 
 
-def step(state: DialogState, text: str) -> tuple[DialogState, list[Event]]:
+def view(state: DialogState) -> DialogView:
+    phase = state.paused_from if state.phase == Phase.paused and state.paused_from else state.phase
+    return DialogView(
+        phase=phase,
+        expecting=_expecting(state),
+        profile=state.profile.model_dump(mode="json", exclude_none=True),
+        pending=dict(state.pending),
+        unknown=list(state.unknown),
+        last_question_hi=state.last_hi,
+        last_question_en=state.last_en,
+    )
+
+
+def step(state: DialogState, x: Extraction) -> tuple[DialogState, list[Event]]:
     turn = Turn(state)
     s = turn.state
 
@@ -370,7 +384,6 @@ def step(state: DialogState, text: str) -> tuple[DialogState, list[Event]]:
     if resumed:
         s.phase = s.paused_from or Phase.asking
         s.paused_from = None
-    x = parse(text, _expecting(s))
 
     if x.command == Command.cancel:
         s.phase = Phase.cancelled

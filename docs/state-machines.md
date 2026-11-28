@@ -50,7 +50,7 @@ Tests: `app/test/voice_controller_test.dart` covers every transition above, incl
 
 ## 4. Conversation turn (agents)
 
-The intake agent is built in `backend/src/sahayak/intake/parser.py` and `backend/src/sahayak/dialog/engine.py`. It is deterministic, so it works with no LLM key. An LLM can later replace the parser as a better listener; the rules engine still decides.
+The intake dialog is `backend/src/sahayak/dialog/engine.py`. What the user said is turned into facts by an `Understander` (a language model, see `docs/agents.md`). There is no rule-based fallback: without a model the turn answers 503 "LLM key not set". The rules engine alone decides eligibility.
 
 - `asking` → `readback` → `asking` (next question) or `done`. Every fact is read back and needs a yes before it enters the profile.
 - Only questions that can still change a result are asked, in a fixed order: gender, husband, age, village or town, income, pension, land, income tax, government job. A man is never asked about a husband; a 30-year-old is never asked about income.
@@ -63,7 +63,7 @@ The intake agent is built in `backend/src/sahayak/intake/parser.py` and `backend
 
 API: `POST /api/conversations` starts one (greeting is event 1). `POST /api/conversations/{id}/turns` takes `{text}` and returns the new events. `GET /api/conversations/{id}/events?after=N` replays everything after `seq` N, for reconnects. State is saved after every turn, so a reload resumes at the same question. Conversations are private to their owner (404 for anyone else).
 
-Tests: `backend/tests/test_parser.py` (Hindi, Hinglish and English phrasings, negation, "years ago", land in someone else's name, monthly to yearly income) and `backend/tests/test_dialog.py` (every transition above, Kamla end to end, replay, ownership, input limits).
+Tests: `backend/tests/test_dialog.py` with a scripted understander (every transition above, Kamla end to end, replay, ownership, input limits).
 
 ## 5. Form filling
 
