@@ -1,0 +1,58 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/lib/**
+      - app/web/**
+      - app/assets/**
+      - app/pubspec.yaml
+      - app/pubspec.lock
+      - app/l10n.yaml
+      - .github/workflows/web.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  netlify:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: No Netlify token set
+        if: env.NETLIFY_AUTH_TOKEN == '' || env.NETLIFY_SITE_ID == ''
+        run: echo "NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID is not set; the site is not redeployed."
+        working-directory: .
+      - uses: actions/checkout@v5
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+      - uses: subosito/flutter-action@v2
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Build
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        run: |
+          flutter pub get
+          flutter build web --release
+      - name: Deploy to Netlify
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        run: npx --yes netlify-cli@27.20.1 deploy --prod --dir build/web --site "$NETLIFY_SITE_ID" --message "${{ github.sha }}"
+      - name: The site answers through its API proxy
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        run: |
+          curl -fsS https://sahayak-voice.netlify.app | grep -q "<title>Sahayak</title>"
+          curl -fsS -m 60 https://sahayak-voice.netlify.app/api/health | grep -q '"ok":true'
