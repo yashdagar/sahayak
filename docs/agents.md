@@ -33,7 +33,7 @@ Where facts are stored, and how a session decides which person it is for: [data-
 - `agents/llm.py`
   - `LanguageModel.complete(messages, json_schema=None)`: the one interface a provider client implements.
 - `agents/providers/`
-  - `GroqModel`, `GeminiModel`, `SarvamModel`: `LanguageModel` clients. A timeout is retried once; 429 raises `RateLimited(retry_after)`, 5xx `ProviderDown`, other 4xx `ProviderRejected`.
+  - `GroqModel`, `GeminiModel`, `SarvamModel`: `LanguageModel` clients. A timeout is retried once; 429 raises `RateLimited(retry_after)`, 5xx `ProviderDown`, 404 `ModelNotFound` (names the model and its `GROQ_MODEL`, `GEMINI_MODEL` or `SARVAM_MODEL` variable), other 4xx `ProviderRejected`. The model names come from those variables.
   - `ProviderChain`: tries each provider in order, moving on only on a rate limit or a server error, and skips a rate-limited provider until its `Retry-After` passes. Logs `llm.provider_switched`.
   - `select.language_model(settings)`: Groq, then Gemini, then Sarvam (only as a fallback); no Groq or Gemini key raises `UnderstandingUnavailable`.
 - `agents/normalise.py`: `normalise(text, expects_otp, stt_confidence)` trims, turns any script's digits to ASCII, collapses spaces, masks any 12-digit run (spaces or hyphens allowed) and, when the state expects an OTP, any 4 to 6 digit run. Empty text or confidence below 0.6 asks again.

@@ -30,6 +30,16 @@ class ProviderRejected(ProviderError):
     pass
 
 
+class ModelNotFound(ProviderRejected):
+    def __init__(self, provider: str, model: str, model_env: str) -> None:
+        super().__init__(
+            provider,
+            f"model {model!r} was not found. Set {model_env} to a model this account can use.",
+        )
+        self.model = model
+        self.model_env = model_env
+
+
 def retry_after_seconds(response: httpx.Response) -> float | None:
     try:
         value = float(response.headers.get("retry-after", ""))
@@ -46,6 +56,8 @@ async def post_json(
     headers: dict[str, str],
     body: dict[str, Any],
     seconds: float,
+    model: str,
+    model_env: str,
 ) -> Any:
     for attempt in (1, 2):
         try:
@@ -71,6 +83,12 @@ async def post_json(
             extra={"fields": {"provider": provider, "retry_after": retry_after}},
         )
         raise RateLimited(provider, retry_after)
+    if response.status_code == 404:
+        logger.error(
+            "llm.model_not_found",
+            extra={"fields": {"provider": provider, "model": model, "env": model_env}},
+        )
+        raise ModelNotFound(provider, model, model_env)
     if response.status_code >= 500:
         raise ProviderDown(provider, f"status {response.status_code}")
     if response.status_code >= 400:
@@ -91,6 +109,7 @@ def schema_instruction(json_schema: dict[str, object]) -> str:
 class OpenAICompatibleModel:
     name = "openai-compatible"
     url = ""
+    model_env = ""
 
     def __init__(
         self,
@@ -123,6 +142,8 @@ class OpenAICompatibleModel:
             headers=self.headers(),
             body=body,
             seconds=self.timeout,
+            model=self.model,
+            model_env=self.model_env,
         )
         try:
             content = data["choices"][0]["message"]["content"]

@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     sarvam_api_key: str | None = None
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-120b"
+    gemini_model: str = "gemini-2.5-flash"
+    sarvam_model: str = "sarvam-105b"
     sms_api_key: str | None = None
     demo_otp: bool = False
 

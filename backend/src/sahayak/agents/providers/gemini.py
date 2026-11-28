@@ -5,18 +5,18 @@ import httpx
 from sahayak.agents.llm import Message
 from sahayak.agents.providers.base import DEFAULT_TIMEOUT, ProviderDown, post_json
 
-GEMINI_MODEL = "gemini-2.5-flash"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
 class GeminiModel:
     name = "gemini"
+    model_env = "GEMINI_MODEL"
 
     def __init__(
         self,
         api_key: str,
         *,
-        model: str = GEMINI_MODEL,
+        model: str,
         client: httpx.AsyncClient | None = None,
         timeout: float = DEFAULT_TIMEOUT,
     ) -> None:
@@ -48,6 +48,8 @@ class GeminiModel:
             headers={"x-goog-api-key": self.api_key},
             body=body,
             seconds=self.timeout,
+            model=self.model,
+            model_env=self.model_env,
         )
         try:
             candidates = data["candidates"]

@@ -5,7 +5,12 @@ import httpx
 import pytest
 
 from sahayak.agents.llm import Message
-from sahayak.agents.providers.base import ProviderDown, ProviderRejected, RateLimited
+from sahayak.agents.providers.base import (
+    ModelNotFound,
+    ProviderDown,
+    ProviderRejected,
+    RateLimited,
+)
 from sahayak.agents.providers.chain import AllProvidersUnavailable, ProviderChain
 from sahayak.agents.providers.gemini import GeminiModel
 from sahayak.agents.providers.groq import GroqModel
@@ -66,7 +71,7 @@ async def test_gemini_uses_its_native_json_schema_and_system_instruction() -> No
             200, json={"candidates": [{"content": {"parts": [{"text": '{"tool": "say"}'}]}}]}
         )
 
-    model = GeminiModel("mk", client=http(handler))
+    model = GeminiModel("mk", model="gemini-2.5-flash", client=http(handler))
     reply = await model.complete(MESSAGES, json_schema=SCHEMA)
     body = json.loads(seen[0].content)
 
@@ -75,6 +80,83 @@ async def test_gemini_uses_its_native_json_schema_and_system_instruction() -> No
     assert body["generationConfig"]["responseJsonSchema"] == SCHEMA
     assert body["systemInstruction"] == {"parts": [{"text": "rules"}]}
     assert body["contents"] == [{"role": "user", "parts": [{"text": "haan"}]}]
+
+
+Provider = GroqModel | GeminiModel | SarvamModel
+PROVIDERS: list[tuple[type[Provider], str, str]] = [
+    (GroqModel, "openai/gpt-oss-120b", "https://api.groq.com/openai/v1/chat/completions"),
+    (
+        GeminiModel,
+        "gemini-2.5-flash",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    ),
+    (SarvamModel, "sarvam-105b", "https://api.sarvam.ai/v1/chat/completions"),
+]
+
+
+@pytest.mark.parametrize(("provider", "model", "url"), PROVIDERS, ids=lambda p: str(p))
+async def test_each_provider_posts_to_its_exact_url(
+    provider: type[Provider], model: str, url: str
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if provider is GeminiModel:
+            return httpx.Response(200, json={"candidates": []})
+        return chat_reply("{}")
+
+    await provider("key", model=model, client=http(handler)).complete(MESSAGES)
+
+    assert [(r.method, str(r.url)) for r in seen] == [("POST", url)]
+
+
+@pytest.mark.parametrize(
+    ("provider", "env"),
+    [(GroqModel, "GROQ_MODEL"), (GeminiModel, "GEMINI_MODEL"), (SarvamModel, "SARVAM_MODEL")],
+)
+async def test_a_missing_model_names_the_model_and_its_env_var_but_never_the_key(
+    provider: type[Provider], env: str
+) -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": {"code": "model_not_found"}})
+
+    model = provider("secret-key-123", model="gone-model", client=http(handler))
+
+    with pytest.raises(ModelNotFound) as missing:
+        await model.complete(MESSAGES)
+
+    assert "'gone-model'" in str(missing.value)
+    assert env in str(missing.value)
+    assert "secret-key-123" not in str(missing.value)
+
+
+async def test_the_chain_does_not_fall_back_when_a_model_is_not_found() -> None:
+    groq = GroqModel("gk", model="gone", client=http(lambda _: httpx.Response(404)))
+    gemini = ScriptedModel("{}", name="gemini")
+
+    with pytest.raises(ModelNotFound):
+        await ProviderChain([groq, gemini]).complete(MESSAGES)
+
+    assert gemini.calls == []
+
+
+async def test_the_model_env_vars_choose_the_model_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return chat_reply("{}")
+
+    settings = Settings(_env_file=None, groq_api_key="g")
+    await language_model(settings, http(handler)).complete(MESSAGES)
+
+    assert json.loads(seen[0].content)["model"] == "qwen/qwen3.8-27b"
+
+
+def test_groq_defaults_to_gpt_oss_120b() -> None:
+    assert Settings(_env_file=None).groq_model == "openai/gpt-oss-120b"
 
 
 async def test_sarvam_sends_its_subscription_key_header() -> None:
