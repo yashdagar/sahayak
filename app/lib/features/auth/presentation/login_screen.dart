@@ -13,6 +13,7 @@ import '../../../core/design/tokens.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_models.dart';
 import '../data/validation.dart';
+import '../../../l10n/app_localizations.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -53,19 +54,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AuthScaffold(
       showBack: true,
       illustration: AppIllustrations.login,
-      title: 'Welcome back',
-      hindi: 'फिर से स्वागत है',
-      subtitle: 'Log in to continue your applications.',
+      title: l.loginTitle,
+      subtitle: l.loginSubtitle,
       footer: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text('New to Sahayak?', style: AppText.body.copyWith(color: AppColors.textSecondary)),
+          Text(l.newToSahayak, style: AppText.body.copyWith(color: AppColors.textSecondary)),
           AppButton.ghost(
-            label: 'Create an account',
+            label: l.createAnAccount,
             onPressed: () => context.pushReplacement('/signup'),
           ),
         ],
@@ -77,38 +78,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_error != null) ...[
-                InlineMessage(message: _error!.message),
+                InlineMessage(message: _error!.message(l)),
                 const SizedBox(height: AppSpace.md),
               ],
               AppTextField(
-                label: 'Email',
+                label: l.emailLabel,
                 controller: _email,
-                hint: 'name@example.com',
+                hint: l.emailHint,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                validator: validateEmail,
-                errorText: _error?.fieldErrors['email'],
+                validator: (v) => validateEmail(v, l),
+                errorText: _error?.fieldMessage('email', l),
               ),
               const SizedBox(height: AppSpace.md),
               AppTextField(
-                label: 'Password',
+                label: l.passwordLabel,
                 controller: _password,
                 obscure: true,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
-                validator: validateLoginPassword,
+                validator: (v) => validateLoginPassword(v, l),
                 onSubmitted: (_) => _submit(),
               ),
               Align(
                 alignment: Alignment.centerRight,
                 child: AppButton.ghost(
-                  label: 'Forgot password?',
+                  label: l.forgotPassword,
                   onPressed: () => context.push('/forgot-password'),
                 ),
               ),
               const SizedBox(height: AppSpace.sm),
-              AppButton(label: 'Log in', loading: _busy, onPressed: _submit),
+              AppButton(label: l.logIn, loading: _busy, onPressed: _submit),
             ],
           ),
         ),

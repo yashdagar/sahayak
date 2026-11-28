@@ -10,6 +10,7 @@ import '../../../core/design/tokens.dart';
 import '../application/voice_controller.dart';
 import 'voice_copy.dart';
 import 'voice_wave.dart';
+import '../../../l10n/app_localizations.dart';
 
 class VoicePanel extends ConsumerStatefulWidget {
   const VoicePanel({super.key, this.web = kIsWeb});
@@ -41,7 +42,8 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
   Widget build(BuildContext context) {
     final state = ref.watch(voiceControllerProvider);
     final controller = ref.read(voiceControllerProvider.notifier);
-    final copy = voiceCopyFor(state, web: widget.web);
+    final l = AppLocalizations.of(context);
+    final copy = voiceCopyFor(state, l, web: widget.web);
     final listening = state.phase == VoicePhase.listening;
     final showWave = listening || state.phase == VoicePhase.processing;
 
@@ -126,10 +128,11 @@ class _StatusCard extends StatelessWidget {
       ),
       VoiceTone.problem => (AppColors.dangerSoft, AppColors.danger, Icons.mic_off_rounded),
     };
+    final l = AppLocalizations.of(context);
     final actionLabel = switch (copy.action) {
-      VoiceAction.allowMicrophone => 'Allow microphone',
-      VoiceAction.retryPermission => 'Try again',
-      VoiceAction.speakAgain => 'Speak again',
+      VoiceAction.allowMicrophone => l.allowMicrophone,
+      VoiceAction.retryPermission => l.tryAgain,
+      VoiceAction.speakAgain => l.speakAgain,
       null => null,
     };
     return Semantics(
@@ -163,8 +166,13 @@ class _StatusCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(copy.title, style: AppText.bodyStrong.copyWith(color: fg)),
-                      const SizedBox(height: AppSpace.xxs),
-                      Text(copy.hindi, style: AppText.hindi),
+                      if (copy.detail != null) ...[
+                        const SizedBox(height: AppSpace.xxs),
+                        Text(
+                          copy.detail!,
+                          style: AppText.body.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -201,7 +209,8 @@ class HoldToSpeakButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = listening ? 'Release to send' : 'Hold to speak';
+    final l = AppLocalizations.of(context);
+    final label = listening ? l.releaseToSend : l.holdToSpeak;
     final halo = listening ? 1.12 + level * 0.35 : 1.0;
     return Semantics(
       button: true,

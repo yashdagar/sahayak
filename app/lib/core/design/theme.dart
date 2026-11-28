@@ -8,7 +8,9 @@ abstract final class AppText {
 
   static TextStyle get _base {
     const style = TextStyle(color: AppColors.textPrimary, height: 1.35);
-    return useGoogleFonts ? GoogleFonts.plusJakartaSans(textStyle: style) : style;
+    if (!useGoogleFonts) return style;
+    return GoogleFonts.plusJakartaSans(textStyle: style)
+        .copyWith(fontFamilyFallback: [GoogleFonts.notoSansDevanagari().fontFamily!]);
   }
 
   static TextStyle get display =>

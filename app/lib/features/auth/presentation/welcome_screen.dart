@@ -6,12 +6,15 @@ import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/app_logo.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../language/language_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -22,7 +25,7 @@ class WelcomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const AppLogo(),
+                  const Row(children: [AppLogo(), Spacer(), LanguageButton()]),
                   const SizedBox(height: AppSpace.lg),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -40,20 +43,14 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xl),
-                  Text('Speak. We fill the form.', style: AppText.display),
-                  const SizedBox(height: AppSpace.xs),
-                  Text('बोलिए, फ़ॉर्म हम भरेंगे।', style: AppText.hindi.copyWith(fontSize: 17)),
+                  Text(l.welcomeHeadline, style: AppText.display),
                   const SizedBox(height: AppSpace.sm),
-                  Text(
-                    'Sahayak finds the welfare schemes you qualify for and applies with you, '
-                    'by voice, in Hindi, Awadhi or Bhojpuri.',
-                    style: AppText.body.copyWith(color: AppColors.textSecondary),
-                  ),
+                  Text(l.welcomeBody, style: AppText.body.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: AppSpace.xl),
-                  AppButton(label: 'Create account', onPressed: () => context.push('/signup')),
+                  AppButton(label: l.createAccount, onPressed: () => context.push('/signup')),
                   const SizedBox(height: AppSpace.sm),
                   AppButton.secondary(
-                    label: 'I already have an account',
+                    label: l.haveAccountButton,
                     onPressed: () => context.push('/login'),
                   ),
                   const SizedBox(height: AppSpace.lg),
@@ -66,12 +63,7 @@ class WelcomeScreen extends StatelessWidget {
                         color: AppColors.textTertiary,
                       ),
                       const SizedBox(width: AppSpace.xxs),
-                      Flexible(
-                        child: Text(
-                          'Free to use. Your details stay private.',
-                          style: AppText.caption,
-                        ),
-                      ),
+                      Flexible(child: Text(l.welcomePrivacy, style: AppText.caption)),
                     ],
                   ),
                 ],

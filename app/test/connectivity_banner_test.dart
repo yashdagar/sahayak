@@ -13,7 +13,7 @@ void main() {
     await pumpApp(tester, probe: FakeHealthProbe(null));
 
     expect(find.text('No internet'), findsOneWidget);
-    expect(find.text('इंटरनेट नहीं है। वापस आते ही हम आगे बढ़ेंगे।'), findsOneWidget);
+    expect(find.text('We will carry on as soon as you are back online.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
   });
 

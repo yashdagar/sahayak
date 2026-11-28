@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../tokens.dart';
+import '../../../l10n/app_localizations.dart';
 
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 28});
@@ -10,8 +11,9 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = AppLocalizations.of(context).appName;
     return Semantics(
-      label: 'Sahayak',
+      label: name,
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -32,10 +34,7 @@ class AppLogo extends StatelessWidget {
             ),
           ),
           SizedBox(width: size * 0.32),
-          Text(
-            'Sahayak',
-            style: AppText.heading.copyWith(fontSize: size * 0.68, letterSpacing: -0.3),
-          ),
+          Text(name, style: AppText.heading.copyWith(fontSize: size * 0.68, letterSpacing: -0.3)),
         ],
       ),
     );

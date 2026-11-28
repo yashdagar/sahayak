@@ -157,10 +157,7 @@ void main() {
   });
 
   testWidgets('a network failure on login shows a connection message', (tester) async {
-    final api = FakeAuthApi()
-      ..nextError = const ApiException(
-        'Could not reach Sahayak. Check your internet and try again.',
-      );
+    final api = FakeAuthApi()..nextError = const ApiException(ApiProblem.unreachable);
     await pumpApp(tester, api: api);
     await tapText(tester, 'I already have an account');
 

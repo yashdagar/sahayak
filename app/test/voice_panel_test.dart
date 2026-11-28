@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/voice/data/microphone.dart';
-import 'package:sahayak/features/voice/presentation/voice_copy.dart';
 import 'package:sahayak/features/voice/presentation/voice_panel.dart';
 
 import 'fake_microphone.dart';
@@ -85,7 +84,6 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(find.text(callCutMessage), findsOneWidget);
     expect(find.text('That looks like your voice got cut off due to the call.'), findsOneWidget);
     expect(find.byKey(const ValueKey('voice-wave')), findsNothing);
     expect(mic.stops, 0);
