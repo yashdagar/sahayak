@@ -145,9 +145,40 @@ async def test_misses_reset_after_a_good_answer() -> None:
 
 async def test_a_guarded_clarify_speaks_the_models_words() -> None:
     t = await at_age_question()
-    await t.turn(tool_call("say", text_hi="आप अपनी उम्र साल में बताइए?", purpose="clarify"))
+    await t.turn(
+        tool_call(
+            "say",
+            text_hi="आप अपनी उम्र साल में बताइए?",
+            text_en="Please tell me your age in years?",
+            purpose="clarify",
+        )
+    )
 
     assert t.last()["hi"] == "आप अपनी उम्र साल में बताइए?"
+    assert t.last()["en"] == "Please tell me your age in years?"
+
+
+async def test_a_clarify_without_an_english_line_uses_the_template_pair() -> None:
+    t = await at_age_question()
+    await t.turn(tool_call("say", text_hi="आप अपनी उम्र साल में बताइए?", purpose="clarify"))
+
+    assert t.last()["hi"] == "माफ़ कीजिए, मैं समझ नहीं पाया। आपकी उम्र कितनी है?"
+    assert t.last()["en"] == "Sorry, I did not understand. How old are you?"
+
+
+async def test_e_global_romanised_hindi_clarify_never_goes_out() -> None:
+    t = await at_age_question()
+    await t.turn(
+        tool_call(
+            "say",
+            text_hi="Aapko kaun si seva chahiye?",
+            text_en="Which service do you need?",
+            purpose="clarify",
+        )
+    )
+
+    assert "not in Devanagari" in t.of_type("guard.rejected")[-1].payload["problems"]
+    assert t.last()["hi"] == "माफ़ कीजिए, मैं समझ नहीं पाया। आपकी उम्र कितनी है?"
 
 
 async def test_a_clarify_that_fails_the_guard_uses_the_template_instead() -> None:

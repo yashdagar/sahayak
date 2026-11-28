@@ -1,5 +1,6 @@
 """Drive the live states turn by turn with a scripted model, the way the route does."""
 
+import json
 from typing import Any
 
 from sahayak.agents.context import TurnContext
@@ -30,6 +31,17 @@ def intent(name: str, **extra: object) -> str:
 
 def correct(answer: str, **corrections: object) -> str:
     return tool_call("confirm", answer=answer, corrections=corrections)
+
+
+def spoken(reply: str | None) -> str:
+    """What a user would have said for a scripted reply: a yes is "haan", a no is "nahi"."""
+    try:
+        call = json.loads(reply or "")
+    except json.JSONDecodeError:
+        return "..."
+    if call.get("tool") == "confirm":
+        return "haan" if call.get("answer") == "yes" else "nahi"
+    return "..."
 
 
 class Talk:
@@ -66,9 +78,11 @@ class Talk:
         result = await self.machine.run(None, ctx)
         return self.keep(result.state, ctx)
 
-    async def turn(self, reply: str | None, text: str = "...", **kw: Any) -> list[Event]:
+    async def turn(self, reply: str | None, text: str | None = None, **kw: Any) -> list[Event]:
         if reply is not None:
             self.model.replies.append(reply)
+        if text is None:
+            text = spoken(reply)
         ctx = self.context(text)
         if self.stored.closed:
             result = await self.machine.run(self.stored.state, ctx)
@@ -95,6 +109,9 @@ class Talk:
             for e in (events if events is not None else self.events)
             if e.type == "agent.speaking"
         ]
+
+    def memory_history(self) -> list[str]:
+        return [turn["content"] for turn in self.stored.memory.get("history", [])]
 
     def last(self) -> dict[str, Any]:
         return self.said(self.all_events)[-1]

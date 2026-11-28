@@ -1,6 +1,6 @@
 import pytest
 
-from sahayak.agents.guards import know_guard, say_guard
+from sahayak.agents.guards import know_guard, say_en_guard, say_guard
 
 
 def test_a_short_plain_hindi_question_passes() -> None:
@@ -20,14 +20,23 @@ def test_a_short_plain_hindi_question_passes() -> None:
         ("विधवा पेंशन के बारे में बताइए", "a scheme name"),
         ("budhapa pension ke liye", "a scheme name"),
         ("What is your age, please tell me?", "English when the user spoke Hindi"),
+        ("Aapki umar kitni hai?", "not in Devanagari"),
     ],
 )
 def test_say_guard_rejects(text: str, problem: str) -> None:
     assert problem in say_guard(text, "meri umar chausath hai")
 
 
-def test_english_is_fine_when_the_user_spoke_english() -> None:
-    assert say_guard("What is your age, please tell me?", "I am not sure what you are asking") == []
+def test_romanised_hindi_is_rejected_because_text_hi_must_be_devanagari() -> None:
+    assert "not in Devanagari" in say_guard("Aapko kaun si seva chahiye?", "kuch nahi")
+
+
+def test_the_english_half_is_checked_too() -> None:
+    assert say_en_guard("How old are you?") == []
+    assert say_en_guard(None) == ["no English line"]
+    assert "the English line is not in English" in say_en_guard("आपकी उम्र?")
+    assert "a number or an amount" in say_en_guard("Are you 64 years old?")
+    assert "an eligibility word" in say_en_guard("You are eligible.")
 
 
 def test_know_guard_allows_numbers_in_the_source_only() -> None:

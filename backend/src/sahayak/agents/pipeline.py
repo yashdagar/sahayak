@@ -1,3 +1,4 @@
+import json
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from sahayak.agents.context import TurnContext
 from sahayak.agents.llm import LanguageModel, LanguageModelUnavailable, Message
 from sahayak.agents.machine import StateMachine, TurnResult
 from sahayak.agents.normalise import mask_aadhaar, normalise
+from sahayak.agents.numbers import hint
 from sahayak.agents.prompt import build_messages
 from sahayak.agents.providers.chain import SWITCHES, AllProvidersUnavailable
 from sahayak.agents.states import AgentState, Transition
@@ -181,12 +183,14 @@ class TurnPipeline:
     async def understand(self, state: ToolState, ctx: TurnContext) -> Tool | None:
         allowed = state.tools(ctx)
         view = state.prompt_view(ctx)
+        heard = ctx.user_text or ""
+        numbers = hint(heard)
         messages = build_messages(
             state_card=state.state_card(ctx),
             tools=[tool.name for tool in allowed],
             expects=state.expecting(ctx).value,
             memory=ctx.memory,
-            user_text=ctx.user_text or "",
+            user_text=f"{heard}\n({numbers})" if numbers else heard,
             subject_name=view.subject_name,
             relation=view.relation,
             facts=view.facts,
@@ -239,7 +243,9 @@ class TurnPipeline:
         self, messages: list[Message], schema: dict[str, object], ctx: TurnContext
     ) -> str:
         safe = [Message(role=m.role, content=mask_aadhaar(m.content)) for m in messages]
-        self.budget.reserve(ctx, sum(self.budget.estimate(m.content) for m in safe))
+        sent = sum(self.budget.estimate(m.content) for m in safe)
+        sent += self.budget.estimate(json.dumps(schema))
+        self.budget.reserve(ctx, sent)
         switches: list[tuple[str, str]] = []
         token = SWITCHES.set(switches)
         try:
@@ -252,5 +258,20 @@ class TurnPipeline:
             SWITCHES.reset(token)
         for previous, now in switches:
             ctx.emit("llm.provider_switched", **{"from": previous, "to": now})
-        self.budget.charge(ctx, self.budget.estimate(raw))
+        received = self.budget.estimate(raw)
+        self.budget.charge(ctx, received)
+        provider = switches[-1][1] if switches else getattr(self.model, "name", None)
+        if provider is None and hasattr(self.model, "names"):
+            provider = self.model.names[0]
+        logger.info(
+            "llm.usage",
+            extra={
+                "fields": {
+                    "conversation_id": ctx.conversation_id,
+                    "provider": provider,
+                    "input_tokens": sent,
+                    "output_tokens": received,
+                }
+            },
+        )
         return raw

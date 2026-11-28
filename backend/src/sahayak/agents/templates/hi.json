@@ -152,5 +152,6 @@
  "result.closest": "{name}: {reason}।",
  "result.form_later": "इस योजना के बाकी सवाल फ़ॉर्म भरते समय पूछूँगा।",
  "ask.area_type.f": "आप गाँव में रहती हैं या शहर में?",
- "ask.area_type.other.f": "वे गाँव में रहती हैं या शहर में?"
+ "ask.area_type.other.f": "वे गाँव में रहती हैं या शहर में?",
+ "yes_no.reask": "हाँ या नहीं में बताइए।"
 }

@@ -97,9 +97,15 @@ def sounds_english(text: str) -> bool:
     return english >= 2 and english / len(found) >= 0.3
 
 
+def has_devanagari(text: str) -> bool:
+    return any("\u0900" <= ch <= "\u097f" for ch in text)
+
+
 def say_guard(text_hi: str, user_text: str | None) -> list[str]:
     problems: list[str] = []
     folded = text_hi.casefold()
+    if not has_devanagari(text_hi):
+        problems.append("not in Devanagari")
     if len(text_hi.split()) > MAX_SAY_WORDS:
         problems.append(f"more than {MAX_SAY_WORDS} words")
     if any(ch.isdecimal() for ch in text_hi) or any(w in folded for w in MONEY_WORDS):
@@ -111,6 +117,25 @@ def say_guard(text_hi: str, user_text: str | None) -> list[str]:
         problems.append("a scheme name")
     if sounds_english(text_hi) and not sounds_english(user_text or ""):
         problems.append("English when the user spoke Hindi")
+    return problems
+
+
+def say_en_guard(text_en: str | None) -> list[str]:
+    """The English half of a spoken line: same rules, in English."""
+    if not text_en:
+        return ["no English line"]
+    problems = []
+    folded = text_en.casefold()
+    if has_devanagari(text_en):
+        problems.append("the English line is not in English")
+    if len(text_en.split()) > MAX_SAY_WORDS:
+        problems.append(f"more than {MAX_SAY_WORDS} words")
+    if any(ch.isdecimal() for ch in text_en) or any(w in folded for w in MONEY_WORDS):
+        problems.append("a number or an amount")
+    if any(w in set(words(text_en)) for w in ("eligible", "qualify", "entitled")):
+        problems.append("an eligibility word")
+    if any(name in folded for name in scheme_names()):
+        problems.append("a scheme name")
     return problems
 
 

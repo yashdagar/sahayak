@@ -21,6 +21,41 @@ class Checked:
     approx: list[str] = field(default_factory=list)
 
 
+def _bases(token: str) -> int:
+    """Devanagari consonants and independent vowels: one per akshara, ignoring vowel signs."""
+    return sum(1 for ch in token if "\u0904" <= ch <= "\u0939" or "\u0958" <= ch <= "\u0961")
+
+
+def _is_letter(token: str) -> bool:
+    if _bases(token) == 1 and all("\u0900" <= ch <= "\u097f" for ch in token):
+        return "\u094d" not in token
+    return len(token) == 1 and token.isascii() and token.isalpha()
+
+
+def join_spelled(name: str) -> str:
+    """'क म ला देवी' -> 'कमला देवी', 'K A M L A Devi' -> 'Kamla Devi'. Initials ('R K') stay."""
+    words: list[str] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        latin = all(t.isascii() for t in run)
+        if len(run) >= (3 if latin else 2):
+            joined = "".join(run)
+            words.append(joined.capitalize() if latin else joined)
+        else:
+            words.extend(run)
+        run.clear()
+
+    for token in name.replace(",", " ").split():
+        if _is_letter(token):
+            run.append(token)
+        else:
+            flush()
+            words.append(token)
+    flush()
+    return " ".join(words)
+
+
 def catalog_field(key: str) -> FieldDef | None:
     return load_catalog().fields.get(key)
 
@@ -68,8 +103,10 @@ def _value(spec: FieldDef, value: object) -> object | None:
             if not isinstance(value, str) or not value.strip():
                 return None
             text = value.strip()[:MAX_TEXT]
-            if spec.key in NAME_KEYS and any(ch.isdigit() for ch in text):
-                return None
+            if spec.key in NAME_KEYS:
+                if any(ch.isdigit() for ch in text):
+                    return None
+                text = join_spelled(text)
             return text
 
 

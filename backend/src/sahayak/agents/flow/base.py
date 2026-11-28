@@ -1,8 +1,9 @@
 from typing import ClassVar
 
+from sahayak.agents.affirm import bare_yes, said_yes
 from sahayak.agents.context import TurnContext
 from sahayak.agents.facts import key_problems
-from sahayak.agents.guards import say_guard
+from sahayak.agents.guards import say_en_guard, say_guard
 from sahayak.agents.pipeline import Expects, PromptView, ToolState
 from sahayak.agents.session import Spoken
 from sahayak.agents.speech import cat, line, profile_changed, speak
@@ -51,12 +52,48 @@ class FlowState(ToolState):
             handled = await self.intercept(call, ctx)
             if handled is not None:
                 return handled
+            if isinstance(call, RecordFacts) and self.is_readback(ctx) and bare_yes(ctx.user_text):
+                ctx.emit("confirm.inferred", state=self.name, reason="bare yes")
+                call = Confirm(tool="confirm", answer="yes")
+            if self.refuses(call, ctx):
+                ctx.emit("confirm.refused", state=self.name)
+                assert isinstance(call, Confirm)
+                return await self.refused(call, ctx)
             misses = ctx.session.misses
             transition = await self.apply(call, ctx)
             if ctx.session.misses == misses:
                 ctx.session.misses = 0
             return transition
         return await super().handle(ctx)
+
+    # the commit guard
+
+    def is_readback(self, ctx: TurnContext) -> bool:
+        return False
+
+    def refuses(self, call: Tool, ctx: TurnContext) -> bool:
+        """A `confirm(yes)` acts only when the user's own words were a yes."""
+        spoken = ctx.user_text
+        return (
+            isinstance(call, Confirm)
+            and call.answer == "yes"
+            and spoken is not None
+            and not said_yes(spoken)
+        )
+
+    def yes_no_line(self, ctx: TurnContext) -> Line:
+        return cat(line(ctx, "yes_no.reask"), self.question_line(ctx))
+
+    async def refused(self, call: Confirm, ctx: TurnContext) -> Transition:
+        ctx.session.misses += 1
+        self.say(
+            ctx,
+            "clarify",
+            self.yes_no_line(ctx),
+            expects=Expects.yes_no,
+            field=self.question(ctx).field,
+        )
+        return Transition.stay("not a clear yes")
 
     # what the state says
 
@@ -178,13 +215,12 @@ class FlowState(ToolState):
                 return Transition.stay("reassured")
             case "redirect":
                 return await self.miss(ctx, cat(line(ctx, "off_topic"), self.question_line(ctx)))
-        problems = say_guard(call.text_hi, ctx.user_text)
+        problems = say_guard(call.text_hi, ctx.user_text) + say_en_guard(call.text_en)
         if problems:
             ctx.emit("guard.rejected", state=self.name, problems=problems)
-        if problems or not self.model_may_clarify:
+        if problems or not self.model_may_clarify or call.text_en is None:
             return await self.miss(ctx, None)
-        sorry_en = cat(line(ctx, "sorry"), self.question_line(ctx))[1]
-        return await self.miss(ctx, (call.text_hi, sorry_en))
+        return await self.miss(ctx, (call.text_hi, call.text_en))
 
     async def undo(self, ctx: TurnContext) -> Transition:
         s = ctx.session

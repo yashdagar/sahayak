@@ -116,6 +116,7 @@ class Say(Tool):
     name = "say"
     tool: Literal["say"]
     text_hi: Text
+    text_en: Text | None = None
     purpose: Literal["clarify", "reassure", "redirect", "greet"]
 
 
@@ -165,8 +166,22 @@ class ToolCallRejected(ValueError):
         self.tool = tool
 
 
+# Only cost tokens: the model reads field names, and the server still enforces lengths.
+SCHEMA_NOISE = frozenset({"title", "default", "minLength", "maxLength"})
+
+
+def _untitled(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {k: _untitled(v) for k, v in node.items() if k not in SCHEMA_NOISE}
+    if isinstance(node, list):
+        return [_untitled(v) for v in node]
+    return node
+
+
 def tool_schema(allowed: Iterable[type[Tool]]) -> dict[str, object]:
-    schemas: list[dict[str, Any]] = [tool.model_json_schema(by_alias=True) for tool in allowed]
+    schemas: list[dict[str, Any]] = [
+        _untitled(tool.model_json_schema(by_alias=True)) for tool in allowed
+    ]
     if len(schemas) == 1:
         return schemas[0]
     return {"anyOf": schemas}

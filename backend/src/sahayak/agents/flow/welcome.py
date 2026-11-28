@@ -2,7 +2,7 @@
 
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
-from sahayak.agents.flow.intake import field_spec, take
+from sahayak.agents.flow.intake import compact_specs, take
 from sahayak.agents.flow.subject import name_line, scheme_name
 from sahayak.agents.intake import candidates, question_keys, scheme_ids
 from sahayak.agents.pipeline import Expects
@@ -53,11 +53,10 @@ class Greet(FlowState):
     def state_card(self, ctx: TurnContext) -> str:
         keys = question_keys(candidates([]))
         ids = ", ".join(sorted(scheme_ids()))
-        specs = "\n".join(field_spec(k) for k in keys)
         card = f"""The user just heard the greeting. Decide what they want:
-- They describe their life (husband died, age, income, village) -> record_facts(about="subject",
-  facts={{...}}) with every fact they said, using these catalog fields:
-{specs}
+- They describe their life -> record_facts(about="subject", facts={{...}}) with every fact
+  they said, using: {compact_specs(keys)}. annual_income is rupees per YEAR.
+  Husband died -> marital_status "widow" and gender "female"; "rehti hoon" -> "female".
 - They state a need ("pension chahiye", "form bharna hai") -> switch_intent(intent="apply",
   scheme_focus=[...]). Put any scheme they name in scheme_focus, from: {ids}.
   "Pension" alone -> {", ".join(PENSIONS)}. A scheme or service we do not do ("Ayushman card",

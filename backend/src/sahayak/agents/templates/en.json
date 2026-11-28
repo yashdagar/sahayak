@@ -152,5 +152,6 @@
  "result.closest": "{name}: {reason}.",
  "result.form_later": "I will ask the rest of this scheme's questions while filling in its form.",
  "ask.area_type.f": "Do you live in a village or a town?",
- "ask.area_type.other.f": "Does she live in a village or a town?"
+ "ask.area_type.other.f": "Does she live in a village or a town?",
+ "yes_no.reask": "Please answer yes or no."
 }

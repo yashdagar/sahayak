@@ -1,5 +1,6 @@
 """Who this session is for. No fact is kept and no stored detail is spoken until this settles."""
 
+from sahayak.agents.affirm import said_yes
 from sahayak.agents.context import TurnContext
 from sahayak.agents.facts import NAME_KEYS, check_facts
 from sahayak.agents.flow.base import FlowState
@@ -73,6 +74,13 @@ def scheme_name(scheme_id: str) -> Line:
     if entry is None:
         return scheme_id, scheme_id
     return entry.name_hi.split(" (")[0], entry.name_en
+
+
+def same_name(a: dict[str, object], b: dict[str, object]) -> bool:
+    def bare(value: object) -> str:
+        return "".join(str(value).split()).casefold()
+
+    return all(bare(a.get(k)) == bare(b.get(k)) for k in NAME_KEYS)
 
 
 def names_match(said: str, person: Person) -> bool:
@@ -177,6 +185,18 @@ class New(FlowState):
     def expecting(self, ctx: TurnContext) -> Expects:
         return Expects.yes_no if self.step(ctx) == "readback" else Expects.open
 
+    def is_readback(self, ctx: TurnContext) -> bool:
+        return self.step(ctx) == "readback"
+
+    async def refused(self, call: Confirm, ctx: TurnContext) -> Transition:
+        s = ctx.session
+        corrected = {k: v for k, v in check_facts(call.corrections).facts.items() if k in NAME_KEYS}
+        if len(corrected) == len(NAME_KEYS) and not same_name(corrected, s.pending):
+            s.pending = corrected
+        s.misses += 1
+        ctx.scratch["prefix"] = line(ctx, "yes_no.reask")
+        return await self.enter(ctx)
+
     def state_card(self, ctx: TurnContext) -> str:
         s, person = ctx.session, self.person(ctx)
         match self.step(ctx):
@@ -241,6 +261,13 @@ Never guess gender or marital status from a name. A relation said with no name
             s.queued.update({k: v for k, v in checked.facts.items() if k not in NAME_KEYS})
             if len(names) < len(NAME_KEYS):
                 return await self.miss(ctx, None)
+            if s.pending and same_name(names, s.pending):
+                # The name read back again is not a correction: a yes confirms it.
+                confirm = Confirm(tool="confirm", answer="yes")
+                if said_yes(ctx.user_text) or ctx.user_text is None:
+                    return await self.on_confirm(confirm, ctx)
+                ctx.emit("confirm.refused", state=self.name)
+                return await self.refused(confirm, ctx)
             s.pending = names
             return await self.enter(ctx)
         if isinstance(call, PickPerson):
@@ -259,7 +286,7 @@ Never guess gender or marital status from a name. A relation said with no name
         if not s.pending:
             return await self.miss(ctx, None)
         corrected = {k: v for k, v in check_facts(call.corrections).facts.items() if k in NAME_KEYS}
-        if len(corrected) == len(NAME_KEYS):
+        if len(corrected) == len(NAME_KEYS) and not same_name(corrected, s.pending):
             s.pending = corrected
             return await self.enter(ctx)
         if call.answer == "no":

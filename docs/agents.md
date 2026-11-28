@@ -47,6 +47,8 @@ Where facts are stored, and how a session decides which person it is for: [data-
 - `agents/intake.py`: the questions, built from the candidate schemes' rules in the eligibility engine.
 - `agents/guards.py`: the `say` guard (25 words, no digits or rupee words, no eligibility words, no scheme names, no English to a Hindi speaker) and the KNOW number guard. A failed guard speaks the template, never the model's text.
 - `agents/templates/`: every line, in `hi.json` and `en.json`.
+- `agents/affirm.py`: the commit guard. A `confirm(yes)` acts (commits facts, confirms a name, cancels, picks a person) only when the user's own words were a yes (haan, ji, sahi, theek, bilkul, हाँ, "koi galti nahi") with no "nahi"/"galat". Otherwise the user hears "हाँ या नहीं में बताइए" with `expects=yes_no`, and any facts in it wait for their own readback. A tap can send "हाँ" or "नहीं" as the turn's text.
+- `agents/numbers.py`: Hindi number words read by code ("chausath" = 64, "dhai hazaar" = 2500). The user's text is never rewritten; the values go to the model as a "(Number words heard: ...)" line.
 - `people/`: the people an account acts for. Signup creates the self person.
 - `create_app(model=...)`: the Groq then Gemini chain when a key is set, else no model, and every turn answers 503 "LLM key not set".
 

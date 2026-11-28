@@ -75,6 +75,20 @@ def field_spec(key: str) -> str:
     return text
 
 
+def compact_specs(keys: list[str]) -> str:
+    """One line for many fields: key (type or choices)."""
+    parts = []
+    for key in keys:
+        spec = catalog_field(key)
+        if spec is None:
+            parts.append(key)
+        elif spec.choices:
+            parts.append(f"{key} ({'|'.join(c.value for c in spec.choices)})")
+        else:
+            parts.append(f"{key} ({spec.type.value})")
+    return ", ".join(parts)
+
+
 def thresholds(ctx: TurnContext, field: str) -> list[int]:
     found = {
         c.value
@@ -140,8 +154,11 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
         docs = join_pairs([p for k in new_unknown if (p := proof_of(k)) is not None])
         if docs[0]:
             ctx.scratch["prefix"] = line(ctx, "unknown.proof", docs=docs)
+    if merge and (facts or new_unknown):
+        hold(ctx, facts, checked.approx)
+        return await state.goto(ctx, "intake.readback", reason="facts heard mid-readback")
     if facts:
-        s.pending = (s.pending | facts) if merge else facts
+        s.pending = facts
         s.approx = [k for k in s.approx if k in s.confirmed] + checked.approx
         s.which_wrong = False
         return await state.goto(ctx, "intake.readback", reason="facts heard")
@@ -149,6 +166,19 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
         profile_changed(ctx)
         return await state.goto(ctx, "intake.ask", reason="not known")
     return await state.miss(ctx, None)
+
+
+def hold(ctx: TurnContext, facts: dict[str, Any], approx: list[str] | None = None) -> None:
+    """Mid-readback: a value for a key being read back replaces it; anything else waits its turn.
+
+    New facts are never committed by the current readback's yes: they get a readback of their own.
+    """
+    s = ctx.session
+    s.pending |= {k: v for k, v in facts.items() if k in s.pending}
+    new = {k: v for k, v in facts.items() if k not in s.pending}
+    s.queued = new | {k: v for k, v in s.queued.items() if k not in new}
+    s.approx = [k for k in s.approx if k not in facts] + (approx or [])
+    s.which_wrong = False
 
 
 def intake_card(ctx: TurnContext, question_hi: str, key: str | None) -> str:
@@ -244,13 +274,16 @@ You asked which part. Return record_facts(about="subject", facts={{<key>: <corre
 with the corrected fact, or confirm(answer="no") if everything was wrong.
 Keys: {", ".join(ctx.session.pending)}."""
         return f"""You read back: "{said}". The user is confirming or correcting.
-A plain haan / sahi / theek -> confirm(answer="yes") with NO corrections.
-A plain nahi / galat -> confirm(answer="no") with NO corrections.
-Put a value in corrections only if the user said that value in THIS message:
+Use confirm(yes) only when the user clearly says yes. New information goes through
+record_facts, even when it comes with a yes.
+haan / sahi / theek -> confirm(answer="yes"). nahi / galat -> confirm(answer="no").
+corrections are only for the keys being read back, with a value the user said in THIS message:
 "nahi, 62 saal" -> confirm(answer="no", corrections={{"age": 62}});
-"haan, bas umar 62 hai" -> confirm(answer="yes", corrections={{"age": 62}});
-"haan, aur gaon mein rehti hoon" -> confirm(answer="yes", corrections={{"area_type": "rural"}}).
-Never repeat a value from the readback or from earlier turns in corrections.
+"haan, bas umar 62 hai" -> confirm(answer="yes", corrections={{"age": 62}}).
+Anything else they tell you ("mahine ke teen hazaar", "pension nahi milti") is new
+information -> record_facts(about="subject", facts={{...}}) with these fields only:
+{compact_specs(question_keys(candidates(ctx.session.scheme_focus)))}.
+Money is rupees per YEAR: monthly x12 ("mahine ke teen hazaar" -> annual_income 36000).
 Keys being read back: {", ".join(ctx.session.pending)}."""
 
     def clarify_line(self, ctx: TurnContext) -> Line:
@@ -289,31 +322,47 @@ Keys being read back: {", ".join(ctx.session.pending)}."""
             return await self.on_confirm(call, ctx)
         return await self.enter(ctx)
 
-    async def on_confirm(self, call: Confirm, ctx: TurnContext) -> Transition:
+    def is_readback(self, ctx: TurnContext) -> bool:
+        return True
+
+    def corrections(self, call: Confirm, ctx: TurnContext) -> dict[str, Any]:
         s = ctx.session
         # A "correction" that repeats what is pending or already confirmed changes nothing.
-        corrected = {
+        return {
             k: v
             for k, v in check_facts(call.corrections).facts.items()
             if k not in NAME_KEYS and s.pending.get(k, s.confirmed.get(k)) != v
         }
+
+    async def refused(self, call: Confirm, ctx: TurnContext) -> Transition:
+        hold(ctx, self.corrections(call, ctx))
+        ctx.session.misses += 1
+        ctx.scratch["prefix"] = line(ctx, "yes_no.reask")
+        return await self.enter(ctx)
+
+    async def on_confirm(self, call: Confirm, ctx: TurnContext) -> Transition:
+        s = ctx.session
+        corrected = self.corrections(call, ctx)
+        fixes = {k: v for k, v in corrected.items() if k in s.pending}
+        new = {k: v for k, v in corrected.items() if k not in s.pending}
+        s.queued = new | {k: v for k, v in s.queued.items() if k not in new}
         if s.which_wrong:
             s.which_wrong = False
-            if call.answer == "no" and not corrected:
+            if call.answer == "no" and not fixes:
                 s.pending = {}
                 profile_changed(ctx)
                 ctx.scratch["prefix"] = line(ctx, "sorry.again")
                 return Transition.go("intake.ask", reason="all wrong")
-            s.pending |= corrected
+            s.pending |= fixes
             return await self.enter(ctx)
         if call.answer == "yes":
-            self.commit(ctx, [k for k in s.pending if k not in corrected])
-            if corrected:
-                s.pending = corrected
+            self.commit(ctx, [k for k in s.pending if k not in fixes])
+            if fixes:
+                s.pending = fixes
                 return await self.enter(ctx)
             return Transition.go("intake.ask", reason="confirmed")
-        if corrected:
-            s.pending |= corrected
+        if fixes:
+            s.pending |= fixes
             return await self.enter(ctx)
         if len(s.pending) > 1:
             s.which_wrong = True
