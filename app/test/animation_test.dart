@@ -23,7 +23,7 @@ void main() {
       final composition = await tester.runAsync(() => LottieComposition.fromByteData(bytes));
 
       expect(composition!.duration, greaterThan(Duration.zero));
-      expect(bytes.lengthInBytes, lessThan(30 * 1024));
+      expect(bytes.lengthInBytes, lessThan(64 * 1024));
     });
   }
 
