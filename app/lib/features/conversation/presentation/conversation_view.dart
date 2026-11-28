@@ -24,32 +24,31 @@ class ConversationView extends ConsumerStatefulWidget {
 class _ConversationViewState extends ConsumerState<ConversationView> {
   final _scroll = ScrollController();
   final _typed = TextEditingController();
+  final _typing = FocusNode();
 
   @override
   void dispose() {
     _scroll.dispose();
     _typed.dispose();
+    _typing.dispose();
     super.dispose();
   }
 
-  void _scrollToEnd() {
+  void _toTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      unawaited(
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: AppMotion.slow,
-          curve: AppMotion.curve,
-        ),
-      );
+      unawaited(_scroll.animateTo(0, duration: AppMotion.slow, curve: AppMotion.curve));
     });
   }
+
+  void _send(String text) =>
+      unawaited(ref.read(conversationControllerProvider.notifier).send(text));
 
   void _sendTyped() {
     final text = _typed.text;
     if (text.trim().isEmpty) return;
     _typed.clear();
-    unawaited(ref.read(conversationControllerProvider.notifier).send(text));
+    _send(text);
   }
 
   @override
@@ -57,29 +56,31 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
     final chat = ref.watch(conversationControllerProvider);
     final voice = ref.watch(voiceControllerProvider);
     ref.listen(conversationControllerProvider, (previous, next) {
-      if (previous?.lines.length != next.lines.length ||
-          previous?.results.length != next.results.length) {
-        _scrollToEnd();
+      if (previous?.lines.length == next.lines.length) return;
+      _toTop();
+      if (typeSuggested(next.lines) && !typeSuggested(previous?.lines ?? const [])) {
+        _typing.requestFocus();
       }
-    });
-    ref.listen(voiceControllerProvider, (previous, next) {
-      if (previous?.partial != next.partial) _scrollToEnd();
     });
 
     final l = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final listening = voice.phase == VoicePhase.listening;
     final thinking = chat.status == ChatStatus.sending || voice.phase == VoicePhase.processing;
+    final current = currentStep(chat.lines);
+    final said = lastSaid(chat.lines);
+    final suggestTyping = typeSuggested(chat.lines);
+    final busy = thinking || chat.status == ChatStatus.waiting || chat.finished;
 
     return Column(
       children: [
+        StepProgress(profile: chat.profile, finished: chat.finished),
         Expanded(
           child: ListView(
             controller: _scroll,
             padding: const EdgeInsets.fromLTRB(AppSpace.page, AppSpace.md, AppSpace.page, 0),
             children: [
-              if (chat.lines.length <= 1) const _Welcome(),
-              if (chat.status == ChatStatus.starting) const _ThinkingBubble(),
+              if (chat.status == ChatStatus.starting) const _Thinking(),
               if (chat.status == ChatStatus.failed && chat.lines.isEmpty)
                 _Notice(
                   text: chat.problem?.message(l) ?? l.conversationStartFailed,
@@ -87,28 +88,29 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   onAction: () =>
                       unawaited(ref.read(conversationControllerProvider.notifier).begin()),
                 ),
-              for (final line in chat.lines)
-                line.who == Who.agent
-                    ? _AgentBubble(
-                        line: line,
-                        language: language,
-                        speaking: chat.speakingSeq != null && chat.speakingSeq == line.seq,
-                        level: chat.speakingLevel,
-                      )
-                    : _UserBubble(line: line),
-              if (listening && voice.partial.isNotEmpty)
-                _UserBubble(
-                  line: ChatLine(who: Who.user, text: voice.partial),
-                  live: true,
+              if (chat.results.isNotEmpty) ...[
+                for (final result in chat.results) SchemeCard(result: result),
+                const SizedBox(height: AppSpace.sm),
+              ],
+              if (current != null)
+                QuestionCard(
+                  key: ValueKey('step-${current.seq}'),
+                  line: current,
+                  language: language,
+                  speaking: chat.speaking,
+                  level: chat.speakingLevel,
+                  onReplay: () =>
+                      unawaited(ref.read(conversationControllerProvider.notifier).replay()),
                 ),
-              if (listening && voice.partial.isEmpty) _ListeningBubble(level: voice.level),
-              if (thinking) const _ThinkingBubble(),
+              if (listening)
+                HeardLine(text: voice.partial, live: true, level: voice.level)
+              else if (said != null && !thinking)
+                HeardLine(text: said.text),
+              if (thinking) const _Thinking(),
+              if (current != null && !busy && !listening)
+                QuickAnswers(line: current, onAnswer: _send),
               if (chat.profile.isNotEmpty || chat.pending.isNotEmpty || chat.unknown.isNotEmpty)
                 FactsCard(profile: chat.profile, pending: chat.pending, unknown: chat.unknown),
-              if (chat.results.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.md),
-                for (final result in chat.results) SchemeCard(result: result),
-              ],
               if (chat.finished) ...[
                 const SizedBox(height: AppSpace.md),
                 Center(
@@ -151,7 +153,13 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
               children: [
                 const VoicePanel(compact: true),
                 const SizedBox(height: AppSpace.xs),
-                _TypeInstead(controller: _typed, onSend: _sendTyped, enabled: !chat.finished),
+                _TypeInstead(
+                  controller: _typed,
+                  focus: _typing,
+                  onSend: _sendTyped,
+                  enabled: !chat.finished,
+                  suggested: suggestTyping,
+                ),
               ],
             ),
           ),
@@ -161,153 +169,250 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
   }
 }
 
-class _Welcome extends StatelessWidget {
-  const _Welcome();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpace.md),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: ColoredBox(
-          color: AppColors.surfaceMuted,
-          child: Image.asset(
-            AppIllustrations.home,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
-        ),
-      ),
-    ),
-  );
+ChatLine? currentStep(List<ChatLine> lines) {
+  for (final line in lines.reversed) {
+    if (line.who == Who.agent) return line;
+  }
+  return null;
 }
 
-class _AgentBubble extends StatelessWidget {
-  const _AgentBubble({
+ChatLine? lastSaid(List<ChatLine> lines) {
+  for (final line in lines.reversed) {
+    if (line.who == Who.user) return line;
+  }
+  return null;
+}
+
+bool typeSuggested(List<ChatLine> lines) {
+  final current = currentStep(lines);
+  final field = current?.field;
+  if (current == null || field == null || current.confirming) return false;
+  var asked = 0;
+  for (final line in lines.reversed) {
+    if (line.who != Who.agent || line.confirming) continue;
+    if (line.field != field) break;
+    asked++;
+  }
+  return asked >= 3;
+}
+
+const yesNoFields = {
+  'marital_status',
+  'other_pension',
+  'owns_cultivable_land',
+  'income_tax_payer',
+  'government_employee',
+};
+
+List<String> quickAnswersFor(ChatLine line, AppLocalizations l) {
+  if (line.confirming || line.expects == 'yes_no' || yesNoFields.contains(line.field)) {
+    return [l.valueYes, l.valueNo];
+  }
+  return switch (line.field) {
+    'gender' => [l.valueWoman, l.valueMan],
+    'area' => [l.valueVillage, l.valueTown],
+    _ => const [],
+  };
+}
+
+class StepProgress extends StatelessWidget {
+  const StepProgress({super.key, required this.profile, required this.finished});
+
+  final Map<String, dynamic> profile;
+  final bool finished;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final saved = factFields.where(profile.containsKey).length;
+    final value = finished ? 1.0 : (saved / factFields.length).clamp(0.04, 0.96);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.page, AppSpace.sm, AppSpace.page, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(finished ? l.stepsDone : l.stepsSaved(saved), style: AppText.caption),
+          const SizedBox(height: AppSpace.xxs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: value),
+              duration: AppMotion.slow,
+              curve: AppMotion.curve,
+              builder: (context, v, _) => LinearProgressIndicator(
+                value: v,
+                minHeight: 6,
+                color: AppColors.ink,
+                backgroundColor: AppColors.surfaceMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class QuestionCard extends StatelessWidget {
+  const QuestionCard({
+    super.key,
     required this.line,
     required this.language,
     required this.speaking,
     required this.level,
+    required this.onReplay,
   });
 
   final ChatLine line;
   final String language;
   final bool speaking;
   final double level;
+  final VoidCallback onReplay;
 
   @override
-  Widget build(BuildContext context) => _Appear(
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppSpace.sm, right: AppSpace.xl),
-        child: AnimatedContainer(
-          duration: AppMotion.base,
-          padding: const EdgeInsets.all(AppSpace.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(AppRadius.sm),
-              topRight: Radius.circular(AppRadius.lg),
-              bottomLeft: Radius.circular(AppRadius.lg),
-              bottomRight: Radius.circular(AppRadius.lg),
-            ),
-            border: Border.all(color: speaking ? AppColors.ink : AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(line.inLanguage(language), style: AppText.body),
-              AnimatedSize(
-                duration: AppMotion.base,
-                child: speaking
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: AppSpace.sm),
-                        child: VoiceWave(
-                          key: ValueKey('speaking-${line.seq}'),
-                          level: level,
-                          height: 36,
-                        ),
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return _Appear(
+      child: Container(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: speaking ? AppColors.ink : AppColors.border),
         ),
-      ),
-    ),
-  );
-}
-
-class _UserBubble extends StatelessWidget {
-  const _UserBubble({required this.line, this.live = false});
-
-  final ChatLine line;
-  final bool live;
-
-  @override
-  Widget build(BuildContext context) => _Appear(
-    child: Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppSpace.sm, left: AppSpace.xl),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(AppRadius.lg),
-                  topRight: Radius.circular(AppRadius.sm),
-                  bottomLeft: Radius.circular(AppRadius.lg),
-                  bottomRight: Radius.circular(AppRadius.lg),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(line.inLanguage(language), style: AppText.heading),
+                  ),
                 ),
-              ),
-              child: Text(
-                line.text,
-                style: AppText.body.copyWith(
-                  color: live ? AppColors.textSecondary : AppColors.textPrimary,
-                  fontStyle: live ? FontStyle.italic : FontStyle.normal,
+                IconButton(
+                  tooltip: l.replay,
+                  onPressed: onReplay,
+                  icon: const Icon(Icons.volume_up_rounded, color: AppColors.textPrimary),
                 ),
-              ),
+              ],
+            ),
+            AnimatedSize(
+              duration: AppMotion.base,
+              child: speaking
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: AppSpace.sm),
+                      child: VoiceWave(
+                        key: ValueKey('speaking-${line.seq}'),
+                        level: level,
+                        height: 36,
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _ListeningBubble extends StatelessWidget {
-  const _ListeningBubble({required this.level});
+class HeardLine extends StatelessWidget {
+  const HeardLine({super.key, required this.text, this.live = false, this.level = 0});
 
+  final String text;
+  final bool live;
   final double level;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.sm, left: AppSpace.xxl),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.sm),
       child: Container(
-        width: 200,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
-        child: VoiceWave(key: const ValueKey('voice-wave'), level: level, height: 44),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(live ? l.listeningNow : l.youSaid, style: AppText.caption),
+            const SizedBox(height: AppSpace.xxs),
+            if (live && text.isEmpty)
+              VoiceWave(key: const ValueKey('voice-wave'), level: level, height: 36)
+            else
+              Text(
+                text,
+                style: AppText.bodyStrong.copyWith(
+                  color: live ? AppColors.textSecondary : AppColors.textPrimary,
+                  fontStyle: live ? FontStyle.italic : FontStyle.normal,
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _ThinkingBubble extends StatelessWidget {
-  const _ThinkingBubble();
+class QuickAnswers extends StatelessWidget {
+  const QuickAnswers({super.key, required this.line, required this.onAnswer});
+
+  final ChatLine line;
+  final ValueChanged<String> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final answers = quickAnswersFor(line, l);
+    if (answers.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(line.confirming ? l.isThisRight : l.tapOrSay, style: AppText.caption),
+          const SizedBox(height: AppSpace.xs),
+          Row(
+            children: [
+              for (final (i, answer) in answers.indexed) ...[
+                if (i > 0) const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: SizedBox(
+                    height: 56,
+                    child: i == 0
+                        ? FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.ink,
+                              foregroundColor: AppColors.onInk,
+                            ),
+                            onPressed: () => onAnswer(answer),
+                            child: Text(
+                              answer,
+                              style: AppText.bodyStrong.copyWith(color: AppColors.onInk),
+                            ),
+                          )
+                        : OutlinedButton(
+                            onPressed: () => onAnswer(answer),
+                            child: Text(answer, style: AppText.bodyStrong),
+                          ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Thinking extends StatelessWidget {
+  const _Thinking();
 
   @override
   Widget build(BuildContext context) => Align(
@@ -359,15 +464,24 @@ class _Notice extends StatelessWidget {
 }
 
 class _TypeInstead extends StatelessWidget {
-  const _TypeInstead({required this.controller, required this.onSend, required this.enabled});
+  const _TypeInstead({
+    required this.controller,
+    required this.focus,
+    required this.onSend,
+    required this.enabled,
+    required this.suggested,
+  });
 
   final TextEditingController controller;
+  final FocusNode focus;
   final VoidCallback onSend;
   final bool enabled;
+  final bool suggested;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
+    focusNode: focus,
     enabled: enabled,
     minLines: 1,
     maxLines: 3,
@@ -377,8 +491,17 @@ class _TypeInstead extends StatelessWidget {
     style: AppText.body,
     decoration: InputDecoration(
       counterText: '',
-      hintText: AppLocalizations.of(context).typeHint,
+      hintText: suggested
+          ? AppLocalizations.of(context).typeSuggested
+          : AppLocalizations.of(context).typeHint,
       isDense: true,
+      prefixIcon: const Icon(Icons.keyboard_rounded, color: AppColors.textSecondary),
+      enabledBorder: suggested
+          ? OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: const BorderSide(color: AppColors.ink, width: 2),
+            )
+          : null,
       suffixIcon: IconButton(
         tooltip: AppLocalizations.of(context).send,
         onPressed: enabled ? onSend : null,

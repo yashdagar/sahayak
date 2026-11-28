@@ -251,6 +251,9 @@ class ConversationController extends Notifier<ConversationState> {
             text: p['hi'] as String? ?? '',
             english: p['en'] as String? ?? '',
             kind: p['kind'] as String? ?? '',
+            field: p['field'] as String?,
+            expects: p['expects'] as String?,
+            phase: p['phase'] as String?,
             seq: event.seq,
           );
           spoken.add(line);
@@ -287,6 +290,16 @@ class ConversationController extends Notifier<ConversationState> {
       if (!ref.mounted || state.speakingSeq != line.seq) return;
     }
     if (ref.mounted) state = state.copyWith(speakingSeq: () => null, speakingLevel: 0);
+  }
+
+  Future<void> replay() async {
+    final line = state.lines.lastWhere(
+      (l) => l.who == Who.agent,
+      orElse: () => const ChatLine(who: Who.user, text: ''),
+    );
+    if (line.who != Who.agent) return;
+    await _stopSpeaking();
+    await _speak([line]);
   }
 
   Future<void> _stopSpeaking() async {
