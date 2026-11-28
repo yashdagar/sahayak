@@ -24,7 +24,9 @@ services:
         value: https://sahayak-voice.netlify.app
       - key: TRUSTED_PROXY_HOPS
         value: "2"
-      - key: OPENAI_API_KEY
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
         sync: false
       - key: SARVAM_API_KEY
         sync: false

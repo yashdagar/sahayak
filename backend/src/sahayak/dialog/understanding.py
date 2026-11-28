@@ -48,4 +48,6 @@ class Understander(Protocol):
 
 class NoModelUnderstander:
     async def understand(self, text: str, view: DialogView) -> Extraction:
-        raise UnderstandingUnavailable("LLM key not set. Add OPENAI_API_KEY to .env and restart.")
+        raise UnderstandingUnavailable(
+            "LLM key not set. Add GROQ_API_KEY or GEMINI_API_KEY to .env and restart."
+        )
