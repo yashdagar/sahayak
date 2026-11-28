@@ -1,0 +1,253 @@
+[
+ {
+  "id": "up_ration_card",
+  "name_en": "UP ration card (rural, NFSA)",
+  "name_hi": "राशन कार्ड (ग्रामीण, राष्ट्रीय खाद्य सुरक्षा अधिनियम)",
+  "shape": "household",
+  "state": "UP",
+  "department_en": "Food and Civil Supplies Department, Uttar Pradesh",
+  "department_hi": "खाद्य एवं रसद विभाग, उत्तर प्रदेश",
+  "issued_by_en": "Food and Civil Supplies Department, after verification of the household",
+  "issued_by_hi": "खाद्य एवं रसद विभाग, गृहस्थी के सत्यापन के बाद",
+  "applicant_en": "The household head: the eldest woman aged 18 or more, else the eldest man",
+  "applicant_hi": "गृहस्थी की मुखिया: 18 साल या उससे बड़ी सबसे बड़ी महिला, नहीं तो सबसे बड़ा पुरुष",
+  "benefit_en": "Subsidised rations every month under the National Food Security Act",
+  "benefit_hi": "राष्ट्रीय खाद्य सुरक्षा अधिनियम के तहत हर महीने सस्ता राशन",
+  "fee_rupees": null,
+  "portal_url": "https://fcs.up.gov.in",
+  "source_url": "https://fcs.up.gov.in/PDF/RC_Form_rural.pdf",
+  "exclusive_group": null,
+  "requires": [],
+  "form_id": "up_ration_card_rural",
+  "rules_from": "form",
+  "documents": [
+   {
+    "key": "head_photo",
+    "label_en": "Photo of the head of household",
+    "label_hi": "परिवार की मुखिया की फोटो",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "bank_passbook_first_page",
+    "label_en": "Copy of the first page of the bank passbook",
+    "label_hi": "बैंक पासबुक के प्रथम पृष्ठ की प्रति",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "aadhaar_copy",
+    "label_en": "Copy of the Aadhaar card",
+    "label_hi": "आधार कार्ड की कॉपी",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "family_photo",
+    "label_en": "Photo of all family members with the head",
+    "label_hi": "मुखिया सहित परिवार के सभी सदस्यों की फोटो",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "member_aadhaar_numbers",
+    "label_en": "Aadhaar number of every member, typed on the keypad",
+    "label_hi": "हर सदस्य का आधार नंबर, कीपैड पर लिखा हुआ",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "exclusion_declaration",
+    "label_en": "Declaration that no exclusion applies to anyone in the household",
+    "label_hi": "घोषणा कि परिवार में किसी पर कोई अपवर्जन लागू नहीं होता",
+    "required": true,
+    "made_by_sahayak": true
+   }
+  ]
+ },
+ {
+  "id": "up_income_certificate",
+  "name_en": "UP income certificate (e-District)",
+  "name_hi": "आय प्रमाण पत्र (ई-डिस्ट्रिक्ट, उत्तर प्रदेश)",
+  "shape": "certificate",
+  "state": "UP",
+  "department_en": "Revenue Department, Uttar Pradesh (e-District)",
+  "department_hi": "राजस्व विभाग, उत्तर प्रदेश (ई-डिस्ट्रिक्ट)",
+  "issued_by_en": "Tehsildar, after a lekhpal's inspection",
+  "issued_by_hi": "तहसीलदार, लेखपाल की जाँच के बाद",
+  "applicant_en": "The person whose income is certified",
+  "applicant_hi": "वह व्यक्ति जिसकी आय का प्रमाण पत्र बनना है",
+  "benefit_en": "A certificate of yearly family income that pensions and other schemes ask for",
+  "benefit_hi": "परिवार की सालाना आय का प्रमाण पत्र, जो पेंशन और दूसरी योजनाओं में चाहिए",
+  "fee_rupees": 30,
+  "portal_url": "https://edistrict.up.gov.in",
+  "source_url": "https://kannauj.nic.in/?p=20617",
+  "exclusive_group": null,
+  "requires": [],
+  "form_id": "up_income_certificate",
+  "rules_from": "none",
+  "documents": [
+   {
+    "key": "aadhaar_copy",
+    "label_en": "Copy of the Aadhaar card",
+    "label_hi": "आधार कार्ड की कॉपी",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "self_declaration",
+    "label_en": "Self-certified income declaration",
+    "label_hi": "स्व-प्रमाणित आय घोषणा पत्र",
+    "required": true,
+    "made_by_sahayak": true
+   },
+   {
+    "key": "ration_card_copy",
+    "label_en": "Copy of the ration card",
+    "label_hi": "राशन कार्ड की कॉपी",
+    "required": false,
+    "made_by_sahayak": false,
+    "when_en": "Only if the household has one",
+    "when_hi": "केवल अगर परिवार के पास हो"
+   },
+   {
+    "key": "pension_pay_slip",
+    "label_en": "Pension pay slip",
+    "label_hi": "पेंशन पर्ची",
+    "required": false,
+    "made_by_sahayak": false,
+    "when_en": "Only for a pensioner",
+    "when_hi": "केवल पेंशनभोगी के लिए"
+   }
+  ]
+ },
+ {
+  "id": "up_old_age_pension",
+  "name_en": "UP Old Age Pension",
+  "name_hi": "वृद्धावस्था पेंशन (उत्तर प्रदेश)",
+  "shape": "individual",
+  "state": "UP",
+  "department_en": "Social Welfare Department, Uttar Pradesh",
+  "department_hi": "समाज कल्याण विभाग, उत्तर प्रदेश",
+  "issued_by_en": "District Social Welfare Officer",
+  "issued_by_hi": "ज़िला समाज कल्याण अधिकारी",
+  "applicant_en": "The pensioner",
+  "applicant_hi": "पेंशन पाने वाला व्यक्ति",
+  "benefit_en": "Rs 1,000 a month paid to the bank account",
+  "benefit_hi": "हर महीने 1,000 रुपये, सीधे बैंक खाते में",
+  "fee_rupees": null,
+  "portal_url": "https://sspy-up.gov.in",
+  "source_url": "https://www.myscheme.gov.in/schemes/upoaps",
+  "exclusive_group": "up_state_pension",
+  "requires": [
+   "up_income_certificate"
+  ],
+  "form_id": "up_old_age_pension",
+  "rules_from": "engine",
+  "documents": [
+   {
+    "key": "aadhaar_copy",
+    "label_en": "Copy of the Aadhaar card",
+    "label_hi": "आधार कार्ड की कॉपी",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "bank_passbook_first_page",
+    "label_en": "Copy of the first page of the bank passbook",
+    "label_hi": "बैंक पासबुक के प्रथम पृष्ठ की प्रति",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "income_certificate",
+    "label_en": "Income certificate",
+    "label_hi": "आय प्रमाण पत्र",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "applicant_photo",
+    "label_en": "Photo of the applicant",
+    "label_hi": "आवेदक की फोटो",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "no_other_pension_affidavit",
+    "label_en": "Affidavit that no other government pension is paid",
+    "label_hi": "कोई दूसरी सरकारी पेंशन न मिलने का शपथ पत्र",
+    "required": true,
+    "made_by_sahayak": true
+   }
+  ]
+ },
+ {
+  "id": "up_widow_pension",
+  "name_en": "UP Widow Pension",
+  "name_hi": "विधवा पेंशन (उत्तर प्रदेश)",
+  "shape": "individual",
+  "state": "UP",
+  "department_en": "Women Welfare Department, Uttar Pradesh",
+  "department_hi": "महिला कल्याण विभाग, उत्तर प्रदेश",
+  "issued_by_en": "District Probation Officer",
+  "issued_by_hi": "ज़िला प्रोबेशन अधिकारी",
+  "applicant_en": "The widow herself",
+  "applicant_hi": "स्वयं विधवा महिला",
+  "benefit_en": "Monthly pension paid to the bank account",
+  "benefit_hi": "हर महीने पेंशन, सीधे बैंक खाते में",
+  "fee_rupees": null,
+  "portal_url": "https://sspy-up.gov.in",
+  "source_url": "https://www.myscheme.gov.in/schemes/wpup",
+  "exclusive_group": "up_state_pension",
+  "requires": [
+   "up_income_certificate"
+  ],
+  "form_id": "up_widow_pension",
+  "rules_from": "engine",
+  "documents": [
+   {
+    "key": "aadhaar_copy",
+    "label_en": "Copy of the Aadhaar card",
+    "label_hi": "आधार कार्ड की कॉपी",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "bank_passbook_first_page",
+    "label_en": "Copy of the first page of the bank passbook",
+    "label_hi": "बैंक पासबुक के प्रथम पृष्ठ की प्रति",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "income_certificate",
+    "label_en": "Income certificate",
+    "label_hi": "आय प्रमाण पत्र",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "husband_death_certificate",
+    "label_en": "Husband's death certificate",
+    "label_hi": "पति का मृत्यु प्रमाण पत्र",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "applicant_photo",
+    "label_en": "Photo of the applicant",
+    "label_hi": "आवेदक की फोटो",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
+    "key": "no_other_pension_affidavit",
+    "label_en": "Affidavit that no other government pension is paid",
+    "label_hi": "कोई दूसरी सरकारी पेंशन न मिलने का शपथ पत्र",
+    "required": true,
+    "made_by_sahayak": true
+   }
+  ]
+ }
+]

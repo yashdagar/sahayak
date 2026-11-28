@@ -1,0 +1,177 @@
+{
+ "id": "up_old_age_pension",
+ "version": 1,
+ "scheme_id": "up_old_age_pension",
+ "state": "UP",
+ "title_hi": "वृद्धावस्था पेंशन आवेदन (उत्तर प्रदेश)",
+ "title_en": "Old age pension application (Uttar Pradesh)",
+ "portal_url": "https://sspy-up.gov.in",
+ "applies_to": "person",
+ "sections": [
+  {
+   "id": "applicant",
+   "title_hi": "आवेदक का विवरण",
+   "title_en": "Applicant",
+   "fields": [
+    {
+     "key": "full_name_hi",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "full_name_en",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "father_name_hi",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "father_name_en",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "gender",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "date_of_birth",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "age",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "social_category",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "annual_income",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "other_pension",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "address",
+   "title_hi": "पता",
+   "title_en": "Address",
+   "fields": [
+    {
+     "key": "area_type",
+     "subject": "household",
+     "required": true
+    },
+    {
+     "key": "village",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "gram_panchayat",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "tehsil",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "district",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "bank",
+   "title_hi": "बैंक खाता",
+   "title_en": "Bank account",
+   "fields": [
+    {
+     "key": "bank_name",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "bank_branch",
+     "subject": "applicant",
+     "required": false
+    },
+    {
+     "key": "ifsc",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "bank_account_number",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "contact",
+   "title_hi": "संपर्क और पहचान",
+   "title_en": "Contact and identity",
+   "fields": [
+    {
+     "key": "mobile",
+     "subject": "applicant",
+     "required": true
+    },
+    {
+     "key": "aadhaar_number",
+     "subject": "applicant",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "id": "aadhaar_copy",
+   "label_hi": "आधार कार्ड की कॉपी",
+   "label_en": "Copy of the Aadhaar card",
+   "required": true
+  },
+  {
+   "id": "bank_passbook_first_page",
+   "label_hi": "बैंक पासबुक के प्रथम पृष्ठ की प्रति",
+   "label_en": "Copy of the first page of the bank passbook",
+   "required": true
+  },
+  {
+   "id": "income_certificate",
+   "label_hi": "आय प्रमाण पत्र",
+   "label_en": "Income certificate",
+   "required": true
+  },
+  {
+   "id": "applicant_photo",
+   "label_hi": "आवेदक की फोटो",
+   "label_en": "Photo of the applicant",
+   "required": true
+  }
+ ],
+ "source": {
+  "url": "https://www.myscheme.gov.in/schemes/upoaps",
+  "read_on": "2026-11-28",
+  "method": "Fields follow the UP pension FormSpec already in the repo and the myScheme page. The SSPY portal could not be opened on 2026-11-28 (expired certificate), so they are unverified.",
+  "verified": false
+ }
+}
