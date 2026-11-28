@@ -115,6 +115,13 @@ bool isEcho(String heard, String spoken) {
   return shared / heardWords.length >= 0.7;
 }
 
+const didNotCatch = ChatLine(
+  who: Who.agent,
+  text: 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए।',
+  english: 'Sorry, I did not catch that. Please say it again.',
+  kind: 'sorry',
+);
+
 const areYouThere = ChatLine(
   who: Who.agent,
   text: 'क्या आप वहाँ हैं? सवाल फिर से सुनना हो तो "फिर से" बोलिए।',
@@ -231,6 +238,7 @@ class ConversationController extends Notifier<ConversationState> {
         return;
       }
       state = state.copyWith(status: ChatStatus.ready, unsent: () => null, problem: () => e);
+      await _speak([didNotCatch]);
     }
   }
 
@@ -389,6 +397,7 @@ class ConversationController extends Notifier<ConversationState> {
     voice.finishProcessing();
     if (words.isEmpty) {
       state = state.copyWith(speechMissing: true);
+      unawaited(_speak([didNotCatch]));
       return;
     }
     state = state.copyWith(speechMissing: false);

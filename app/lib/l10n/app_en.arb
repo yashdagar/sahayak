@@ -29,7 +29,7 @@
   "signupConsent": "By continuing you agree to let Sahayak store your details on this account to fill forms you approve.",
   "forgotTitle": "Reset your password",
   "forgotSubtitle": "Enter the email you signed up with.",
-  "forgotNotSetUp": "Email delivery is not set up on this server yet, so no reset link was sent. Ask the Sahayak team to reset your password.",
+  "forgotNotSetUp": "We could not send a reset link right now. Please try again later.",
   "sendResetLink": "Send reset link",
   "homeGreeting": "Namaste, {name}",
   "@homeGreeting": {
@@ -75,7 +75,7 @@
   "micBlockedWebDetail": "Tap the lock icon next to the address and turn the microphone on.",
   "micBlockedAppTitle": "The microphone is turned off for Sahayak",
   "micBlockedAppDetail": "Turn on the microphone for Sahayak in your phone's Settings.",
-  "micReady": "Hold the button and speak",
+  "micReady": "Tap the mic and speak",
   "micListeningTitle": "Listening",
   "micListeningDetail": "Keep talking.",
   "micNoSpeechTitle": "I could not hear anything",
@@ -89,14 +89,14 @@
   "allowMicrophone": "Allow microphone",
   "tapToSpeak": "Tap to speak",
   "tapWhenDone": "Listening. Tap when done",
-  "micUnsupportedTitle": "This browser cannot turn speech into text",
+  "micUnsupportedTitle": "Voice does not work in this browser",
   "micUnsupportedDetail": "Open Sahayak in Chrome, or type your answer below.",
   "micOfflineTitle": "Speech needs the internet on this device",
   "micOfflineDetail": "Speak again once the internet is back.",
   "micUnderstanding": "Got it, understanding",
-  "speechMissing": "Speech to text is not set up on this device. Type your answer instead.",
+  "speechMissing": "Sorry, I did not catch that. Please say it again.",
   "serverDownTitle": "Connecting to Sahayak",
-  "serverDownDetail": "The server may be waking up, which can take up to a minute. We check again every 5 seconds, and nothing you said is lost.",
+  "serverDownDetail": "This can take up to a minute. Nothing you said is lost.",
   "conversationStartFailed": "Could not start the conversation.",
   "startAgain": "Start again",
   "typeHint": "Or type here",
@@ -108,14 +108,6 @@
   "documentNeeded": "Document needed",
   "notEligible": "Not eligible",
   "onlyOnePension": "Only one of the two pensions is paid",
-  "rulesSource": "Rules: {url}",
-  "@rulesSource": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
   "factName": "Name",
   "factAge": "Age",
   "factGender": "Gender",
@@ -144,22 +136,11 @@
       }
     }
   },
-  "errorUnderstanding": "Sahayak cannot understand answers yet because the language model key is not set on the server.",
-  "stepsSaved": "Details saved: {count}",
-  "stepsDone": "All details collected",
+  "errorUnderstanding": "Sorry, I did not catch that. Please say it again.",
   "replay": "Hear it again",
   "youSaid": "You said",
   "listeningNow": "Listening",
-  "isThisRight": "Is this right? Say it, or tap",
-  "tapOrSay": "Say it, or tap",
   "typeSuggested": "Type it here instead",
-  "@stepsSaved": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "micNoAnswerTitle": "Waiting for you",
   "micNoAnswerDetail": "Tap the mic when you are ready to answer."
 }

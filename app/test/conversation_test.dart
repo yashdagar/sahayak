@@ -207,13 +207,17 @@ void main() {
     expect(find.text('I understood: 64 saal. Is that right?'), findsOneWidget);
   });
 
-  testWidgets('a server without a language model key says so plainly', (tester) async {
-    final (_, chat, _, _) = await openChat(tester);
+  testWidgets('an answer the server cannot understand is apologised for aloud, not in text', (
+    tester,
+  ) async {
+    final (_, chat, speaker, _) = await openChat(tester);
     chat.failNext = const ApiException(ApiProblem.understandingUnavailable, status: 503);
 
     await typeAnswer(tester, '64 saal');
 
-    expect(find.textContaining('language model key is not set'), findsOneWidget);
+    expect(speaker.spoken.last, 'Sorry, I did not catch that. Please say it again.');
+    expect(find.textContaining('key'), findsNothing);
+    expect(find.textContaining('server'), findsNothing);
   });
 
   testWidgets('an expired sign-in is refreshed and the turn goes through', (tester) async {

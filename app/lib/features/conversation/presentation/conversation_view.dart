@@ -122,15 +122,6 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   ),
                 ),
               ],
-              if (chat.lines.isNotEmpty && (chat.problem != null || chat.speechMissing))
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpace.sm),
-                  child: Text(
-                    chat.problem?.message(l) ?? l.speechMissing,
-                    style: AppText.caption,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
               const SizedBox(height: AppSpace.md),
             ],
           ),
@@ -223,34 +214,31 @@ class StepProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final saved = factFields.where(profile.containsKey).length;
-    final value = finished ? 1.0 : (saved / factFields.length).clamp(0.04, 0.96);
+    final value = progressFor(saved, finished: finished);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.page, AppSpace.sm, AppSpace.page, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(finished ? l.stepsDone : l.stepsSaved(saved), style: AppText.caption),
-          const SizedBox(height: AppSpace.xxs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: value),
-              duration: AppMotion.slow,
-              curve: AppMotion.curve,
-              builder: (context, v, _) => LinearProgressIndicator(
-                value: v,
-                minHeight: 6,
-                color: AppColors.ink,
-                backgroundColor: AppColors.surfaceMuted,
-              ),
-            ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value),
+          duration: AppMotion.slow,
+          curve: AppMotion.curve,
+          builder: (context, v, _) => LinearProgressIndicator(
+            value: v,
+            minHeight: 6,
+            color: AppColors.ink,
+            backgroundColor: AppColors.surfaceMuted,
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+double progressFor(int saved, {required bool finished}) {
+  if (finished) return 1;
+  return (0.1 + 0.85 * saved / factFields.length).clamp(0.1, 0.95);
 }
 
 class QuestionCard extends StatelessWidget {
@@ -375,8 +363,6 @@ class QuickAnswers extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(line.confirming ? l.isThisRight : l.tapOrSay, style: AppText.caption),
-          const SizedBox(height: AppSpace.xs),
           Row(
             children: [
               for (final (i, answer) in answers.indexed) ...[
@@ -765,10 +751,6 @@ class SchemeCard extends StatelessWidget {
             if (result.chooseOneOf.isNotEmpty) ...[
               const SizedBox(height: AppSpace.xs),
               Text(l.onlyOnePension, style: AppText.caption),
-            ],
-            if (result.sourceUrl.isNotEmpty) ...[
-              const SizedBox(height: AppSpace.xs),
-              Text(l.rulesSource(result.sourceUrl), style: AppText.caption),
             ],
           ],
         ),
