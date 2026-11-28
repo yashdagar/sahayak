@@ -210,7 +210,7 @@ List<String> quickAnswersFor(ChatLine line, AppLocalizations l) {
   }
   return switch (line.field) {
     'gender' => [l.valueWoman, l.valueMan],
-    'area' => [l.valueVillage, l.valueTown],
+    'area' || 'area_type' => [l.valueVillage, l.valueTown],
     _ => const [],
   };
 }
@@ -534,7 +534,7 @@ String factLabel(String field, AppLocalizations l) => switch (field) {
   'age' => l.factAge,
   'gender' => l.factGender,
   'marital_status' => l.factMaritalStatus,
-  'area' => l.factArea,
+  'area' || 'area_type' => l.factArea,
   'annual_income' => l.factIncome,
   'other_pension' => l.factOtherPension,
   'owns_cultivable_land' => l.factLand,
@@ -549,6 +549,7 @@ const factFields = [
   'gender',
   'marital_status',
   'area',
+  'area_type',
   'annual_income',
   'other_pension',
   'owns_cultivable_land',
@@ -564,8 +565,8 @@ String factValue(String field, Object? value, AppLocalizations l) => switch ((fi
   ('marital_status', 'widower') => l.valueWidower,
   ('marital_status', 'married') => l.valueMarried,
   ('marital_status', _) => l.valueSingle,
-  ('area', 'rural') => l.valueVillage,
-  ('area', _) => l.valueTown,
+  ('area' || 'area_type', 'rural') => l.valueVillage,
+  ('area' || 'area_type', _) => l.valueTown,
   ('annual_income', final int amount) => l.valueRupees(indianNumber(amount)),
   (_, true) => l.valueYes,
   (_, false) => l.valueNo,
