@@ -36,10 +36,14 @@ class DialogView:
     last_question_en: str
 
 
+NO_LLM_KEY = "LLM key not set. Add GROQ_API_KEY or GEMINI_API_KEY to .env and restart."
+
+
 class UnderstandingUnavailable(Exception):
-    def __init__(self, detail: str) -> None:
+    def __init__(self, detail: str, retry_after: float | None = None) -> None:
         super().__init__(detail)
         self.detail = detail
+        self.retry_after = retry_after
 
 
 class Understander(Protocol):
@@ -48,6 +52,4 @@ class Understander(Protocol):
 
 class NoModelUnderstander:
     async def understand(self, text: str, view: DialogView) -> Extraction:
-        raise UnderstandingUnavailable(
-            "LLM key not set. Add GROQ_API_KEY or GEMINI_API_KEY to .env and restart."
-        )
+        raise UnderstandingUnavailable(NO_LLM_KEY)

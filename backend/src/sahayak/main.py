@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from math import ceil
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -93,7 +94,10 @@ def create_app(
 
     @app.exception_handler(UnderstandingUnavailable)
     async def understanding_unavailable(_: Request, exc: UnderstandingUnavailable) -> JSONResponse:
-        return JSONResponse({"detail": exc.detail, "code": "understanding_unavailable"}, 503)
+        headers = None if exc.retry_after is None else {"Retry-After": str(ceil(exc.retry_after))}
+        return JSONResponse(
+            {"detail": exc.detail, "code": "understanding_unavailable"}, 503, headers=headers
+        )
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
