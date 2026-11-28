@@ -25,7 +25,9 @@ async def test_config_reports_optional_features_off_without_keys(
 ) -> None:
     response = await client.get("/api/config")
 
-    assert response.json() == {"features": {"sarvam": False, "llm": False, "memory": False}}
+    assert response.json() == {
+        "features": {"sarvam": False, "llm": False, "memory": False, "sms": False}
+    }
 
 
 async def test_auth_endpoints_are_rate_limited_per_client(make_client: MakeClient) -> None:

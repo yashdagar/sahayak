@@ -20,9 +20,14 @@ from sahayak.core.rate_limit import SlidingWindowLimiter
 from sahayak.dialog import models as _dialog_models
 from sahayak.dialog.routes import router as dialog_router
 from sahayak.eligibility.routes import router as eligibility_router
+from sahayak.forms import models as _form_models
+from sahayak.forms.flow import FlowError
+from sahayak.forms.routes import flow_error
+from sahayak.forms.routes import router as forms_router
 
 assert _models
 assert _dialog_models
+assert _form_models
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -64,6 +69,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
         return JSONResponse({"detail": exc.detail}, status_code=exc.status, headers=headers)
 
+    @app.exception_handler(FlowError)
+    async def form_flow_error(_: Request, exc: FlowError) -> JSONResponse:
+        return flow_error(exc)
+
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
         fields = [
@@ -83,6 +92,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(eligibility_router)
     app.include_router(dialog_router)
+    app.include_router(forms_router)
     return app
 
 

@@ -51,14 +51,16 @@ def _summary(conversation: Conversation) -> ConversationOut:
     )
 
 
-async def _owned(session: AsyncSession, conversation_id: str, user_id: str) -> Conversation:
+async def owned_conversation(
+    session: AsyncSession, conversation_id: str, user_id: str
+) -> Conversation:
     conversation = await session.get(Conversation, conversation_id)
     if conversation is None or conversation.user_id != user_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.")
     return conversation
 
 
-async def _record(
+async def record_events(
     session: AsyncSession, conversation: Conversation, state: DialogState, events: list[Event]
 ) -> list[EventOut]:
     rows = []
@@ -83,7 +85,7 @@ async def create_conversation(user: CurrentUser, session: SessionDep) -> EventsO
     conversation = Conversation(user_id=user.id, state=state.model_dump(mode="json"), last_seq=0)
     session.add(conversation)
     await session.flush()
-    out = await _record(session, conversation, state, events)
+    out = await record_events(session, conversation, state, events)
     return EventsOut(conversation=_summary(conversation), events=out)
 
 
@@ -91,9 +93,9 @@ async def create_conversation(user: CurrentUser, session: SessionDep) -> EventsO
 async def take_turn(
     conversation_id: str, body: TurnRequest, user: CurrentUser, session: SessionDep
 ) -> EventsOut:
-    conversation = await _owned(session, conversation_id, user.id)
+    conversation = await owned_conversation(session, conversation_id, user.id)
     state, events = step(DialogState.model_validate(conversation.state), body.text)
-    out = await _record(session, conversation, state, events)
+    out = await record_events(session, conversation, state, events)
     return EventsOut(conversation=_summary(conversation), events=out)
 
 
@@ -104,7 +106,7 @@ async def replay_events(
     session: SessionDep,
     after: Annotated[int, Query(ge=0)] = 0,
 ) -> EventsOut:
-    conversation = await _owned(session, conversation_id, user.id)
+    conversation = await owned_conversation(session, conversation_id, user.id)
     rows = await session.scalars(
         select(ConversationEvent)
         .where(ConversationEvent.conversation_id == conversation.id, ConversationEvent.seq > after)
