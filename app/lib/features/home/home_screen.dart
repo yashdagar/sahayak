@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/design/assets.dart';
-import '../../core/design/components/app_button.dart';
 import '../../core/design/components/app_logo.dart';
 import '../../core/design/theme.dart';
 import '../../core/design/tokens.dart';
 import '../auth/application/auth_controller.dart';
+import '../voice/presentation/voice_panel.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -56,13 +56,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xl),
-                  AppButton(
-                    label: 'Hold to speak',
-                    icon: Icons.mic_rounded,
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Voice assistant arrives in the next build.')),
-                    ),
-                  ),
+                  const VoicePanel(),
                   const SizedBox(height: AppSpace.sm),
                   Text(
                     'Tell Sahayak about yourself in your own words. It will find the schemes '

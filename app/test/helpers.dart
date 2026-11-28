@@ -8,6 +8,9 @@ import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/auth/application/auth_controller.dart';
 import 'package:sahayak/features/auth/data/auth_api.dart';
 import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/voice/application/voice_controller.dart';
+
+import 'fake_microphone.dart';
 
 const kamla = AppUser(id: 'u1', name: 'Kamla Devi', email: 'kamla@example.com');
 
@@ -93,6 +96,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   FakeAuthApi? api,
   MemorySessionStore? store,
   FakeHealthProbe? probe,
+  FakeMicrophone? mic,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -106,6 +110,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         authApiProvider.overrideWithValue(fakeApi),
         sessionStoreProvider.overrideWithValue(fakeStore),
         healthProbeProvider.overrideWithValue(probe ?? FakeHealthProbe()),
+        microphoneProvider.overrideWithValue(mic ?? FakeMicrophone()),
       ],
       child: const SahayakApp(),
     ),
