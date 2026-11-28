@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     database_url: str = "sqlite+aiosqlite:///./sahayak.db"
+    seed_demo_data: bool = False
 
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
@@ -32,6 +33,14 @@ class Settings(BaseSettings):
     sarvam_api_key: str | None = None
     openai_api_key: str | None = None
     sms_api_key: str | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def async_driver(cls, value: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+asyncpg://" + value.removeprefix(prefix)
+        return value
 
     @field_validator("jwt_secret")
     @classmethod

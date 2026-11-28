@@ -1,0 +1,21 @@
+{
+  "accounts": [
+    {
+      "name": "Kamla Devi",
+      "email": "kamla@example.com",
+      "password": "Gaon2026pension",
+      "conversation": [
+        {"facts": {"marital_status": "widow", "gender": "female", "other_pension": false}},
+        {"reply": "yes"},
+        {"facts": {"age": 64}},
+        {"reply": "yes"}
+      ]
+    },
+    {
+      "name": "Ramesh Yadav",
+      "email": "ramesh@example.com",
+      "password": "Kendra2026seva",
+      "conversation": []
+    }
+  ]
+}

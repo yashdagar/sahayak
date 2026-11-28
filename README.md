@@ -56,7 +56,8 @@ Video: coming soon.
 
 ## Live app
 
-Web showcase on Netlify: coming soon. The Android build is what we hand to judges.
+- Web: https://sahayak-voice.netlify.app. Netlify serves the Flutter build and forwards `/api/` to the backend on Render.
+- Backend: Render free tier from [render.yaml](render.yaml) (API, Postgres, Key Value). The free API sleeps after 15 idle minutes, so the page pings `/api/health` as soon as it loads to start waking it while Flutter boots.
 
 ## Run it locally
 
@@ -65,6 +66,13 @@ docker compose up --build
 ```
 
 Open http://localhost:3000. No `.env` file or API keys are needed; features that need a key say "key not set". The first build compiles the Flutter web app and takes a few minutes.
+
+On start the API applies database migrations, then loads demo data into an empty database (never in production, never twice):
+
+- `kamla@example.com` / `Gaon2026pension`: Kamla Devi, a conversation half-way through intake.
+- `ramesh@example.com` / `Kendra2026seva`: Ramesh Yadav, a CSC operator with no history.
+
+`docker compose down -v` wipes the volumes so the next start seeds again. If you ran the stack before migrations existed, run that once.
 
 ## Configuration
 
@@ -75,6 +83,7 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 - `CORS_ORIGINS`: comma-separated origins allowed to call the API directly.
 - `SARVAM_API_KEY`: enables Sarvam speech-to-text and text-to-speech.
 - `OPENAI_API_KEY`: enables the LLM agents and Mem0 memory.
+- `SEED_DEMO_DATA`: `true` in Docker Compose, off everywhere else. Loads `backend/src/sahayak/seed/demo.json` into an empty database.
 - `SMS_API_KEY`: sends the application OTP by SMS. Without it, development shows a demo code on screen and production says "SMS key not set".
 
 ## Architecture

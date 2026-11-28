@@ -52,6 +52,20 @@ It runs exactly what CI runs: ruff, ruff format, mypy strict and pytest for the 
 - Python: add dependencies only with `uv add`; type everything (mypy strict); async all the way down.
 - Tests check behaviour through the public interface (inputs, outputs, HTTP responses, emitted events), one behaviour per test, with a name that states it. Fake only the boundaries: the language model, speech, SMS, the clock, Redis (`fakeredis`). Never call a real external service in tests.
 
+## Database changes
+
+Every schema change is an Alembic migration in `backend/src/sahayak/migrations/versions`. Nothing creates tables at runtime; the API runs `python -m sahayak.core.migrations` before it starts, locally and on Render.
+
+```bash
+cd backend
+export DATABASE_URL=sqlite+aiosqlite:///./autogen.db
+uv run alembic upgrade head
+uv run alembic revision --autogenerate -m "add people table"
+rm autogen.db
+```
+
+Read the generated file before committing it: autogenerate misses renames and data moves. `tests/test_migrations.py` fails if the models and the migrations disagree, and CI boots Compose from an empty database. Demo data lives in `backend/src/sahayak/seed/demo.json`; update it when a change makes it invalid.
+
 ## Rules for the product
 
 - Eligibility is decided only by `sahayak.eligibility`. No agent or prompt decides it.
