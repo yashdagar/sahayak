@@ -72,6 +72,13 @@ WIDOW_PENSION = Scheme(
     benefit_hi="हर महीने पेंशन, सीधे बैंक खाते में",
     conditions=(
         Condition(
+            "gender",
+            "eq",
+            "female",
+            reason_hi="यह पेंशन महिलाओं के लिए है",
+            reason_en="This pension is for women",
+        ),
+        Condition(
             "marital_status",
             "eq",
             "widow",

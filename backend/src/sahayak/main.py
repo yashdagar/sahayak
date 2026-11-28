@@ -17,9 +17,12 @@ from sahayak.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from sahayak.core.rate_limit import SlidingWindowLimiter
+from sahayak.dialog import models as _dialog_models
+from sahayak.dialog.routes import router as dialog_router
 from sahayak.eligibility.routes import router as eligibility_router
 
 assert _models
+assert _dialog_models
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -79,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(eligibility_router)
+    app.include_router(dialog_router)
     return app
 
 
