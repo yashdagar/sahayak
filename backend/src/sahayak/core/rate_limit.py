@@ -1,32 +1,33 @@
-import asyncio
 import math
 import time
-from collections import deque
+import uuid
 from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException, Request, status
+from redis.asyncio import Redis
 
 
 class SlidingWindowLimiter:
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, redis: Redis, clock: Callable[[], float] = time.time) -> None:
+        self._redis = redis
         self._clock = clock
-        self._hits: dict[str, deque[float]] = {}
-        self._lock = asyncio.Lock()
 
     async def hit(self, key: str, limit: int, window: float) -> float | None:
-        async with self._lock:
-            now = self._clock()
-            hits = self._hits.setdefault(key, deque())
-            while hits and hits[0] <= now - window:
-                hits.popleft()
-            if len(hits) >= limit:
-                return hits[0] + window - now
-            hits.append(now)
-            return None
-
-    async def reset(self) -> None:
-        async with self._lock:
-            self._hits.clear()
+        now = self._clock()
+        name = f"rl:{key}"
+        async with self._redis.pipeline(transaction=True) as pipe:
+            pipe.zremrangebyscore(name, 0, now - window)
+            pipe.zcard(name)
+            pipe.zrange(name, 0, 0, withscores=True)
+            _, count, oldest = await pipe.execute()
+        if count >= limit:
+            first = float(oldest[0][1]) if oldest else now
+            return max(0.0, first + window - now)
+        async with self._redis.pipeline(transaction=True) as pipe:
+            pipe.zadd(name, {f"{now}:{uuid.uuid4().hex}": now})
+            pipe.expire(name, math.ceil(window) + 1)
+            await pipe.execute()
+        return None
 
 
 def client_ip(request: Request, trusted_hops: int) -> str:

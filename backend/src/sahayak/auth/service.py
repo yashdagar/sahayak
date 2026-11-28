@@ -2,12 +2,13 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahayak.auth import security
-from sahayak.auth.models import RefreshToken, User
+from sahayak.auth.models import User
+from sahayak.auth.sessions import RefreshSessions, SessionExpired
 from sahayak.core.config import Settings
 
 
@@ -31,9 +32,12 @@ def _aware(value: datetime) -> datetime:
 
 
 class AuthService:
-    def __init__(self, session: AsyncSession, settings: Settings) -> None:
+    def __init__(
+        self, session: AsyncSession, settings: Settings, sessions: RefreshSessions
+    ) -> None:
         self.session = session
         self.settings = settings
+        self.sessions = sessions
 
     async def signup(self, name: str, email: str, password: str) -> IssuedTokens:
         problems = security.password_problems(password, email)
@@ -73,31 +77,18 @@ class AuthService:
         return tokens
 
     async def refresh(self, raw_token: str) -> IssuedTokens:
-        now = datetime.now(UTC)
-        record = await self.session.scalar(
-            select(RefreshToken).where(RefreshToken.token_hash == security.hash_token(raw_token))
-        )
-        if record is None or _aware(record.expires_at) <= now:
-            raise AuthError(401, "Session expired. Please log in again.")
-        if record.revoked_at is not None:
-            await self._revoke_family(record.family_id, now)
-            await self.session.commit()
-            raise AuthError(401, "Session expired. Please log in again.")
-        user = await self.session.get(User, record.user_id)
+        try:
+            info = await self.sessions.rotate(raw_token)
+        except SessionExpired:
+            raise AuthError(401, "Session expired. Please log in again.") from None
+        user = await self.session.get(User, info.user_id)
         if user is None:
+            await self.sessions.revoke_family(info.family_id)
             raise AuthError(401, "Session expired. Please log in again.")
-        record.revoked_at = now
-        tokens = await self._issue(user, family_id=record.family_id)
-        await self.session.commit()
-        return tokens
+        return await self._issue(user, family_id=info.family_id)
 
     async def logout(self, raw_token: str) -> None:
-        record = await self.session.scalar(
-            select(RefreshToken).where(RefreshToken.token_hash == security.hash_token(raw_token))
-        )
-        if record is not None:
-            await self._revoke_family(record.family_id, datetime.now(UTC))
-            await self.session.commit()
+        await self.sessions.revoke(raw_token)
 
     async def user_from_access_token(self, token: str) -> User:
         try:
@@ -112,15 +103,7 @@ class AuthService:
         return user
 
     async def _issue(self, user: User, family_id: str) -> IssuedTokens:
-        raw = security.new_refresh_token()
-        self.session.add(
-            RefreshToken(
-                user_id=user.id,
-                family_id=family_id,
-                token_hash=security.hash_token(raw),
-                expires_at=datetime.now(UTC) + timedelta(days=self.settings.refresh_token_days),
-            )
-        )
+        raw = await self.sessions.issue(user.id, family_id)
         access = security.create_access_token(
             user.id,
             self.settings.jwt_secret,
@@ -128,10 +111,3 @@ class AuthService:
             self.settings.access_token_minutes,
         )
         return IssuedTokens(user, access, raw, self.settings.access_token_minutes * 60)
-
-    async def _revoke_family(self, family_id: str, now: datetime) -> None:
-        await self.session.execute(
-            update(RefreshToken)
-            .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=now)
-        )
