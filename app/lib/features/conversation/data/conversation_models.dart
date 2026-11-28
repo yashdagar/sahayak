@@ -47,6 +47,9 @@ class ChatLine {
     required this.text,
     this.english = '',
     this.kind = '',
+    this.field,
+    this.expects,
+    this.phase,
     this.seq,
   });
 
@@ -54,7 +57,12 @@ class ChatLine {
   final String text;
   final String english;
   final String kind;
+  final String? field;
+  final String? expects;
+  final String? phase;
   final int? seq;
+
+  bool get confirming => kind == 'readback' || phase == 'readback';
 
   String inLanguage(String languageCode) =>
       languageCode == 'en' && english.isNotEmpty ? english : text;

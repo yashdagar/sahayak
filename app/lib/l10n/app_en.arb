@@ -146,5 +146,20 @@
       }
     }
   },
-  "errorUnderstanding": "Sahayak cannot understand answers yet because the language model key is not set on the server."
+  "errorUnderstanding": "Sahayak cannot understand answers yet because the language model key is not set on the server.",
+  "stepsSaved": "Details saved: {count}",
+  "stepsDone": "All details collected",
+  "replay": "Hear it again",
+  "youSaid": "You said",
+  "listeningNow": "Listening",
+  "isThisRight": "Is this right? Say it, or tap",
+  "tapOrSay": "Say it, or tap",
+  "typeSuggested": "Type it here instead",
+  "@stepsSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

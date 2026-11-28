@@ -125,5 +125,13 @@
   "valueYes": "हाँ",
   "valueNo": "नहीं",
   "valueRupees": "₹{amount}",
-  "errorUnderstanding": "सर्वर पर भाषा मॉडल की चाबी सेट नहीं है, इसलिए सहायक अभी जवाब नहीं समझ सकता।"
+  "errorUnderstanding": "सर्वर पर भाषा मॉडल की चाबी सेट नहीं है, इसलिए सहायक अभी जवाब नहीं समझ सकता।",
+  "stepsSaved": "सेव हुई जानकारी: {count}",
+  "stepsDone": "सारी जानकारी मिल गई",
+  "replay": "फिर से सुनें",
+  "youSaid": "आपने कहा",
+  "listeningNow": "सुन रहा हूँ",
+  "isThisRight": "क्या यह सही है? बोलिए या दबाइए",
+  "tapOrSay": "बोलिए या दबाइए",
+  "typeSuggested": "यहाँ लिखकर बताइए"
 }
