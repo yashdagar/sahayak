@@ -30,16 +30,23 @@ Tests: fake connectivity source and fake clock; offline mid-turn, offline during
 
 ## 3. Microphone and audio
 
-- `idle` → `requestingPermission` → `ready`, or `denied` (explain why the mic is needed, button to open settings), or `permanentlyDenied`.
-- `ready` → `listening` (hold to talk) → `processing` on release, or `noSpeech` after 8 s of silence ("Kuch sunai nahi diya, phir se boliye").
-- `listening` → `interrupted` when audio focus is lost:
-  - incoming or outgoing phone call: "Lagta hai call aane se aapki awaaz kat gayi. Call ke baad phir se boliye."
-  - another app takes audio, Bluetooth or headphones disconnect, the app goes to background, the screen locks.
-  - The partial transcript is discarded, never half-used.
-- `interrupted` → `ready` when focus returns, with a spoken prompt to repeat the last answer.
-- `speaking` (TTS) → `bargedIn` if the user holds the button: stop speech immediately and listen.
+Built in `app/lib/features/voice/`. The controller is a pure state machine over a `Microphone` port, so every state is tested with a fake mic and fake time.
 
-Tests: fake audio session emitting focus-loss events for each cause, assert the exact message, that the partial transcript is dropped, and that the same question is asked again.
+- `checking` → `ready` when the mic is already allowed, otherwise `explainPermission`: a card explains why Sahayak needs the mic before the system prompt ever appears.
+- `explainPermission` → `requestingPermission` → `ready`, or `denied` (try again), or `blocked` after a second refusal (web: "tap the lock icon by the address"; phone: "turn the mic on in Settings").
+- `ready` → `listening` while the button is held. Release → `processing` with the WAV recording.
+- `listening` → `tooShort` when released within 400 ms: "keep holding the button while you speak". The audio is dropped.
+- `listening` → `noSpeech` after 8 s with no speech, or on release with no speech at all: "Kuch sunai nahi diya, phir se boliye". Speech restarts the 8 s timer.
+- `listening` → `processing` by itself after 60 s, so a long answer is never lost.
+- `listening` → `interrupted`, and the partial audio is always discarded, never half-used:
+  - phone call (the recorder reports an interruption): "That looks like your voice got cut off due to the call." / "Lagta hai call aane se aapki awaaz kat gayi. Call ke baad phir se boliye."
+  - leaving the app or locking the screen (lifecycle hide).
+  - earphones or Bluetooth mic changed (route change).
+  - mic failed to start or stopped with an error.
+- `interrupted`, `tooShort`, `noSpeech` → `listening` on the next hold, so the same question can be answered again.
+- Next, with the conversation branch: `speaking` (TTS) → `bargedIn` when the user holds the button, stopping speech at once.
+
+Tests: `app/test/voice_controller_test.dart` covers every transition above, including that a call cut never sends audio and that the silence timer cannot fire after an interruption. `app/test/voice_panel_test.dart` drives the real home screen and checks the exact text on screen for permission, listening, call cut, quick tap and silence.
 
 ## 4. Conversation turn (agents)
 
