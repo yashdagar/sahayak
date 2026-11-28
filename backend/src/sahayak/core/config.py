@@ -1,5 +1,6 @@
 import secrets
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,10 +38,16 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def async_driver(cls, value: str) -> str:
-        for prefix in ("postgres://", "postgresql://"):
-            if value.startswith(prefix):
-                return "postgresql+asyncpg://" + value.removeprefix(prefix)
-        return value
+        parts = urlsplit(value)
+        if parts.scheme not in ("postgres", "postgresql", "postgresql+asyncpg"):
+            return value
+        query = []
+        for key, item in parse_qsl(parts.query):
+            if key == "sslmode":
+                query.append(("ssl", item))
+            elif key != "channel_binding":
+                query.append((key, item))
+        return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
 
     @field_validator("jwt_secret")
     @classmethod

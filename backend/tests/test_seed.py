@@ -86,3 +86,11 @@ async def test_seeding_never_runs_when_disabled_or_in_production(
 def test_hosted_database_urls_switch_to_the_async_driver(url: str) -> None:
     settings = Settings(_env_file=None, database_url=url)
     assert settings.database_url == "postgresql+asyncpg://u:p@host:5432/db"
+
+
+def test_neon_ssl_options_are_translated_for_asyncpg() -> None:
+    url = "postgresql://u:p@ep-x.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    settings = Settings(_env_file=None, database_url=url)
+    assert settings.database_url == (
+        "postgresql+asyncpg://u:p@ep-x.ap-southeast-1.aws.neon.tech/neondb?ssl=require"
+    )
