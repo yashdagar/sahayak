@@ -54,6 +54,7 @@ void main() {
   for (final (field, question, answers) in [
     ('gender', 'Are you a woman or a man?', ['Woman', 'Man']),
     ('area', 'Do you live in a village or a town?', ['Village', 'Town']),
+    ('area_type', 'Do you live in a village or a town?', ['Village', 'Town']),
     ('other_pension', 'Do you get any government pension now?', ['Yes', 'No']),
   ]) {
     testWidgets('the $field question offers ${answers.join(' and ')} to tap', (tester) async {
