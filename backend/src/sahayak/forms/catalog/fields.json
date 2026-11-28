@@ -1,0 +1,701 @@
+[
+ {
+  "key": "full_name_hi",
+  "label_hi": "नाम (हिन्दी में)",
+  "label_en": "Name (in Hindi)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "full_name_en",
+  "label_hi": "नाम (अंग्रेज़ी में)",
+  "label_en": "Name (in English)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "father_name_hi",
+  "label_hi": "पिता का नाम (हिन्दी में)",
+  "label_en": "Father's name (in Hindi)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "father_name_en",
+  "label_hi": "पिता का नाम (अंग्रेज़ी में)",
+  "label_en": "Father's name (in English)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "husband_name_hi",
+  "label_hi": "पति का नाम (हिन्दी में)",
+  "label_en": "Husband's name (in Hindi)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "husband_name_en",
+  "label_hi": "पति का नाम (अंग्रेज़ी में)",
+  "label_en": "Husband's name (in English)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "father_or_husband_name_hi",
+  "label_hi": "पिता / पति का नाम (हिन्दी में)",
+  "label_en": "Father's or husband's name (in Hindi)",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "gender",
+  "label_hi": "लिंग",
+  "label_en": "Gender",
+  "type": "choice",
+  "owner": "person",
+  "storage": "stored",
+  "choices": [
+   {
+    "value": "female",
+    "label_hi": "महिला",
+    "label_en": "Female"
+   },
+   {
+    "value": "male",
+    "label_hi": "पुरुष",
+    "label_en": "Male"
+   },
+   {
+    "value": "other",
+    "label_hi": "अन्य",
+    "label_en": "Other"
+   }
+  ]
+ },
+ {
+  "key": "date_of_birth",
+  "label_hi": "जन्म तिथि",
+  "label_en": "Date of birth",
+  "type": "date",
+  "owner": "person",
+  "storage": "stored",
+  "proof_hi": "जन्म प्रमाण पत्र या आधार कार्ड",
+  "proof_en": "Birth certificate or Aadhaar card"
+ },
+ {
+  "key": "age",
+  "label_hi": "उम्र",
+  "label_en": "Age",
+  "type": "number",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "social_category",
+  "label_hi": "वर्ग",
+  "label_en": "Category",
+  "type": "choice",
+  "owner": "person",
+  "storage": "stored",
+  "choices": [
+   {
+    "value": "general",
+    "label_hi": "सामान्य",
+    "label_en": "General"
+   },
+   {
+    "value": "sc",
+    "label_hi": "अनुसूचित जाति",
+    "label_en": "Scheduled Caste"
+   },
+   {
+    "value": "st",
+    "label_hi": "अनुसूचित जनजाति",
+    "label_en": "Scheduled Tribe"
+   },
+   {
+    "value": "obc",
+    "label_hi": "अन्य पिछड़ा वर्ग",
+    "label_en": "Other Backward Class"
+   }
+  ],
+  "proof_hi": "जाति प्रमाण पत्र",
+  "proof_en": "Caste certificate"
+ },
+ {
+  "key": "marital_status",
+  "label_hi": "वैवाहिक स्थिति",
+  "label_en": "Marital status",
+  "type": "choice",
+  "owner": "person",
+  "storage": "stored",
+  "choices": [
+   {
+    "value": "married",
+    "label_hi": "शादीशुदा",
+    "label_en": "Married"
+   },
+   {
+    "value": "widow",
+    "label_hi": "विधवा",
+    "label_en": "Widow"
+   },
+   {
+    "value": "widower",
+    "label_hi": "विधुर",
+    "label_en": "Widower"
+   },
+   {
+    "value": "single",
+    "label_hi": "अविवाहित",
+    "label_en": "Single"
+   },
+   {
+    "value": "separated",
+    "label_hi": "अलग / परित्यक्त",
+    "label_en": "Separated or abandoned"
+   }
+  ]
+ },
+ {
+  "key": "occupation",
+  "label_hi": "पेशा / व्यवसाय",
+  "label_en": "Occupation or business",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "mobile",
+  "label_hi": "मोबाइल नंबर",
+  "label_en": "Mobile number",
+  "type": "phone",
+  "owner": "person",
+  "storage": "encrypted"
+ },
+ {
+  "key": "email",
+  "label_hi": "ई-मेल का पता",
+  "label_en": "Email address",
+  "type": "email",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "bank_name",
+  "label_hi": "बैंक का नाम",
+  "label_en": "Bank name",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "bank_branch",
+  "label_hi": "बैंक शाखा",
+  "label_en": "Bank branch",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "ifsc",
+  "label_hi": "IFSC कोड",
+  "label_en": "IFSC code",
+  "type": "ifsc",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "bank_account_number",
+  "label_hi": "बैंक खाता संख्या",
+  "label_en": "Bank account number",
+  "type": "account",
+  "owner": "person",
+  "storage": "encrypted",
+  "proof_hi": "बैंक पासबुक का पहला पन्ना",
+  "proof_en": "First page of the bank passbook"
+ },
+ {
+  "key": "aadhaar_number",
+  "label_hi": "आधार नंबर",
+  "label_en": "Aadhaar number",
+  "type": "id_number",
+  "owner": "person",
+  "storage": "never_stored"
+ },
+ {
+  "key": "aadhaar_enrolment_id",
+  "label_hi": "आधार इनरोलमेंट नंबर",
+  "label_en": "Aadhaar enrolment number",
+  "type": "id_number",
+  "owner": "person",
+  "storage": "never_stored"
+ },
+ {
+  "key": "voter_id_number",
+  "label_hi": "मतदाता पहचान पत्र (EPIC) नंबर",
+  "label_en": "Voter ID (EPIC) number",
+  "type": "id_number",
+  "owner": "person",
+  "storage": "encrypted"
+ },
+ {
+  "key": "annual_income",
+  "label_hi": "सालाना आय",
+  "label_en": "Yearly income",
+  "type": "number",
+  "owner": "person",
+  "storage": "stored",
+  "proof_hi": "तहसील से आय प्रमाण पत्र",
+  "proof_en": "Income certificate from the tehsil"
+ },
+ {
+  "key": "relation_to_head",
+  "label_hi": "मुखिया से संबंध",
+  "label_en": "Relation to the head of family",
+  "type": "choice",
+  "owner": "person",
+  "storage": "stored",
+  "choices": [
+   {
+    "value": "self",
+    "label_hi": "स्वयं",
+    "label_en": "Self"
+   },
+   {
+    "value": "spouse",
+    "label_hi": "पति / पत्नी",
+    "label_en": "Husband or wife"
+   },
+   {
+    "value": "son",
+    "label_hi": "पुत्र",
+    "label_en": "Son"
+   },
+   {
+    "value": "daughter",
+    "label_hi": "पुत्री",
+    "label_en": "Daughter"
+   },
+   {
+    "value": "daughter_in_law",
+    "label_hi": "बहू",
+    "label_en": "Daughter-in-law"
+   },
+   {
+    "value": "son_in_law",
+    "label_hi": "दामाद",
+    "label_en": "Son-in-law"
+   },
+   {
+    "value": "father",
+    "label_hi": "पिता",
+    "label_en": "Father"
+   },
+   {
+    "value": "mother",
+    "label_hi": "माता",
+    "label_en": "Mother"
+   },
+   {
+    "value": "grandchild",
+    "label_hi": "पोता / पोती",
+    "label_en": "Grandchild"
+   },
+   {
+    "value": "sibling",
+    "label_hi": "भाई / बहन",
+    "label_en": "Brother or sister"
+   },
+   {
+    "value": "other",
+    "label_hi": "अन्य",
+    "label_en": "Other"
+   }
+  ]
+ },
+ {
+  "key": "house_number",
+  "label_hi": "मकान संख्या",
+  "label_en": "House number",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "village",
+  "label_hi": "ग्राम का नाम",
+  "label_en": "Village",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "gram_panchayat",
+  "label_hi": "ग्राम पंचायत का नाम",
+  "label_en": "Gram panchayat",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "development_block",
+  "label_hi": "विकास खण्ड का नाम",
+  "label_en": "Development block",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "tehsil",
+  "label_hi": "तहसील का नाम",
+  "label_en": "Tehsil",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "district",
+  "label_hi": "ज़िला का नाम",
+  "label_en": "District",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "area_type",
+  "label_hi": "गाँव या शहर",
+  "label_en": "Village or town",
+  "type": "choice",
+  "owner": "household",
+  "storage": "stored",
+  "choices": [
+   {
+    "value": "rural",
+    "label_hi": "गाँव",
+    "label_en": "Village"
+   },
+   {
+    "value": "urban",
+    "label_hi": "शहर",
+    "label_en": "Town"
+   }
+  ],
+  "proof_hi": "पते का प्रमाण, जैसे राशन कार्ड",
+  "proof_en": "Address proof such as the ration card"
+ },
+ {
+  "key": "permanent_house_number",
+  "label_hi": "स्थायी पता: मकान संख्या",
+  "label_en": "Permanent address: house number",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_building",
+  "label_hi": "स्थायी पता: बिल्डिंग / अपार्टमेंट / सड़क",
+  "label_en": "Permanent address: building, apartment or road",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_locality",
+  "label_hi": "स्थायी पता: सेक्टर / खण्ड / मोहल्ला",
+  "label_en": "Permanent address: sector or locality",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_landmark",
+  "label_hi": "स्थायी पता: लैण्डमार्क",
+  "label_en": "Permanent address: landmark",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_ward",
+  "label_hi": "स्थायी पता: वार्ड संख्या",
+  "label_en": "Permanent address: ward number",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_block",
+  "label_hi": "स्थायी पता: ग्राम पंचायत / ब्लॉक",
+  "label_en": "Permanent address: gram panchayat or block",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_town",
+  "label_hi": "स्थायी पता: नगर क्षेत्र",
+  "label_en": "Permanent address: town",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "permanent_district",
+  "label_hi": "स्थायी पता: ज़िला",
+  "label_en": "Permanent address: district",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "household_annual_income",
+  "label_hi": "परिवार की कुल वार्षिक आय",
+  "label_en": "Total family income per year",
+  "type": "number",
+  "owner": "household",
+  "storage": "stored",
+  "proof_hi": "तहसील से आय प्रमाण पत्र",
+  "proof_en": "Income certificate from the tehsil"
+ },
+ {
+  "key": "fair_price_shop_dealer",
+  "label_hi": "वर्तमान उचित दर विक्रेता का नाम",
+  "label_en": "Current ration shop dealer",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "has_gas_connection",
+  "label_hi": "गैस कनेक्शन है?",
+  "label_en": "Has a gas connection",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "gas_connection_type",
+  "label_hi": "गैस कनेक्शन का प्रकार",
+  "label_en": "Gas connection type",
+  "type": "choice",
+  "owner": "household",
+  "storage": "stored",
+  "choices": [
+   {
+    "value": "cylinder",
+    "label_hi": "सिलेण्डर",
+    "label_en": "Cylinder"
+   },
+   {
+    "value": "pipeline",
+    "label_hi": "पाइपलाइन",
+    "label_en": "Pipeline"
+   }
+  ]
+ },
+ {
+  "key": "gas_connection_number",
+  "label_hi": "गैस कनेक्शन संख्या",
+  "label_en": "Gas connection number",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "gas_agency",
+  "label_hi": "गैस एजेन्सी का नाम",
+  "label_en": "Gas agency",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "gas_company",
+  "label_hi": "गैस कम्पनी का नाम",
+  "label_en": "Gas company",
+  "type": "text",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "income_tax_payer",
+  "label_hi": "क्या आयकर दाता है?",
+  "label_en": "Pays income tax",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "owns_four_wheeler",
+  "label_hi": "परिवार में चार पहिया वाहन है?",
+  "label_en": "Family owns a four-wheeler",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "owns_tractor",
+  "label_hi": "परिवार में ट्रैक्टर है?",
+  "label_en": "Family owns a tractor",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "owns_harvester",
+  "label_hi": "परिवार में हार्वेस्टर है?",
+  "label_en": "Family owns a harvester",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "owns_air_conditioner",
+  "label_hi": "परिवार में ए.सी. है?",
+  "label_en": "Family owns an air conditioner",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "owns_generator_5kva",
+  "label_hi": "परिवार में 5 के.वी.ए. या उससे बड़ा जनरेटर है?",
+  "label_en": "Family owns a generator of 5 kVA or more",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "irrigated_land_acres",
+  "label_hi": "परिवार के पास कुल सिंचित भूमि (एकड़ में)",
+  "label_en": "Irrigated land owned by the family (acres)",
+  "type": "number",
+  "owner": "household",
+  "storage": "stored",
+  "proof_hi": "ज़मीन का खाता (खतौनी)",
+  "proof_en": "Land record (khatauni)"
+ },
+ {
+  "key": "arms_licences",
+  "label_hi": "परिवार के पास कुल शस्त्र लाइसेंसों की संख्या",
+  "label_en": "Arms licences held by the family",
+  "type": "number",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "livelihood_beggar",
+  "label_hi": "भिक्षावृत्ति करने वाले",
+  "label_en": "Lives by begging",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "livelihood_domestic_worker",
+  "label_hi": "घरेलू काम-काज करने वाले",
+  "label_en": "Domestic worker",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "livelihood_cobbler",
+  "label_hi": "जूते-चप्पल की मरम्मत करने वाले",
+  "label_en": "Repairs shoes",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "livelihood_vendor_or_rickshaw",
+  "label_hi": "फेरी लगाने वाले / खोमचे वाले / रिक्शा चालक",
+  "label_en": "Street vendor, hawker or rickshaw puller",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "has_leprosy_cancer_or_aids",
+  "label_hi": "कुष्ठ रोग / कैंसर / एड्स से पीड़ित",
+  "label_en": "Has leprosy, cancer or AIDS",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "orphan_children",
+  "label_hi": "अनाथ / माता-पिता विहीन बच्चे",
+  "label_en": "Orphaned children",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "sanitation_worker",
+  "label_hi": "स्वच्छकार",
+  "label_en": "Sanitation worker",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "daily_wage_labourer",
+  "label_hi": "दैनिक वेतनभोगी मज़दूर (कुली, पल्लेदार आदि)",
+  "label_en": "Daily wage labourer (porter, loader)",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "landless_labourer_family",
+  "label_hi": "भूमिहीन मज़दूरों के परिवार",
+  "label_en": "Family of landless labourers",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "below_poverty_line",
+  "label_hi": "गरीबी रेखा से नीचे (राजस्व विभाग के आय प्रमाण पत्र के आधार पर)",
+  "label_en": "Below the poverty line (by revenue income certificate)",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored",
+  "proof_hi": "तहसील से आय प्रमाण पत्र",
+  "proof_en": "Income certificate from the tehsil"
+ },
+ {
+  "key": "abandoned_woman",
+  "label_hi": "परित्यक्त महिलाएँ",
+  "label_en": "Abandoned woman",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "head_destitute_no_adult_male",
+  "label_hi": "मुखिया निराश्रित महिला, विकलांग या मानसिक रूप से विक्षिप्त है और कोई बालिग पुरुष नहीं",
+  "label_en": "Head is a destitute woman, disabled or mentally ill, with no adult man in the family",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ },
+ {
+  "key": "houseless_or_kutcha_30sqm",
+  "label_hi": "आवासहीन, या 30 वर्ग मीटर तक के कच्चे अपने घर में",
+  "label_en": "Houseless, or living in an own kutcha house up to 30 sq m",
+  "type": "boolean",
+  "owner": "household",
+  "storage": "stored"
+ }
+]
