@@ -19,7 +19,15 @@ class ConnectivityOverlay extends StatelessWidget {
           left: 0,
           right: 0,
           top: 0,
-          child: SafeArea(bottom: false, child: ConnectivityBanner()),
+          child: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 560),
+                child: ConnectivityBanner(),
+              ),
+            ),
+          ),
         ),
       ],
     );
