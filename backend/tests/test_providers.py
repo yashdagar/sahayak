@@ -14,7 +14,6 @@ from sahayak.agents.providers.base import (
 from sahayak.agents.providers.chain import AllProvidersUnavailable, ProviderChain
 from sahayak.agents.providers.gemini import GeminiModel
 from sahayak.agents.providers.groq import GroqModel
-from sahayak.agents.providers.sarvam import SarvamModel
 from sahayak.agents.providers.select import language_model
 from sahayak.core.config import Settings
 from sahayak.dialog.understanding import DialogView, Extraction, UnderstandingUnavailable
@@ -82,7 +81,7 @@ async def test_gemini_uses_its_native_json_schema_and_system_instruction() -> No
     assert body["contents"] == [{"role": "user", "parts": [{"text": "haan"}]}]
 
 
-Provider = GroqModel | GeminiModel | SarvamModel
+Provider = GroqModel | GeminiModel
 PROVIDERS: list[tuple[type[Provider], str, str]] = [
     (GroqModel, "openai/gpt-oss-120b", "https://api.groq.com/openai/v1/chat/completions"),
     (
@@ -90,7 +89,6 @@ PROVIDERS: list[tuple[type[Provider], str, str]] = [
         "gemini-2.5-flash",
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
     ),
-    (SarvamModel, "sarvam-105b", "https://api.sarvam.ai/v1/chat/completions"),
 ]
 
 
@@ -113,7 +111,7 @@ async def test_each_provider_posts_to_its_exact_url(
 
 @pytest.mark.parametrize(
     ("provider", "env"),
-    [(GroqModel, "GROQ_MODEL"), (GeminiModel, "GEMINI_MODEL"), (SarvamModel, "SARVAM_MODEL")],
+    [(GroqModel, "GROQ_MODEL"), (GeminiModel, "GEMINI_MODEL")],
 )
 async def test_a_missing_model_names_the_model_and_its_env_var_but_never_the_key(
     provider: type[Provider], env: str
@@ -159,17 +157,8 @@ def test_groq_defaults_to_gpt_oss_120b() -> None:
     assert Settings(_env_file=None).groq_model == "openai/gpt-oss-120b"
 
 
-async def test_sarvam_sends_its_subscription_key_header() -> None:
-    seen: list[httpx.Request] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return chat_reply("{}")
-
-    await SarvamModel("sk", model="sarvam-105b", client=http(handler)).complete(MESSAGES)
-
-    assert seen[0].url.host == "api.sarvam.ai"
-    assert seen[0].headers["api-subscription-key"] == "sk"
+def test_gemini_defaults_to_3_5_flash_lite() -> None:
+    assert Settings(_env_file=None).gemini_model == "gemini-3.5-flash-lite"
 
 
 @pytest.mark.parametrize(
@@ -217,13 +206,12 @@ async def test_two_timeouts_mean_the_provider_is_down() -> None:
 
 async def test_the_chain_falls_back_in_order_on_rate_limits_and_server_errors() -> None:
     groq = ScriptedModel(RateLimited("groq", None), name="groq")
-    gemini = ScriptedModel(ProviderDown("gemini", "status 502"), name="gemini")
-    sarvam = ScriptedModel("{}", name="sarvam")
+    gemini = ScriptedModel("{}", name="gemini")
 
-    reply = await ProviderChain([groq, gemini, sarvam]).complete(MESSAGES)
+    reply = await ProviderChain([groq, gemini]).complete(MESSAGES)
 
     assert reply == "{}"
-    assert [len(m.calls) for m in (groq, gemini, sarvam)] == [1, 1, 1]
+    assert [len(m.calls) for m in (groq, gemini)] == [1, 1]
 
 
 async def test_the_chain_uses_the_first_provider_when_it_answers() -> None:
@@ -277,18 +265,18 @@ def test_without_a_model_key_no_language_model_is_built() -> None:
         language_model(Settings(_env_file=None))
 
 
-def test_a_sarvam_key_alone_does_not_turn_the_language_model_on() -> None:
+def test_a_sarvam_key_never_turns_on_a_language_model() -> None:
     with pytest.raises(UnderstandingUnavailable):
         language_model(Settings(_env_file=None, sarvam_api_key="sk"))
 
 
-def test_providers_are_chained_groq_then_gemini_then_sarvam() -> None:
+def test_providers_are_chained_groq_then_gemini_and_never_sarvam() -> None:
     settings = Settings(_env_file=None, groq_api_key="g", gemini_api_key="m", sarvam_api_key="s")
 
-    assert language_model(settings).names == ["groq", "gemini", "sarvam"]
+    assert language_model(settings).names == ["groq", "gemini"]
 
 
-def test_sarvam_is_left_out_without_its_key() -> None:
+def test_gemini_alone_runs_the_agent() -> None:
     assert language_model(Settings(_env_file=None, gemini_api_key="m")).names == ["gemini"]
 
 

@@ -1,9 +1,10 @@
+from dataclasses import replace
 from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from sahayak.dialog.understanding import Command, DialogView, Extraction, Reply
+from sahayak.dialog.understanding import Asking, Command, DialogView, Extraction, Name, Reply
 from sahayak.eligibility.engine import Profile, Status, closest_scheme, evaluate
 from sahayak.eligibility.schemes import PROOF_DOCUMENTS
 from sahayak.eligibility.schemes import Field as FactField
@@ -23,6 +24,12 @@ ASK_ORDER: tuple[FactField, ...] = (
 YES_NO = ("हाँ या नहीं में बताइए।", "Please answer yes or no.")
 
 QUESTIONS: dict[str, tuple[str, str, str, str]] = {
+    "name": (
+        "आपका नाम क्या है?",
+        "What is your name?",
+        "जैसे बोलिए: मेरा नाम कमला देवी है।",
+        "For example: My name is Kamla Devi.",
+    ),
     "gender": (
         "क्या आप महिला हैं या पुरुष?",
         "Are you a woman or a man?",
@@ -71,10 +78,18 @@ QUESTIONS: dict[str, tuple[str, str, str, str]] = {
 }
 
 GREETING = (
-    "नमस्ते! मैं सहायक हूँ। मैं देखूँगा कि आपको कौन सी सरकारी योजनाएँ मिल सकती हैं। "
-    "शुरू करते हैं: अपने बारे में बताइए, आपकी उम्र कितनी है और घर में कौन-कौन है?",
+    "नमस्ते! मैं सहायक हूँ। मैं देखूँगा कि आपको कौन सी सरकारी योजनाएँ मिल सकती हैं। शुरू करते हैं: आपका नाम क्या है?",
     "Namaste! I am Sahayak. I will find the government schemes you can get. "
-    "Let us begin: tell me about yourself, how old are you and who is in your family?",
+    "Let us begin: what is your name?",
+)
+
+NAME_AGAIN = (
+    "माफ़ कीजिए। अपना नाम फिर से धीरे-धीरे बताइए।",
+    "Sorry. Please say your name again, slowly.",
+)
+NAME_SPELL = (
+    "माफ़ कीजिए। अपना नाम एक-एक अक्षर करके बोलिए, जैसे क, म, ला। या नीचे लिख दीजिए।",
+    "Sorry. Please spell your name one letter at a time, like K, A, M, L, A. Or type it below.",
 )
 
 
@@ -103,6 +118,8 @@ class DialogState(BaseModel):
     pending: dict[str, Any] = Field(default_factory=dict)
     unknown: list[str] = Field(default_factory=list)
     asking: str | None = None
+    name: Name | None = None
+    name_tries: int = 0
     misses: int = 0
     paused_from: Phase | None = None
     last_hi: str = ""
@@ -131,6 +148,8 @@ def rupees(value: int) -> str:
 def describe(name: str, value: object, female: bool) -> tuple[str, str]:
     live = "रहती हैं" if female else "रहते हैं"
     match name, value:
+        case "name", {"hi": str(hi), "en": str(en)}:
+            return f"आपका नाम {hi} है", f"your name is {en}"
         case "age", int(age):
             return f"आपकी उम्र {age} साल है", f"you are {age} years old"
         case "gender", "female":
@@ -207,8 +226,8 @@ class Turn:
             Event(
                 type="profile.updated",
                 payload={
-                    "profile": self.state.profile.model_dump(mode="json", exclude_none=True),
-                    "pending": self.state.pending,
+                    "profile": profile_out(self.state),
+                    "pending": pending_out(self.state),
                     "unknown": self.state.unknown,
                 },
             )
@@ -234,17 +253,25 @@ class Turn:
         self.say(Kind.question, hi, en, field=name)
 
     def ask_next(self, prefix: tuple[str, str] | None = None) -> None:
+        if self.state.name is None:
+            self.ask("name", prefix)
+            return
         fields = self.needed()
         if fields:
             self.ask(fields[0], prefix)
         else:
             self.finish(prefix)
 
-    def take(self, facts: dict[FactField, object], *, replace: bool = False) -> None:
+    def take(
+        self, facts: dict[FactField, object], name: Name | None = None, *, replace: bool = False
+    ) -> None:
         if replace:
             self.state.pending = {}
-        for name, value in facts.items():
-            self.state.pending[name] = value
+        if name is not None:
+            rest = {k: v for k, v in self.state.pending.items() if k != "name"}
+            self.state.pending = {"name": {"hi": name.hi, "en": name.en}, **rest}
+        for key, value in facts.items():
+            self.state.pending[key] = value
         self.state.phase = Phase.readback
         self.state.misses = 0
         lines = [describe(k, v, self.female) for k, v in self.state.pending.items()]
@@ -254,6 +281,10 @@ class Turn:
         self.profile_changed()
 
     def commit(self) -> None:
+        name = self.state.pending.pop("name", None)
+        if isinstance(name, dict):
+            self.state.name = Name(hi=name["hi"], en=name["en"])
+            self.state.name_tries = 0
         merged = self.state.profile.model_dump() | self.state.pending
         self.state.profile = Profile.model_validate(merged)
         self.state.unknown = [u for u in self.state.unknown if u not in self.state.pending]
@@ -264,6 +295,10 @@ class Turn:
         first = next(iter(self.state.pending), None)
         self.state.pending = {}
         self.profile_changed()
+        if first == "name":
+            self.state.name_tries += 1
+            self.ask("name", NAME_SPELL if self.state.name_tries >= 2 else NAME_AGAIN)
+            return
         prefix = ("माफ़ कीजिए। सही जानकारी फिर से बताइए।", "Sorry. Please tell me again.")
         if first is None:
             self.ask_next(prefix)
@@ -342,16 +377,29 @@ class Turn:
         self.say(Kind.result, " ".join(hi_parts), " ".join(en_parts))
 
 
+def profile_out(state: DialogState) -> dict[str, Any]:
+    out = state.profile.model_dump(mode="json", exclude_none=True)
+    if state.name is not None:
+        out = {"name": {"hi": state.name.hi, "en": state.name.en}, **out}
+    return out
+
+
+def pending_out(state: DialogState) -> dict[str, Any]:
+    return dict(state.pending)
+
+
 def start() -> tuple[DialogState, list[Event]]:
-    turn = Turn(DialogState())
-    turn.say(Kind.greeting, *GREETING)
+    turn = Turn(DialogState(asking="name"))
+    turn.say(Kind.greeting, *GREETING, field="name")
     return turn.state, turn.events
 
 
-def _expecting(state: DialogState) -> FactField | None:
+def _expecting(state: DialogState) -> Asking | None:
     phase = state.paused_from if state.phase == Phase.paused else state.phase
     if phase != Phase.asking:
         return None
+    if state.asking == "name":
+        return "name"
     return next((f for f in ASK_ORDER if f == state.asking), None)
 
 
@@ -360,8 +408,8 @@ def view(state: DialogState) -> DialogView:
     return DialogView(
         phase=phase,
         expecting=_expecting(state),
-        profile=state.profile.model_dump(mode="json", exclude_none=True),
-        pending=dict(state.pending),
+        profile=profile_out(state),
+        pending=pending_out(state),
         unknown=list(state.unknown),
         last_question_hi=state.last_hi,
         last_question_en=state.last_en,
@@ -380,6 +428,7 @@ def step(state: DialogState, x: Extraction) -> tuple[DialogState, list[Event]]:
         )
         return turn.state, turn.events
 
+    x = _without_confirmed(s, x)
     resumed = s.phase == Phase.paused
     if resumed:
         s.phase = s.paused_from or Phase.asking
@@ -402,7 +451,7 @@ def step(state: DialogState, x: Extraction) -> tuple[DialogState, list[Event]]:
             "All right, I will wait. Say 'aage' to continue.",
         )
         return turn.state, turn.events
-    nothing_new = not x.facts and not x.unknown and x.reply is None
+    nothing_new = not x.facts and not x.unknown and x.reply is None and x.name is None
     if x.command == Command.repeat or (resumed and nothing_new):
         turn.say(Kind.question, s.last_hi, s.last_en, field=s.asking)
         return turn.state, turn.events
@@ -414,20 +463,30 @@ def step(state: DialogState, x: Extraction) -> tuple[DialogState, list[Event]]:
     return turn.state, turn.events
 
 
+def _without_confirmed(state: DialogState, x: Extraction) -> Extraction:
+    if x.reply is not None and x.command in {Command.cancel, Command.pause}:
+        x = replace(x, command=None)
+    confirmed = state.profile.model_dump(mode="json")
+    facts = {k: v for k, v in x.facts.items() if confirmed.get(k) != v or k in state.pending}
+    name = None if x.name == state.name and "name" not in state.pending else x.name
+    return replace(x, facts=facts, name=name)
+
+
 def _on_readback(turn: Turn, x: Extraction) -> None:
+    said = bool(x.facts) or x.name is not None
     if x.reply == Reply.yes:
         turn.commit()
-        if x.facts:
-            turn.take(x.facts)
+        if said:
+            turn.take(x.facts, x.name)
         else:
             turn.ask_next()
     elif x.reply == Reply.no:
-        if x.facts:
-            turn.take(x.facts)
+        if said:
+            turn.take(x.facts, x.name)
         else:
             turn.reject()
-    elif x.facts:
-        turn.take(x.facts)
+    elif said:
+        turn.take(x.facts, x.name)
     else:
         turn.clarify()
 
@@ -435,7 +494,7 @@ def _on_readback(turn: Turn, x: Extraction) -> None:
 def _on_answer(turn: Turn, x: Extraction) -> None:
     if x.unknown:
         turn.note_unknown(x.unknown)
-    elif x.facts:
-        turn.take(x.facts, replace=True)
+    elif x.facts or x.name is not None:
+        turn.take(x.facts, x.name, replace=True)
     else:
         turn.clarify()

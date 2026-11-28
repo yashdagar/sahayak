@@ -53,7 +53,10 @@ async def test_seeded_conversation_resumes_where_the_demo_left_off(tmp_path: Pat
     finally:
         await db.dispose()
     assert conversation is not None
-    profile = DialogState.model_validate(conversation.state).profile
+    state = DialogState.model_validate(conversation.state)
+    assert state.name is not None
+    assert state.name.en == "Kamla Devi"
+    profile = state.profile
     assert profile.age == 64
     assert profile.marital_status == "widow"
 

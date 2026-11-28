@@ -33,17 +33,19 @@ Where facts are stored, and how a session decides which person it is for: [data-
 - `agents/llm.py`
   - `LanguageModel.complete(messages, json_schema=None)`: the one interface a provider client implements.
 - `agents/providers/`
-  - `GroqModel`, `GeminiModel`, `SarvamModel`: `LanguageModel` clients. A timeout is retried once; 429 raises `RateLimited(retry_after)`, 5xx `ProviderDown`, 404 `ModelNotFound` (names the model and its `GROQ_MODEL`, `GEMINI_MODEL` or `SARVAM_MODEL` variable), other 4xx `ProviderRejected`. The model names come from those variables.
+  - `GroqModel`, `GeminiModel`: `LanguageModel` clients. A timeout is retried once; 429 raises `RateLimited(retry_after)`, 5xx `ProviderDown`, 404 `ModelNotFound` (names the model and its `GROQ_MODEL` or `GEMINI_MODEL` variable), other 4xx `ProviderRejected`. The model names come from those variables.
   - `ProviderChain`: tries each provider in order, moving on only on a rate limit or a server error, and skips a rate-limited provider until its `Retry-After` passes. Logs `llm.provider_switched`.
-  - `select.language_model(settings)`: Groq, then Gemini, then Sarvam (only as a fallback); no Groq or Gemini key raises `UnderstandingUnavailable`.
+  - `select.language_model(settings)`: Groq, then Gemini; no Groq or Gemini key raises `UnderstandingUnavailable`. Sarvam is used only for speech, never as a text model.
 - `agents/normalise.py`: `normalise(text, expects_otp, stt_confidence)` trims, turns any script's digits to ASCII, collapses spaces, masks any 12-digit run (spaces or hyphens allowed) and, when the state expects an OTP, any 4 to 6 digit run. Empty text or confidence below 0.6 asks again.
 - `agents/tools.py`: the 11 tools of the design as Pydantic models, `tool_schema(allowed)` for the model and `parse_tool_call(raw, allowed)`, which rejects bad JSON, bad arguments, a tool not allowed here, or any 12-digit number.
 - `agents/pipeline.py`
   - `ToolState`: a user-facing state with `allowed_tools`, `card`, `expects` and `expects_otp`. Implement `apply(call, ctx) -> Transition`; it refuses a call outside `allowed_tools`.
   - `TurnPipeline(machine, model)`: normalise, ask the model for one tool call, validate it, then run the `StateMachine` so the state applies it. An invalid or disallowed call is retried once with the error (`tool.rejected`), then the user hears "samajh nahi aaya". A `TokenBudget` caps model tokens per session.
 - `dialog/understanding.py`
-  - `Understander.understand(text, view) -> Extraction`: turns what the user said into facts, a yes or no, a command, or "unknown". `view` says which question is being answered. The app's default `NoModelUnderstander` answers "LLM key not set".
-  - Install a real one with `create_app(settings, understander=...)`.
+  - `Understander.understand(text, view) -> Extraction`: turns what the user said into facts, a name, a yes or no, a command, or "unknown". `view` says which question is being answered.
+  - `create_app` picks `ModelUnderstander` (`dialog/model_understanding.py`) over the Groq then Gemini chain when either key is set, else `NoModelUnderstander`, which answers "LLM key not set". Pass `understander=...` to override it in tests.
+- `dialog/model_understanding.py`: `ModelUnderstander` sends the rules, the current question and the confirmed facts, with any Aadhaar number masked, and asks for JSON matching `SCHEMA`. Values that fail the `Profile` rules, unknown fields and names with digits are dropped; text that is not JSON means nothing was understood.
+- The dialog asks the name first and reads it back in Devanagari and Latin letters before keeping it. A first "no" asks again slowly; from the second "no" it asks the person to spell it letter by letter or type it. A yes or no never also cancels or pauses, and repeating an already confirmed fact is ignored.
 
 ## Testing
 

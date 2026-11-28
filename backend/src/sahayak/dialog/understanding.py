@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from sahayak.eligibility.schemes import Field
 
@@ -17,18 +17,28 @@ class Command(StrEnum):
     repeat = "repeat"
 
 
+Asking = Field | Literal["name"]
+
+
+@dataclass(frozen=True)
+class Name:
+    hi: str
+    en: str
+
+
 @dataclass
 class Extraction:
     facts: dict[Field, object] = field(default_factory=dict)
     unknown: set[Field] = field(default_factory=set)
     reply: Reply | None = None
     command: Command | None = None
+    name: Name | None = None
 
 
 @dataclass(frozen=True)
 class DialogView:
     phase: str
-    expecting: Field | None
+    expecting: Asking | None
     profile: dict[str, Any]
     pending: dict[str, Any]
     unknown: list[str]

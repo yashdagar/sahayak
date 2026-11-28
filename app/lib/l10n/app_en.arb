@@ -118,6 +118,7 @@
       }
     }
   },
+  "factName": "Name",
   "factAge": "Age",
   "factGender": "Gender",
   "factMaritalStatus": "Marital status",
