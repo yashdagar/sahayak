@@ -1,0 +1,133 @@
+<div align="center">
+
+<img src="app/assets/illustrations/welcome.jpg" alt="An elderly woman speaks into her phone and a filled form appears" width="360">
+
+# Sahayak
+
+**Speak. We fill the form.**
+बोलिए, फ़ॉर्म हम भरेंगे।
+
+A voice-first assistant that helps people who cannot read find the welfare schemes they qualify for and apply for them, just by talking, in Hindi, Awadhi or Bhojpuri.
+
+[Demo video](#demo) · [Live app](#live-app) · [Repository](https://github.com/yashdagar/sahayak) · [Plan](docs/plan.md) · [State machines](docs/state-machines.md)
+
+![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
+![Sarvam](https://img.shields.io/badge/Voice-Sarvam_AI-111111)
+![Mem0](https://img.shields.io/badge/Memory-Mem0-111111)
+![Lottie](https://img.shields.io/badge/Animations-Lottie-00DDB3)
+![Netlify](https://img.shields.io/badge/Web-Netlify-00C7B7?logo=netlify&logoColor=white)
+
+</div>
+
+## The problem
+
+Eligible rural Indians miss welfare benefits because they cannot complete the application. In J-PAL's randomised study of Delhi's widow pension, under 1% of eligible women completed the form unaided; information alone helped only literate women, while help filling the form raised applications by 41%.
+
+Today they pay an agent or lose a day's wage at a form-filling centre, and one silent error, like a name spelled differently on Aadhaar and the ration card, causes a rejection months later.
+
+## What Sahayak does
+
+1. **Listens.** The user describes their life in their own words: "Pati guzar gaye, koi pension nahi milti."
+2. **Asks, one thing at a time.** Age, land, income, then reads it all back for a simple "haan".
+3. **Finds schemes on its own.** Fixed rules copied from official criteria decide eligibility, never an AI guess, even when the user names no scheme.
+4. **Checks documents first.** Names and numbers come from documents, not speech, and mismatches are caught before applying.
+5. **Fills the form in front of them.** Every field animates in with a tick, and nothing is sent without "haan, bhej do".
+6. **Tracks and follows up.** "Pension kab aayegi?" gets a spoken status, and a stuck case gets a drafted complaint.
+
+The user is never left guessing: every step the backend takes shows up as an animation and a spoken line, including lost internet, a phone call cutting the mic, or a slow network. See [docs/state-machines.md](docs/state-machines.md).
+
+## Why voice first
+
+The blocker is literacy, the exact skill every form demands. A translated screen still asks the user to read, and dialect speakers explain their lives in speech, not form fields. Without voice, our users cannot use it.
+
+## Status
+
+- Done: accounts with email and password, the design system, welcome, sign up, log in and reset screens, Docker Compose, CI.
+- In progress: voice conversation, agents, eligibility rules, form filling, OTP auto-read, offline handling, Mem0 memory.
+
+## Demo
+
+Video: coming soon.
+
+## Live app
+
+Web showcase on Netlify: coming soon. The Android build is what we hand to judges.
+
+## Run it locally
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:3000. No `.env` file or API keys are needed; features that need a key say "key not set". The first build compiles the Flutter web app and takes a few minutes.
+
+## Configuration
+
+Copy `.env.example` to `.env` to change anything. Every variable is optional.
+
+- `JWT_SECRET`: signing key for access tokens. A random one is generated per start when unset, which signs everyone out on restart.
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: credentials for the bundled Postgres.
+- `CORS_ORIGINS`: comma-separated origins allowed to call the API directly.
+- `SARVAM_API_KEY`: enables Sarvam speech-to-text and text-to-speech.
+- `OPENAI_API_KEY`: enables the LLM agents and Mem0 memory.
+
+## Architecture
+
+- `app/`: Flutter app for web, Android and iOS. Riverpod state, go_router navigation, and a design system in `lib/core/design` (tokens, type scale, buttons, fields, messages). Light theme, black reserved for the main action, saffron as the single accent.
+- `backend/`: FastAPI service in Python 3.12, managed with uv.
+- `docker-compose.yml`: Postgres, the API, and nginx serving the Flutter web build on port 3000 with `/api` proxied to the backend.
+
+## Security
+
+Written from scratch in `backend/src/sahayak`:
+
+- Passwords hashed with argon2, with a policy that rejects short, common or email-based passwords.
+- 15-minute JWT access tokens and 14-day refresh tokens that rotate on every use; reusing an old refresh token signs out the whole session.
+- Account lockout after repeated failed logins, with the same error for unknown emails and wrong passwords.
+- Sliding-window rate limits per client on every route, stricter on auth.
+- Request body size limits, strict CORS, and security headers on every response.
+- Refresh tokens stored hashed on the server and in secure storage on the device.
+
+## Quality
+
+- Backend: pytest, ruff, mypy strict.
+- App: flutter test, flutter analyze, dart format.
+- CI runs all of these plus `docker compose up` with no `.env` on every pull request.
+
+## Workflow
+
+- `main` is protected. Nobody pushes to it directly.
+- Every feature gets its own branch, for example `feat/voice` or `fix/otp-timeout`.
+- Open a pull request using the template. The title follows `type(scope): summary`, with one `type:` label and at least one `area:` label.
+- A pull request can merge only when CI and the PR check pass, and only the maintainer (@yashdagar) merges into `main`.
+
+## Develop
+
+Backend:
+
+```bash
+cd backend
+uv sync
+uv run uvicorn sahayak.main:app --reload
+uv run pytest
+uv run ruff check . && uv run mypy src tests
+```
+
+App:
+
+```bash
+cd app
+flutter pub get
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+flutter test
+flutter analyze
+```
+
+## Team
+
+Built by Yash Dagar and Ansh Agrawal for the Scaler x Wispr Flow "India Runs on Voice" hackathon, Civic services track.

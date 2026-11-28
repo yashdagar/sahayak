@@ -1,0 +1,71 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/env.dart';
+import '../../../core/network/session_store.dart';
+import '../data/auth_api.dart';
+import '../data/auth_models.dart';
+
+final authApiProvider = Provider<AuthApi>((ref) => HttpAuthApi(apiBaseUrl()));
+
+final sessionStoreProvider = Provider<SessionStore>((ref) => SecureSessionStore());
+
+final authControllerProvider = AsyncNotifierProvider<AuthController, Session?>(AuthController.new);
+
+class AuthController extends AsyncNotifier<Session?> {
+  AuthApi get _api => ref.read(authApiProvider);
+  SessionStore get _store => ref.read(sessionStoreProvider);
+
+  @override
+  Future<Session?> build() async {
+    final saved = await _store.readRefreshToken();
+    if (saved == null) return null;
+    try {
+      final session = await _api.refresh(saved);
+      await _store.writeRefreshToken(session.refreshToken);
+      return session;
+    } on ApiException catch (e) {
+      if (!e.isNetwork) await _store.clear();
+      return null;
+    }
+  }
+
+  Future<void> login({required String email, required String password}) =>
+      _signIn(() => _api.login(email: email.trim(), password: password));
+
+  Future<void> signup({required String name, required String email, required String password}) =>
+      _signIn(() => _api.signup(name: name.trim(), email: email.trim(), password: password));
+
+  Future<Session?> refreshSession() async {
+    final current = state.value;
+    if (current == null) return null;
+    try {
+      final session = await _api.refresh(current.refreshToken);
+      await _store.writeRefreshToken(session.refreshToken);
+      state = AsyncData(session);
+      return session;
+    } on ApiException {
+      await _store.clear();
+      state = const AsyncData(null);
+      return null;
+    }
+  }
+
+  Future<void> logout() async {
+    final current = state.value;
+    state = const AsyncData(null);
+    await _store.clear();
+    if (current != null) {
+      try {
+        await _api.logout(current.refreshToken);
+      } on ApiException {
+        return;
+      }
+    }
+  }
+
+  Future<void> _signIn(Future<Session> Function() call) async {
+    final session = await call();
+    await _store.writeRefreshToken(session.refreshToken);
+    state = AsyncData(session);
+  }
+}

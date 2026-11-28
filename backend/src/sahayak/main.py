@@ -1,0 +1,83 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from sahayak.auth import models as _models
+from sahayak.auth.routes import router as auth_router
+from sahayak.auth.service import AuthError
+from sahayak.core.config import Settings, get_settings
+from sahayak.core.db import Database
+from sahayak.core.middleware import (
+    BodySizeLimitMiddleware,
+    GlobalRateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+from sahayak.core.rate_limit import SlidingWindowLimiter
+
+assert _models
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        await app.state.db.create_all()
+        yield
+        await app.state.db.dispose()
+
+    is_prod = settings.environment == "production"
+    app = FastAPI(
+        title="Sahayak API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None if is_prod else "/api/docs",
+        redoc_url=None,
+        openapi_url=None if is_prod else "/api/openapi.json",
+    )
+    app.state.settings = settings
+    app.state.db = Database(settings.database_url)
+    app.state.limiter = SlidingWindowLimiter()
+
+    app.add_middleware(GlobalRateLimitMiddleware)
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.exception_handler(AuthError)
+    async def auth_error(_: Request, exc: AuthError) -> JSONResponse:
+        headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status, headers=headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        fields = [
+            {"field": ".".join(str(p) for p in err["loc"][1:]), "message": err["msg"]}
+            for err in exc.errors()
+        ]
+        return JSONResponse({"detail": "Invalid request.", "fields": fields}, status_code=422)
+
+    @app.get("/api/health")
+    async def health() -> dict[str, bool]:
+        return {"ok": True}
+
+    @app.get("/api/config")
+    async def config() -> dict[str, object]:
+        return {"features": settings.features}
+
+    app.include_router(auth_router)
+    return app
+
+
+app = create_app()

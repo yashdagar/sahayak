@@ -1,0 +1,54 @@
+import secrets
+from functools import lru_cache
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: str = "development"
+    database_url: str = "sqlite+aiosqlite:///./sahayak.db"
+
+    jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
+    jwt_issuer: str = "sahayak"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 14
+
+    cors_origins: str = "http://localhost:3000"
+    trusted_proxy_hops: int = 1
+
+    login_max_failures: int = 5
+    lockout_minutes: int = 15
+    max_body_bytes: int = 1_048_576
+
+    global_rate_limit: int = 120
+    global_rate_window_seconds: float = 60
+    auth_rate_limit: int = 10
+    auth_rate_window_seconds: float = 60
+
+    sarvam_api_key: str | None = None
+    openai_api_key: str | None = None
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def strong_secret(cls, value: str) -> str:
+        return value if len(value) >= 32 else secrets.token_urlsafe(48)
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def features(self) -> dict[str, bool]:
+        return {
+            "sarvam": bool(self.sarvam_api_key),
+            "llm": bool(self.openai_api_key),
+            "memory": bool(self.openai_api_key),
+        }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

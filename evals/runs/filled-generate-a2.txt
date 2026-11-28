@@ -1,0 +1,34 @@
+You are writing a hackathon submission: Activity 2 of Round 1 of "India Runs on Voice" (Scaler x Wispr Flow), Civic Services track.
+
+BRIEF (verbatim): "Turn your Activity 1 idea into a prompt an AI app builder could use to create a working prototype." An AI check grades it. Assume a hard limit of 500 words.
+
+How it will be graded (weights): C1 Buildable by an AI app builder (x3): stack, every screen, data model/state, which APIs are real and which are mocked with fixtures, testable acceptance criteria; a builder could start without asking a question. C2 Faithful to the Activity 1 idea and voice-first (x2): every core step appears, speech in and speech out are primary, typing never required. C3 Scoped to a prototype (x1): one demo journey, 3 schemes, seeded personas, integrations mocked or with fallback. C4 Unambiguous (x1): concrete values, field names, utterances, state transitions. C5 Failure states (x1): specific failures with the exact spoken recovery.
+
+FIXED DECISIONS
+- Mobile-first web app in a phone frame (Next.js + TypeScript + Tailwind). STT: Sarvam Saaras (hi-IN), fallback browser Web Speech API. TTS: Sarvam Bulbul, fallback speechSynthesis. LLM only for extracting fields and phrasing replies, never for eligibility. State in IndexedDB, on-device; never store a full Aadhaar number.
+- Rules engine: pure function over JSON rule files for UP widow pension, UP old-age pension, PM-KISAN; each rule has field, operator, value, Hindi reason, source_url; thresholds in one config marked "verify against official guideline".
+- Documents: Aadhaar Secure QR decode and passbook OCR, both mocked with fixture JSON; fuzzy name match threshold 0.85 blocks submission on mismatch ("Kamla" vs "Kamala").
+- Mock of the UP SSPY widow pension portal form inside the app, filled visibly; readback of name, age, account last 4 digits; submit only on "haan, bhej do"; simulated OTP SMS with one "Allow" consent sheet (Sahayak says aloud which button to tap), relative fallback; 5-character text CAPTCHA spoken character by character with a large keypad; portal error produces a filled PDF for one service-centre visit.
+- "ruko" pauses, "pehle ration card" switches, "wapas" resumes; state checkpointed every turn.
+- Status check with mock timeline and a Hindi grievance draft with the application ID.
+- Seed personas: eligible widow 64; married woman 45 not eligible; farmer eligible only for PM-KISAN.
+
+ACTIVITY 1 (the idea, for fidelity):
+<<<
+The problem: Eligible rural Indians miss welfare benefits because they cannot complete the application. In J-PAL's randomised study of Delhi's widow pension, under 1% of eligible women completed the form unaided; information alone helped only literate women, while form-filling assistance raised completed applications by 41%.
+
+Who has it, where and how often: Non-literate adults in rural Uttar Pradesh who speak Hindi, Awadhi or Bhojpuri: widows, people over 60 and smallholder farmers. Launch scope: UP widow pension, UP old-age pension and PM-KISAN. Each scheme is a separate form. Every attempt costs a day's wage travelling to a form-filling centre, or an agent's fee. One silent error, such as a name spelled differently on Aadhaar and ration card, causes a rejection months later and the cycle restarts.
+
+The voice-first product: Sahayak is a voice agent on any Android phone. One hold-to-talk button; every output is spoken.
+1. Intake: the user describes their situation in their own words ("Pati guzar gaye, koi pension nahi milti"). An LLM extracts structured fields from the transcript.
+2. Slot filling: Sahayak asks one short question per missing field (age, income, land, household), then reads back a summary ("Aap 64 saal ki hain, vidhwa hain, zameen nahi hai. Sahi hai?") for "haan" or a correction. Low-confidence speech triggers a re-ask, never a guess. Confirmed fields stay on the phone as one profile reused across schemes.
+3. Eligibility: a deterministic rules engine, not the LLM, checks the profile against each scheme's official criteria (versioned, source-linked) and speaks the result: eligible, not eligible or missing proof, with the reason. It works even when the user names no scheme.
+4. Documents: names and numbers never come from speech. Sahayak decodes Aadhaar's signed QR on the device (number masked) and reads the passbook, then cross-matches names and warns aloud: "Aadhaar mein 'Kamla', ration card mein 'Kamala'. Pehle yeh theek karwana hoga."
+5. Control: "ruko" pauses, "pehle ration card" switches task; state is saved every turn.
+6. Submission: the official SSPY pension portal opens inside the app and is filled from the confirmed profile. Sahayak reads back only key fields (name, age, account's last four digits) and submits only after "haan, bhej do". The OTP fills in after one "Allow" tap via Android's SMS consent prompt; CAPTCHA characters are spoken one by one with a large matching keypad, or a relative helps. If the portal fails, the user gets a checked form for a single service-centre visit.
+7. Tracking: "pension kab aayegi?" checks the application status; a stalled case gets a drafted grievance with the application ID.
+
+Why voice comes first: The blocker is literacy, the exact skill every form demands. A translated screen still asks the user to read, and dialect speakers explain their lives in speech, not form fields. Today they pay an agent to listen and type. Sahayak does that listening and typing, and speaks every result back. Without voice, its users cannot use it.
+>>>
+
+Write the prompt addressed to the AI app builder. Use short labelled sections and numbered steps. No persona names, no marketing language, no em dashes. Output only the prompt, 420-490 words.

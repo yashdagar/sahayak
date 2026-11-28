@@ -1,0 +1,24 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+
+formatter:
+  page_width: 100
+
+linter:
+  rules:
+    - prefer_const_constructors
+    - prefer_final_locals
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - unawaited_futures
+    - prefer_single_quotes
+    - require_trailing_commas

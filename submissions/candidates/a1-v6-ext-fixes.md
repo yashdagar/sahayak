@@ -1,0 +1,14 @@
+The problem: Eligible rural Indians miss welfare benefits because they cannot complete the application. Even in urban Delhi, J-PAL's randomised study of the widow pension found under 1% of eligible women completed the form unaided. Information alone helped only literate women; form-filling help raised completed applications by 41%.
+
+Who has it, where and how often: Non-literate adults in rural Uttar Pradesh who speak Hindi, Awadhi or Bhojpuri: widows, people over 60 and smallholder farmers. Launch scope: UP widow pension, UP old-age pension and PM-KISAN (farmer income support). Every attempt costs a day's wage travelling to a form-filling centre, or an agent's fee. One silent error, such as a name spelled differently on Aadhaar and ration card, causes a rejection months later and the cycle restarts.
+
+The voice-first product: Sahayak is a voice agent on any Android phone. One hold-to-talk button; every output is spoken.
+1. Intake: the user describes their situation in their own words ("Pati guzar gaye, koi pension nahi milti").
+2. Questions: Sahayak asks one short question per missing fact (age, income, land, household), then reads back a summary ("Aap 64 saal ki hain, vidhwa hain, zameen nahi hai. Sahi hai?") for "haan" or a correction. Unclear speech triggers a re-ask, never a guess. Confirmed facts are reused across schemes.
+3. Eligibility: fixed rules copied from each scheme's official criteria, not the AI's guess, check the profile. Sahayak speaks the result: eligible, not eligible or missing proof, with the reason. It works even when the user names no scheme.
+4. Documents: names and numbers never come from speech. Sahayak reads Aadhaar's signed QR code on the phone (number masked) and the bank passbook, then compares names and warns aloud: "Aadhaar mein 'Kamla', ration card mein 'Kamala'. Pehle yeh theek karwana hoga."
+5. Control: "ruko" pauses, "pehle ration card" switches task; progress is saved every turn.
+6. Submission: UP's official pension website opens inside the app, filled from the profile. Sahayak reads back only key fields (name, age, account's last four digits) and submits only after "haan, bhej do". The one-time password fills in after one "Allow" tap. The picture code (CAPTCHA) is spoken character by character with a large matching keypad, or a relative helps. If the website fails, the user gets a checked form for a single service-centre visit.
+7. Tracking: "pension kab aayegi?" checks the application status; a stalled case gets a drafted complaint with the application ID.
+
+Why voice comes first: The blocker is literacy, the exact skill every form demands. A translated screen still asks the user to read, and dialect speakers explain their lives in speech, not form fields. Today they pay an agent to listen and type. Sahayak does that listening and typing, and speaks every result back. Without voice, its users cannot use it.

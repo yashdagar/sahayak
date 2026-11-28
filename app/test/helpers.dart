@@ -1,0 +1,99 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sahayak/app.dart';
+import 'package:sahayak/core/design/theme.dart';
+import 'package:sahayak/core/network/session_store.dart';
+import 'package:sahayak/features/auth/application/auth_controller.dart';
+import 'package:sahayak/features/auth/data/auth_api.dart';
+import 'package:sahayak/features/auth/data/auth_models.dart';
+
+const kamla = AppUser(id: 'u1', name: 'Kamla Devi', email: 'kamla@example.com');
+
+Session sessionFor(AppUser user, [String refresh = 'refresh-1']) =>
+    Session(user: user, accessToken: 'access', refreshToken: refresh);
+
+class FakeAuthApi implements AuthApi {
+  final accounts = <String, (AppUser, String)>{};
+  final validRefresh = <String, AppUser>{};
+  final loggedOut = <String>[];
+  int calls = 0;
+  ApiException? nextError;
+
+  void addAccount(AppUser user, String password) => accounts[user.email] = (user, password);
+
+  Session _issue(AppUser user) {
+    final token = 'refresh-${validRefresh.length + 1}';
+    validRefresh[token] = user;
+    return sessionFor(user, token);
+  }
+
+  void _maybeFail() {
+    final e = nextError;
+    if (e != null) {
+      nextError = null;
+      throw e;
+    }
+  }
+
+  @override
+  Future<Session> login({required String email, required String password}) async {
+    calls++;
+    _maybeFail();
+    final entry = accounts[email.toLowerCase()];
+    if (entry == null || entry.$2 != password) {
+      throw const ApiException('Email or password is incorrect.', status: 401);
+    }
+    return _issue(entry.$1);
+  }
+
+  @override
+  Future<Session> signup({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    calls++;
+    _maybeFail();
+    if (accounts.containsKey(email.toLowerCase())) {
+      throw const ApiException('An account with this email already exists.', status: 409);
+    }
+    final user = AppUser(id: 'u${accounts.length + 1}', name: name, email: email.toLowerCase());
+    addAccount(user, password);
+    return _issue(user);
+  }
+
+  @override
+  Future<Session> refresh(String refreshToken) async {
+    final user = validRefresh.remove(refreshToken);
+    if (user == null) throw const ApiException('Session expired.', status: 401);
+    return _issue(user);
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
+}
+
+Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
+  WidgetTester tester, {
+  FakeAuthApi? api,
+  MemorySessionStore? store,
+}) async {
+  AppText.useGoogleFonts = false;
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final fakeApi = api ?? FakeAuthApi();
+  final fakeStore = store ?? MemorySessionStore();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authApiProvider.overrideWithValue(fakeApi),
+        sessionStoreProvider.overrideWithValue(fakeStore),
+      ],
+      child: const SahayakApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (fakeApi, fakeStore);
+}
