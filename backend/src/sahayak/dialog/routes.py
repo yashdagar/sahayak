@@ -41,7 +41,7 @@ class EventsOut(BaseModel):
     events: list[EventOut]
 
 
-def _summary(conversation: Conversation) -> ConversationOut:
+def summary(conversation: Conversation) -> ConversationOut:
     state = DialogState.model_validate(conversation.state)
     return ConversationOut(
         id=conversation.id,
@@ -87,7 +87,7 @@ async def create_conversation(user: CurrentUser, session: SessionDep) -> EventsO
     session.add(conversation)
     await session.flush()
     out = await record_events(session, conversation, state, events)
-    return EventsOut(conversation=_summary(conversation), events=out)
+    return EventsOut(conversation=summary(conversation), events=out)
 
 
 @router.post("/{conversation_id}/turns")
@@ -105,7 +105,7 @@ async def take_turn(
     extraction = Extraction() if closed else await understander.understand(body.text, view(current))
     state, events = step(current, extraction)
     out = await record_events(session, conversation, state, events)
-    return EventsOut(conversation=_summary(conversation), events=out)
+    return EventsOut(conversation=summary(conversation), events=out)
 
 
 @router.get("/{conversation_id}/events")
@@ -122,4 +122,4 @@ async def replay_events(
         .order_by(ConversationEvent.seq)
     )
     events = [EventOut(seq=r.seq, type=r.type, at=r.created_at, payload=r.payload) for r in rows]
-    return EventsOut(conversation=_summary(conversation), events=events)
+    return EventsOut(conversation=summary(conversation), events=events)

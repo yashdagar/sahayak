@@ -79,7 +79,7 @@ def _strip_codes(events: list[Event], settings: Settings) -> tuple[list[Event], 
         payload = dict(event.payload)
         code = payload.pop("_code", None)
         if code is not None:
-            if settings.sms_api_key is None and settings.environment == "production":
+            if settings.sms_api_key is None and not settings.shows_demo_otp:
                 raise FlowError(
                     503,
                     "SMS key not set, so the code cannot be sent.",
@@ -91,7 +91,7 @@ def _strip_codes(events: list[Event], settings: Settings) -> tuple[list[Event], 
     return clean, demo
 
 
-async def _active(session: AsyncSession, conversation_id: str) -> Application | None:
+async def active_application(session: AsyncSession, conversation_id: str) -> Application | None:
     rows = await session.scalars(
         select(Application)
         .where(Application.conversation_id == conversation_id)
@@ -104,7 +104,7 @@ async def _active(session: AsyncSession, conversation_id: str) -> Application | 
 
 
 async def _require_active(session: AsyncSession, conversation_id: str) -> Application:
-    application = await _active(session, conversation_id)
+    application = await active_application(session, conversation_id)
     if application is None:
         raise FlowError(404, "There is no open application.", "कोई खुला आवेदन नहीं है।")
     return application
@@ -146,7 +146,7 @@ async def start_application(
             "The rules do not show this scheme as eligible yet.",
             "नियमों के हिसाब से यह योजना अभी आपके लिए तय नहीं हुई है।",
         )
-    if await _active(session, conversation_id) is not None:
+    if await active_application(session, conversation_id) is not None:
         raise FlowError(409, "An application is already open.", "एक आवेदन पहले से खुला है।")
     group = next(s.exclusive_group for s in SCHEMES if s.id == body.scheme_id)
     if group:

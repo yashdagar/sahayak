@@ -27,7 +27,7 @@ async def test_config_reports_optional_features_off_without_keys(
     response = await client.get("/api/config")
 
     assert response.json() == {
-        "features": {"sarvam": False, "llm": False, "memory": False, "sms": False}
+        "features": {"sarvam": False, "llm": False, "memory": False, "sms": False, "demo_otp": True}
     }
 
 
