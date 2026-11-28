@@ -17,6 +17,7 @@ from sahayak.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from sahayak.core.rate_limit import SlidingWindowLimiter
+from sahayak.eligibility.routes import router as eligibility_router
 
 assert _models
 
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"features": settings.features}
 
     app.include_router(auth_router)
+    app.include_router(eligibility_router)
     return app
 
 
