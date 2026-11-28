@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite+aiosqlite:///./sahayak.db"
 
+    redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     jwt_issuer: str = "sahayak"
     access_token_minutes: int = 15

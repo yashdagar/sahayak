@@ -5,18 +5,23 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
+from sqlalchemy import text
 
 from sahayak.auth import models as _models
 from sahayak.auth.routes import router as auth_router
 from sahayak.auth.service import AuthError
 from sahayak.core.config import Settings, get_settings
 from sahayak.core.db import Database
+from sahayak.core.idempotency import IdempotencyMiddleware
+from sahayak.core.logging import RequestLoggingMiddleware, configure_logging
 from sahayak.core.middleware import (
     BodySizeLimitMiddleware,
     GlobalRateLimitMiddleware,
     SecurityHeadersMiddleware,
 )
 from sahayak.core.rate_limit import SlidingWindowLimiter
+from sahayak.core.redis import create_redis
 from sahayak.dialog import models as _dialog_models
 from sahayak.dialog.routes import router as dialog_router
 from sahayak.dialog.understanding import (
@@ -36,15 +41,20 @@ assert _form_models
 
 
 def create_app(
-    settings: Settings | None = None, understander: Understander | None = None
+    settings: Settings | None = None,
+    understander: Understander | None = None,
+    redis: Redis | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
+    configure_logging()
+    redis_client = redis or create_redis(settings.redis_url)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.db.create_all()
         yield
         await app.state.db.dispose()
+        await redis_client.aclose()
 
     is_prod = settings.environment == "production"
     app = FastAPI(
@@ -57,9 +67,11 @@ def create_app(
     )
     app.state.settings = settings
     app.state.db = Database(settings.database_url)
-    app.state.limiter = SlidingWindowLimiter()
+    app.state.redis = redis_client
+    app.state.limiter = SlidingWindowLimiter(redis_client)
     app.state.understander = understander or NoModelUnderstander()
 
+    app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GlobalRateLimitMiddleware)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_middleware(
@@ -67,10 +79,12 @@ def create_app(
         allow_origins=settings.cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
+        expose_headers=["X-Request-ID", "Idempotent-Replayed", "Retry-After"],
         max_age=600,
     )
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestLoggingMiddleware)
 
     @app.exception_handler(AuthError)
     async def auth_error(_: Request, exc: AuthError) -> JSONResponse:
@@ -94,8 +108,20 @@ def create_app(
         return JSONResponse({"detail": "Invalid request.", "fields": fields}, status_code=422)
 
     @app.get("/api/health")
-    async def health() -> dict[str, bool]:
-        return {"ok": True}
+    async def health() -> JSONResponse:
+        checks = {"database": False, "redis": False}
+        try:
+            async with app.state.db.engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            checks["database"] = True
+        except Exception:
+            checks["database"] = False
+        try:
+            checks["redis"] = bool(await redis_client.ping())
+        except Exception:
+            checks["redis"] = False
+        ok = all(checks.values())
+        return JSONResponse({"ok": ok, **checks}, status_code=200 if ok else 503)
 
     @app.get("/api/config")
     async def config() -> dict[str, object]:
