@@ -6,19 +6,28 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sahayak.agents.context import TurnContext
+from sahayak.agents.llm import LanguageModel
+from sahayak.agents.machine import StateMachine, TurnResult
+from sahayak.agents.pipeline import TurnPipeline
+from sahayak.agents.session import Stored, app_facts, app_profile
 from sahayak.auth.routes import CurrentUser
 from sahayak.core.db import get_session
-from sahayak.dialog.engine import DialogState, Event, Phase, start, step, view
+from sahayak.dialog.events import Event
 from sahayak.dialog.models import Conversation, ConversationEvent
-from sahayak.dialog.understanding import Extraction, Understander
+from sahayak.dialog.understanding import NO_LLM_KEY, UnderstandingUnavailable
+from sahayak.people.directory import DbPeople
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+# Hops between states are internal; the saved state already says where the turn ended.
+NOT_STORED = frozenset({"agent.transition"})
 
 
 class TurnRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=1000)
+    text: str = Field(max_length=1000)
+    stt_confidence: float | None = Field(default=None, ge=0, le=1)
 
 
 class EventOut(BaseModel):
@@ -30,7 +39,8 @@ class EventOut(BaseModel):
 
 class ConversationOut(BaseModel):
     id: str
-    phase: Phase
+    phase: str
+    state: str
     profile: dict[str, Any]
     unknown: list[str]
     last_seq: int
@@ -41,13 +51,18 @@ class EventsOut(BaseModel):
     events: list[EventOut]
 
 
+def stored_state(conversation: Conversation) -> Stored:
+    return Stored.load(conversation.state)
+
+
 def summary(conversation: Conversation) -> ConversationOut:
-    state = DialogState.model_validate(conversation.state)
+    stored = stored_state(conversation)
     return ConversationOut(
         id=conversation.id,
-        phase=state.phase,
-        profile=state.profile.model_dump(mode="json", exclude_none=True),
-        unknown=state.unknown,
+        phase=stored.phase,
+        state=stored.state,
+        profile=app_profile(stored.session),
+        unknown=list(app_facts(dict.fromkeys(stored.session.unknown))),
         last_seq=conversation.last_seq,
     )
 
@@ -62,7 +77,10 @@ async def owned_conversation(
 
 
 async def record_events(
-    session: AsyncSession, conversation: Conversation, state: DialogState, events: list[Event]
+    session: AsyncSession,
+    conversation: Conversation,
+    events: list[Event],
+    stored: Stored | None = None,
 ) -> list[EventOut]:
     rows = []
     for event in events:
@@ -75,19 +93,61 @@ async def record_events(
         )
         session.add(row)
         rows.append(row)
-    conversation.state = state.model_dump(mode="json")
+    if stored is not None:
+        conversation.state = stored.model_dump(mode="json")
+        person = stored.session.subject
+        conversation.subject_person_id = person.person_id if person else None
     await session.commit()
     return [EventOut(seq=r.seq, type=r.type, at=r.created_at, payload=r.payload) for r in rows]
 
 
+class ConversationCheckpoint:
+    """Step 6 of the pipeline: the session and the turn's events are saved in one commit."""
+
+    def __init__(self, session: AsyncSession, conversation: Conversation) -> None:
+        self.session = session
+        self.conversation = conversation
+        self.saved: list[EventOut] = []
+
+    async def save(self, result: TurnResult, ctx: TurnContext) -> None:
+        stored = Stored(state=result.state, session=ctx.session, memory=ctx.memory)
+        events = [e for e in ctx.events if e.type not in NOT_STORED]
+        self.saved = await record_events(self.session, self.conversation, events, stored)
+
+
+def machine_of(request: Request) -> StateMachine:
+    machine: StateMachine = request.app.state.machine
+    return machine
+
+
+def context_for(
+    session: AsyncSession, conversation: Conversation, user_id: str, text: str | None
+) -> TurnContext:
+    stored = stored_state(conversation)
+    return TurnContext(
+        conversation_id=conversation.id,
+        user_id=user_id,
+        user_text=text,
+        memory=stored.memory,
+        session=stored.session,
+        people=DbPeople(session, user_id),
+    )
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def create_conversation(user: CurrentUser, session: SessionDep) -> EventsOut:
-    state, events = start()
-    conversation = Conversation(user_id=user.id, state=state.model_dump(mode="json"), last_seq=0)
+async def create_conversation(
+    request: Request, user: CurrentUser, session: SessionDep
+) -> EventsOut:
+    machine = machine_of(request)
+    conversation = Conversation(
+        user_id=user.id, state=Stored(state=machine.initial).model_dump(mode="json"), last_seq=0
+    )
     session.add(conversation)
     await session.flush()
-    out = await record_events(session, conversation, state, events)
-    return EventsOut(conversation=summary(conversation), events=out)
+    checkpoint = ConversationCheckpoint(session, conversation)
+    ctx = context_for(session, conversation, user.id, None)
+    await checkpoint.save(await machine.run(None, ctx), ctx)
+    return EventsOut(conversation=summary(conversation), events=checkpoint.saved)
 
 
 @router.post("/{conversation_id}/turns")
@@ -99,13 +159,19 @@ async def take_turn(
     session: SessionDep,
 ) -> EventsOut:
     conversation = await owned_conversation(session, conversation_id, user.id)
-    current = DialogState.model_validate(conversation.state)
-    understander: Understander = request.app.state.understander
-    closed = current.phase in {Phase.done, Phase.cancelled}
-    extraction = Extraction() if closed else await understander.understand(body.text, view(current))
-    state, events = step(current, extraction)
-    out = await record_events(session, conversation, state, events)
-    return EventsOut(conversation=summary(conversation), events=out)
+    machine = machine_of(request)
+    current = stored_state(conversation)
+    checkpoint = ConversationCheckpoint(session, conversation)
+    ctx = context_for(session, conversation, user.id, body.text)
+    if current.closed:
+        await checkpoint.save(await machine.run(current.state, ctx), ctx)
+    else:
+        model: LanguageModel | None = request.app.state.model
+        if model is None:
+            raise UnderstandingUnavailable(NO_LLM_KEY)
+        pipeline = TurnPipeline(machine, model, checkpoint=checkpoint)
+        await pipeline.run(current.state, ctx, stt_confidence=body.stt_confidence)
+    return EventsOut(conversation=summary(conversation), events=checkpoint.saved)
 
 
 @router.get("/{conversation_id}/events")

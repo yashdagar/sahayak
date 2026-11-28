@@ -10,6 +10,7 @@ from sahayak.auth import security
 from sahayak.auth.models import User
 from sahayak.auth.sessions import RefreshSessions, SessionExpired
 from sahayak.core.config import Settings
+from sahayak.people.models import PersonRow
 
 
 class AuthError(Exception):
@@ -31,6 +32,10 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+def self_person(user: User) -> PersonRow:
+    return PersonRow(account_id=user.id, display_name_en=user.name, relation="self", is_self=True)
+
+
 class AuthService:
     def __init__(
         self, session: AsyncSession, settings: Settings, sessions: RefreshSessions
@@ -50,6 +55,7 @@ class AuthService:
         except IntegrityError as exc:
             await self.session.rollback()
             raise AuthError(409, "An account with this email already exists.") from exc
+        self.session.add(self_person(user))
         tokens = await self._issue(user, family_id=str(uuid.uuid4()))
         await self.session.commit()
         return tokens

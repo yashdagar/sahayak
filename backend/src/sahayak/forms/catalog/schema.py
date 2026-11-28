@@ -55,6 +55,8 @@ class FieldDef(BaseModel):
     choices: list[Choice] = Field(default_factory=list)
     proof_hi: str | None = None
     proof_en: str | None = None
+    min: float | None = None
+    max: float | None = None
 
     @model_validator(mode="after")
     def choices_match_type(self) -> "FieldDef":

@@ -1,10 +1,8 @@
 import httpx
 
-from sahayak.dialog.engine import DialogState
 from sahayak.dialog.models import Conversation
-from sahayak.eligibility.engine import Profile
-from tests.conftest import ClientContext, MakeClient, signup
-from tests.scripted import ScriptedUnderstander, meaning
+from tests.conftest import ClientContext, MakeClient, finished_with, signup
+from tests.scripted import ScriptedModel, tool_call
 from tests.test_forms import DETAILS, KAMLA, NOW
 
 
@@ -24,9 +22,7 @@ async def with_profile(ctx: ClientContext, cid: str) -> None:
     async with ctx.app.state.db.sessions() as session:
         conversation = await session.get(Conversation, cid)
         assert conversation is not None
-        conversation.state = DialogState(profile=Profile.model_validate(KAMLA)).model_dump(
-            mode="json"
-        )
+        conversation.state = finished_with(KAMLA)
         await session.commit()
 
 
@@ -40,13 +36,11 @@ async def test_a_new_user_has_no_current_conversation(make_client: MakeClient) -
 
 
 async def test_the_open_conversation_comes_back_with_its_history(make_client: MakeClient) -> None:
-    understander = ScriptedUnderstander({"meri umar 64 hai": meaning(age=64)})
-    async with make_client(understander=understander) as client:
+    model = ScriptedModel(tool_call("confirm", answer="yes"))
+    async with make_client(model=model) as client:
         headers = await session_for(client)
         cid = await start(client, headers)
-        await client.post(
-            f"/api/conversations/{cid}/turns", json={"text": "meri umar 64 hai"}, headers=headers
-        )
+        await client.post(f"/api/conversations/{cid}/turns", json={"text": "haan"}, headers=headers)
         response = await client.get("/api/conversations/current", headers=headers)
 
     body = response.json()

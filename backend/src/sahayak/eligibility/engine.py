@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
@@ -30,6 +30,19 @@ class Profile(BaseModel):
     other_pension: bool | None = None
     income_tax_payer: bool | None = None
     government_employee: bool | None = None
+
+
+CATALOG_KEYS: dict[str, str] = {"area": "area_type"}
+ENGINE_KEYS: dict[str, str] = {catalog: engine for engine, catalog in CATALOG_KEYS.items()}
+
+
+def catalog_key(field: str) -> str:
+    return CATALOG_KEYS.get(field, field)
+
+
+def profile_from_facts(facts: Mapping[str, object]) -> Profile:
+    data = {ENGINE_KEYS.get(key, key): value for key, value in facts.items()}
+    return Profile.model_validate({k: v for k, v in data.items() if k in Profile.model_fields})
 
 
 class Status(StrEnum):

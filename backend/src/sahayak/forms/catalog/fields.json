@@ -96,7 +96,9 @@
   "label_en": "Age",
   "type": "number",
   "owner": "person",
-  "storage": "stored"
+  "storage": "stored",
+  "min": 15,
+  "max": 120
  },
  {
   "key": "social_category",
@@ -255,7 +257,8 @@
   "owner": "person",
   "storage": "stored",
   "proof_hi": "तहसील से आय प्रमाण पत्र",
-  "proof_en": "Income certificate from the tehsil"
+  "proof_en": "Income certificate from the tehsil",
+  "min": 0
  },
  {
   "key": "relation_to_head",

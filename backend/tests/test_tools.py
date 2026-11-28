@@ -103,4 +103,10 @@ def test_the_schema_offers_only_the_allowed_tools() -> None:
 
 
 def test_a_single_allowed_tool_is_its_own_schema() -> None:
-    assert tool_schema((SwitchIntent,))["title"] == "SwitchIntent"
+    schema = tool_schema((SwitchIntent,))
+    assert "anyOf" not in schema
+    assert '"switch_intent"' in json.dumps(schema)
+
+
+def test_the_schema_carries_no_titles() -> None:
+    assert '"title"' not in json.dumps(tool_schema(ALL_TOOLS))

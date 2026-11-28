@@ -1,34 +1,37 @@
 import json
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal
 
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sahayak.agents.context import TurnContext
+from sahayak.agents.flow import build_machine
+from sahayak.agents.session import Stored
+from sahayak.agents.tools import Confirm, RecordFacts, Tool
 from sahayak.auth.models import User
 from sahayak.auth.security import hash_password
+from sahayak.auth.service import self_person
 from sahayak.core.config import Settings
 from sahayak.core.db import Database
-from sahayak.dialog.engine import start, step
 from sahayak.dialog.models import Conversation, ConversationEvent
-from sahayak.dialog.understanding import Extraction, Name, Reply
-from sahayak.eligibility.schemes import Field
+from sahayak.dialog.routes import NOT_STORED
+from sahayak.people.directory import DbPeople
 
 DEMO_FILE = Path(__file__).with_name("demo.json")
 
 
 class DemoTurn(BaseModel):
-    facts: dict[str, Any] = {}
-    reply: Reply | None = None
-    name: dict[str, str] | None = None
+    """One user turn, written as the tool call the model would have made."""
 
-    def extraction(self) -> Extraction:
-        return Extraction(
-            facts=cast(dict[Field, object], dict(self.facts)),
-            reply=self.reply,
-            name=Name(**self.name) if self.name else None,
-        )
+    facts: dict[str, Any] = {}
+    reply: Literal["yes", "no"] | None = None
+
+    def call(self) -> Tool:
+        if self.reply is not None:
+            return Confirm(tool="confirm", answer=self.reply)
+        return RecordFacts(tool="record_facts", about="subject", facts=self.facts)
 
 
 class DemoAccount(BaseModel):
@@ -47,21 +50,37 @@ def load_demo(path: Path = DEMO_FILE) -> Demo:
 
 
 async def _add_conversation(session: AsyncSession, user: User, turns: list[DemoTurn]) -> None:
-    state, events = start()
-    for turn in turns:
-        state, more = step(state, turn.extraction())
-        events += more
+    machine = build_machine()
     conversation = Conversation(
-        user_id=user.id, state=state.model_dump(mode="json"), last_seq=len(events)
+        user_id=user.id, state=Stored(state=machine.initial).model_dump(mode="json"), last_seq=0
     )
     session.add(conversation)
     await session.flush()
-    for seq, event in enumerate(events, start=1):
+    ctx = TurnContext(
+        conversation_id=conversation.id,
+        user_id=user.id,
+        user_text=None,
+        people=DbPeople(session, user.id),
+    )
+    state = (await machine.run(None, ctx)).state
+    for turn in turns:
+        ctx.tool_call = turn.call()
+        state = (await machine.run(state, ctx)).state
+    for event in ctx.events:
+        if event.type in NOT_STORED:
+            continue
+        conversation.last_seq += 1
         session.add(
             ConversationEvent(
-                conversation_id=conversation.id, seq=seq, type=event.type, payload=event.payload
+                conversation_id=conversation.id,
+                seq=conversation.last_seq,
+                type=event.type,
+                payload=event.payload,
             )
         )
+    stored = Stored(state=state, session=ctx.session, memory=ctx.memory)
+    conversation.state = stored.model_dump(mode="json")
+    conversation.subject_person_id = ctx.session.subject.person_id if ctx.session.subject else None
 
 
 async def seed(db: Database, demo: Demo) -> bool:
@@ -75,6 +94,8 @@ async def seed(db: Database, demo: Demo) -> bool:
                 password_hash=hash_password(account.password),
             )
             session.add(user)
+            await session.flush()
+            session.add(self_person(user))
             await session.flush()
             if account.conversation:
                 await _add_conversation(session, user, account.conversation)

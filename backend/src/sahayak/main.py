@@ -9,6 +9,8 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from sahayak.agents.flow import build_machine
+from sahayak.agents.llm import LanguageModel
 from sahayak.agents.providers.select import language_model
 from sahayak.auth.routes import router as auth_router
 from sahayak.auth.service import AuthError
@@ -24,13 +26,8 @@ from sahayak.core.middleware import (
 from sahayak.core.models import load_models
 from sahayak.core.rate_limit import SlidingWindowLimiter
 from sahayak.core.redis import create_redis
-from sahayak.dialog.model_understanding import ModelUnderstander
 from sahayak.dialog.routes import router as dialog_router
-from sahayak.dialog.understanding import (
-    NoModelUnderstander,
-    Understander,
-    UnderstandingUnavailable,
-)
+from sahayak.dialog.understanding import UnderstandingUnavailable
 from sahayak.eligibility.routes import router as eligibility_router
 from sahayak.forms.flow import FlowError
 from sahayak.forms.resume import router as resume_router
@@ -40,15 +37,13 @@ from sahayak.forms.routes import router as forms_router
 load_models()
 
 
-def default_understander(settings: Settings) -> Understander:
-    if not settings.has_llm:
-        return NoModelUnderstander()
-    return ModelUnderstander(language_model(settings))
+def default_model(settings: Settings) -> LanguageModel | None:
+    return language_model(settings) if settings.has_llm else None
 
 
 def create_app(
     settings: Settings | None = None,
-    understander: Understander | None = None,
+    model: LanguageModel | None = None,
     redis: Redis | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
@@ -74,7 +69,8 @@ def create_app(
     app.state.db = Database(settings.database_url)
     app.state.redis = redis_client
     app.state.limiter = SlidingWindowLimiter(redis_client)
-    app.state.understander = understander or default_understander(settings)
+    app.state.model = model or default_model(settings)
+    app.state.machine = build_machine()
 
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GlobalRateLimitMiddleware)

@@ -50,20 +50,19 @@ Tests: `app/test/voice_controller_test.dart` covers every transition above, incl
 
 ## 4. Conversation turn (agents)
 
-The intake dialog is `backend/src/sahayak/dialog/engine.py`. What the user said is turned into facts by an `Understander` (a language model, see `docs/agents.md`). There is no rule-based fallback: without a model the turn answers 503 "LLM key not set". The rules engine alone decides eligibility.
+The live conversation runs on the tool pipeline (`backend/src/sahayak/agents/pipeline.py`) and the states in `backend/src/sahayak/agents/flow/`, as specified in `docs/agent-lld.md`. Every turn: normalise (mask any 12-digit number; empty text or speech confidence below 0.6 asks again), one tool call from the model, validation against the state's tools and the field catalog, the state applies it, then the session and events are saved in one commit. There is no rule-based fallback: without a model the turn answers 503 "LLM key not set". The rules engine alone decides eligibility.
 
-- `asking` → `readback` → `asking` (next question) or `done`. Every fact is read back and needs a yes before it enters the profile.
-- Only questions that can still change a result are asked, in a fixed order: gender, husband, age, village or town, income, pension, land, income tax, government job. A man is never asked about a husband; a 30-year-old is never asked about income.
-- `readback` + "haan" → commit. "nahi" → drop and re-ask that fact. "nahi, 62 saal" → replace with the correction and read back again. Anything unclear → "haan ya nahi mein bataiye".
-- `userUnknown` ("pata nahi", "maloom nahi"): the field is marked unknown, the document that settles it is named, and the next question follows. The result shows that scheme as needing proof.
-- Misses: an apology and the same question; after 2 misses an example answer is added.
-- Commands: "ruko" → `paused`, "aage" (or any answer) resumes and repeats the question, "phir se bolo" repeats, "band karo" → `cancelled`.
-- `done`: an `eligibility.result` event and a spoken summary: which schemes fit, which need a document, and the "choose one pension" rule.
-- Still to come with the voice branch: `transcribing`, `lowConfidence` re-ask, STT and TTS provider fallback, barge-in.
+- `subject.*`: settles who the session is for before any fact is kept. A new account: "Kya aap apne liye aaye hain?", then the name, read back in Devanagari and Latin letters. A first "nahi" asks again slowly; from the second it asks to spell or type it.
+- `welcome.greet` → `intake.ask` ⇄ `intake.readback` → `elig.result` (interim) → `done`. Every fact is read back (at most 3 at a time) and needs a yes before it counts.
+- Intake's questions come from the rules of the candidate schemes (`schemes.json` + `eligibility/schemes.py`), and only those that can still change a result are asked. The ration card's eligibility questions belong to its form, not intake.
+- `readback`: "haan" commits; "nahi" with one fact re-asks it, with several asks which one is wrong; "nahi, 62 saal" replaces it and reads back again. Anything unclear: "haan ya nahi mein bataiye".
+- "Pata nahi": the field is marked unknown, the document that settles it is named, and the next question follows. The result shows that scheme as needing proof.
+- Misses: 1st the apology or the model's guarded clarify; 2nd adds an example; 3rd switches to the state's yes/no, numbered or keypad version and mentions family help.
+- Overlays: "ruko" → `paused` ("aage" or any answer resumes); help; "band karo" asks first, then `cancelled`; "peeche" re-reads the last fact.
 
-API: `POST /api/conversations` starts one (greeting is event 1). `POST /api/conversations/{id}/turns` takes `{text}` and returns the new events. `GET /api/conversations/{id}/events?after=N` replays everything after `seq` N, for reconnects. State is saved after every turn, so a reload resumes at the same question. Conversations are private to their owner (404 for anyone else).
+API: `POST /api/conversations` starts one (greeting is event 1). `POST /api/conversations/{id}/turns` takes `{text, stt_confidence?}` and returns the new events. `GET /api/conversations/{id}/events?after=N` replays everything after `seq` N. Conversations are private to their owner (404 for anyone else).
 
-Tests: `backend/tests/test_dialog.py` with a scripted understander (every transition above, Kamla end to end, replay, ownership, input limits).
+Tests: `backend/tests/test_flow_*.py` (one test per edge case ID), `test_conversation_api.py` and `test_tool_understanding.py`, all with a scripted model.
 
 ## 5. Form filling
 

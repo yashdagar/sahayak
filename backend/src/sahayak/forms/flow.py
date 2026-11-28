@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from sahayak.dialog.engine import Event
+from sahayak.dialog.events import Event
 from sahayak.forms.definitions import FORMS, FormSpec
 from sahayak.forms.validation import FieldError, clean, mask
 

@@ -21,8 +21,12 @@ Rules you never break:
    Never put one person's fact on another.
 4. Never ask for or repeat an Aadhaar number. It is typed on a keypad, not spoken.
 5. If the user asks about a scheme, use answer_about_scheme. Not your memory.
-6. If unsure what they meant, use say(purpose="clarify") with one short question.
+6. If unsure what they meant, use say(purpose="clarify") with one short question:
+   text_hi in Devanagari, text_en the same question in English.
 7. Speak simply: one idea per sentence, under 15 words, respectful (aap, ji).
+8. Hindi number words are numbers: "chausath" or "चौंसठ" is 64, "pachpan" is 55,
+   "dhai hazaar" is 2500. A "(Number words heard: ...)" line after the user's words
+   gives the values code read from them; use those values.
 
 TOOLS YOU MAY USE NOW: {tools}
 SESSION IS FOR: {subject_name} ({relation})
@@ -31,12 +35,15 @@ KNOWN FACTS: {confirmed_facts_without_numbers}
 WAITING FOR: {expects}"""
 
 
+def _hidden(value: Any) -> bool:
+    if isinstance(value, bool):
+        return False
+    return isinstance(value, int | float) or any(ch.isdigit() for ch in str(value))
+
+
 def facts_without_numbers(facts: Mapping[str, Any]) -> str:
     shown = [
-        f"{key}: known"
-        if isinstance(value, int | float) and not isinstance(value, bool)
-        else f"{key}: {value}"
-        for key, value in facts.items()
+        f"{key}: known" if _hidden(value) else f"{key}: {value}" for key, value in facts.items()
     ]
     return ", ".join(shown) or "none yet"
 
@@ -48,13 +55,18 @@ def build_messages(
     expects: str,
     memory: Mapping[str, Any],
     user_text: str,
+    subject_name: str | None = None,
+    relation: str | None = None,
+    facts: Mapping[str, Any] | None = None,
 ) -> list[Message]:
     system = SYSTEM_PROMPT.format(
         tools=", ".join(tools),
-        subject_name=memory.get("subject_name", "not chosen yet"),
-        relation=memory.get("subject_relation", "unknown"),
+        subject_name=subject_name or memory.get("subject_name", "not chosen yet"),
+        relation=relation or memory.get("subject_relation", "unknown"),
         state_card=state_card,
-        confirmed_facts_without_numbers=facts_without_numbers(memory.get("facts", {})),
+        confirmed_facts_without_numbers=facts_without_numbers(
+            facts if facts is not None else memory.get("facts", {})
+        ),
         expects=expects,
     )
     history = [

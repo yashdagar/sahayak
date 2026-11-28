@@ -41,13 +41,18 @@ Where facts are stored, and how a session decides which person it is for: [data-
 - `agents/pipeline.py`
   - `ToolState`: a user-facing state with `allowed_tools`, `card`, `expects` and `expects_otp`. Implement `apply(call, ctx) -> Transition`; it refuses a call outside `allowed_tools`.
   - `TurnPipeline(machine, model)`: normalise, ask the model for one tool call, validate it, then run the `StateMachine` so the state applies it. An invalid or disallowed call is retried once with the error (`tool.rejected`), then the user hears "samajh nahi aaya". A `TokenBudget` caps model tokens per session.
-- `dialog/understanding.py`
-  - `Understander.understand(text, view) -> Extraction`: turns what the user said into facts, a name, a yes or no, a command, or "unknown". `view` says which question is being answered.
-  - `create_app` picks `ModelUnderstander` (`dialog/model_understanding.py`) over the Groq then Gemini chain when either key is set, else `NoModelUnderstander`, which answers "LLM key not set". Pass `understander=...` to override it in tests.
-- `dialog/model_understanding.py`: `ModelUnderstander` sends the rules, the current question and the confirmed facts, with any Aadhaar number masked, and asks for JSON matching `SCHEMA`. Values that fail the `Profile` rules, unknown fields and names with digits are dropped; text that is not JSON means nothing was understood.
-- The dialog asks the name first and reads it back in Devanagari and Latin letters before keeping it. A first "no" asks again slowly; from the second "no" it asks the person to spell it letter by letter or type it. A yes or no never also cancels or pauses, and repeating an already confirmed fact is ignored.
+- `agents/flow/`: the live states (`build_machine()`): `subject.*`, `welcome.greet`, `intake.ask`, `intake.readback`, the interim `elig.result`, and the overlays `paused`, `help`, `cancel.confirm`. `FlowState` (`flow/base.py`) speaks when a state is entered and handles the global edge cases (re-ask ladder, misses, off-topic, reassure, identity, undo, pause, help, cancel) before the state applies a call.
+- `agents/session.py`: `Session`, everything a conversation knows, saved as `conversations.state`. Facts use field catalog keys; they are `pending` until a readback "haan" makes them `confirmed`, and only confirmed facts reach eligibility.
+- `agents/facts.py`: `record_facts` keys must be in `fields.json` (else the call is rejected and retried); values are checked by catalog type, choices and `min`/`max`.
+- `agents/intake.py`: the questions, built from the candidate schemes' rules in the eligibility engine.
+- `agents/guards.py`: the `say` guard (25 words, no digits or rupee words, no eligibility words, no scheme names, no English to a Hindi speaker) and the KNOW number guard. A failed guard speaks the template, never the model's text.
+- `agents/templates/`: every line, in `hi.json` and `en.json`.
+- `agents/affirm.py`: the commit guard. A `confirm(yes)` acts (commits facts, confirms a name, cancels, picks a person) only when the user's own words were a yes (haan, ji, sahi, theek, bilkul, हाँ, "koi galti nahi") with no "nahi"/"galat". Otherwise the user hears "हाँ या नहीं में बताइए" with `expects=yes_no`, and any facts in it wait for their own readback. A tap can send "हाँ" or "नहीं" as the turn's text.
+- `agents/numbers.py`: Hindi number words read by code ("chausath" = 64, "dhai hazaar" = 2500). The user's text is never rewritten; the values go to the model as a "(Number words heard: ...)" line.
+- `people/`: the people an account acts for. Signup creates the self person.
+- `create_app(model=...)`: the Groq then Gemini chain when a key is set, else no model, and every turn answers 503 "LLM key not set".
 
 ## Testing
 
-- Use fakes at the model boundary, as `tests/scripted.py` (`ScriptedUnderstander`) and `tests/test_agents.py` (`ScriptedGenerator`) do. Never call a real model in CI.
+- Use fakes at the model boundary, as `tests/scripted.py` (`ScriptedModel`, driven by `tests/flow.py`) and `tests/test_agents.py` (`ScriptedGenerator`) do. Never call a real model in CI.
 - Test states through `StateMachine.run` and the events they emit, not their internals.

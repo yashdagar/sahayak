@@ -1,51 +1,6 @@
 import json
-from typing import cast
 
 from sahayak.agents.llm import LanguageModelUnavailable, Message
-from sahayak.dialog.understanding import (
-    Command,
-    DialogView,
-    Extraction,
-    Name,
-    Reply,
-    UnderstandingUnavailable,
-)
-from sahayak.eligibility.schemes import Field
-
-
-def meaning(
-    *,
-    reply: Reply | None = None,
-    command: Command | None = None,
-    unknown: tuple[Field, ...] = (),
-    name: tuple[str, str] | None = None,
-    **facts: object,
-) -> Extraction:
-    return Extraction(
-        facts=cast(dict[Field, object], facts),
-        unknown=set(unknown),
-        reply=reply,
-        command=command,
-        name=Name(*name) if name else None,
-    )
-
-
-YES = meaning(reply=Reply.yes)
-NO = meaning(reply=Reply.no)
-NOTHING = meaning()
-KAMLA_NAME = meaning(name=("कमला देवी", "Kamla Devi"))
-
-
-class ScriptedUnderstander:
-    def __init__(self, script: dict[str, Extraction]) -> None:
-        self.script = script
-        self.views: list[DialogView] = []
-
-    async def understand(self, text: str, view: DialogView) -> Extraction:
-        self.views.append(view)
-        if text not in self.script:
-            raise UnderstandingUnavailable(f"No scripted meaning for {text!r}")
-        return self.script[text]
 
 
 def tool_call(tool: str, **args: object) -> str:

@@ -5,9 +5,8 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from sahayak.auth.routes import CurrentUser
-from sahayak.dialog.engine import DialogState, Phase
 from sahayak.dialog.models import Conversation, ConversationEvent
-from sahayak.dialog.routes import ConversationOut, EventOut, SessionDep, summary
+from sahayak.dialog.routes import ConversationOut, EventOut, SessionDep, stored_state, summary
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError
 from sahayak.forms.routes import active_application
@@ -32,8 +31,7 @@ async def current_conversation(user: CurrentUser, session: SessionDep) -> Curren
     if conversation is None:
         raise FlowError(404, "There is no conversation yet.", "अभी कोई बातचीत नहीं है।")
     application = await active_application(session, conversation.id)
-    phase = DialogState.model_validate(conversation.state).phase
-    if phase in {Phase.done, Phase.cancelled} and application is None:
+    if stored_state(conversation).closed and application is None:
         raise FlowError(404, "There is no open conversation.", "कोई खुली बातचीत नहीं है।")
     rows = await session.scalars(
         select(ConversationEvent)
