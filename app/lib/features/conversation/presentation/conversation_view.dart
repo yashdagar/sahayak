@@ -151,7 +151,7 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const VoicePanel(compact: true),
+                VoicePanel(compact: true, paused: !chat.handsFree),
                 const SizedBox(height: AppSpace.xs),
                 _TypeInstead(
                   controller: _typed,

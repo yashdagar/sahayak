@@ -38,6 +38,8 @@ class ConversationState {
     this.speakingLevel = 0,
     this.problem,
     this.speechMissing = false,
+    this.handsFree = false,
+    this.nudges = 0,
   });
 
   final ChatStatus status;
@@ -54,6 +56,8 @@ class ConversationState {
   final double speakingLevel;
   final ApiException? problem;
   final bool speechMissing;
+  final bool handsFree;
+  final int nudges;
 
   bool get finished => dialogPhase == 'done' || dialogPhase == 'cancelled';
   bool get speaking => speakingSeq != null;
@@ -73,6 +77,8 @@ class ConversationState {
     double? speakingLevel,
     ApiException? Function()? problem,
     bool? speechMissing,
+    bool? handsFree,
+    int? nudges,
   }) => ConversationState(
     status: status ?? this.status,
     id: id ?? this.id,
@@ -88,8 +94,33 @@ class ConversationState {
     speakingLevel: speakingLevel ?? this.speakingLevel,
     problem: problem != null ? problem() : this.problem,
     speechMissing: speechMissing ?? this.speechMissing,
+    handsFree: handsFree ?? this.handsFree,
+    nudges: nudges ?? this.nudges,
   );
 }
+
+const echoSettle = Duration(milliseconds: 600);
+
+bool isEcho(String heard, String spoken) {
+  List<String> words(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  final heardWords = words(heard);
+  if (heardWords.length < 3) return false;
+  final spokenWords = words(spoken).toSet();
+  final shared = heardWords.where(spokenWords.contains).length;
+  return shared / heardWords.length >= 0.7;
+}
+
+const areYouThere = ChatLine(
+  who: Who.agent,
+  text: 'क्या आप वहाँ हैं? सवाल फिर से सुनना हो तो "फिर से" बोलिए।',
+  english: 'Are you there? Say "repeat" to hear the question again.',
+  kind: 'nudge',
+);
 
 final conversationApiProvider = Provider<ConversationApi>(
   (ref) => HttpConversationApi(apiBaseUrl()),
@@ -109,6 +140,8 @@ class ConversationController extends Notifier<ConversationState> {
   ConversationApi get _api => ref.read(conversationApiProvider);
   Speaker get _speaker => ref.read(speakerProvider);
   StreamSubscription<double>? _speakerLevels;
+  Timer? _listenTimer;
+  String? _lastSpoken;
   String? _startKey;
 
   @override
@@ -122,7 +155,10 @@ class ConversationController extends Notifier<ConversationState> {
     _speakerLevels = _speaker.levels.listen((level) {
       if (state.speaking) state = state.copyWith(speakingLevel: level);
     });
-    ref.onDispose(() => unawaited(_speakerLevels?.cancel()));
+    ref.onDispose(() {
+      _listenTimer?.cancel();
+      unawaited(_speakerLevels?.cancel());
+    });
     if (userId != null) unawaited(Future.microtask(resume));
     return const ConversationState();
   }
@@ -165,9 +201,11 @@ class ConversationController extends Notifier<ConversationState> {
     if (words.isEmpty || state.id == null) return;
     if (state.status == ChatStatus.sending || state.status == ChatStatus.waiting) return;
     await _stopSpeaking();
+    await ref.read(voiceControllerProvider.notifier).cancelListening();
     final turn = PendingTurn(words, newIdempotencyKey());
     state = state.copyWith(
       status: ChatStatus.sending,
+      nudges: 0,
       lines: [
         ...state.lines,
         ChatLine(who: Who.user, text: words),
@@ -281,15 +319,42 @@ class ConversationController extends Notifier<ConversationState> {
     final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
     for (final line in lines) {
       if (!ref.mounted) return;
-      state = state.copyWith(speakingSeq: () => line.seq, speakingLevel: 0.4);
+      state = state.copyWith(speakingSeq: () => line.seq ?? -1, speakingLevel: 0.4);
       try {
-        await _speaker.speak(line.inLanguage(language.name), language: language.speechLocale);
+        _lastSpoken = line.inLanguage(language.name);
+        await _speaker.speak(_lastSpoken!, language: language.speechLocale);
       } on Object {
         break;
       }
-      if (!ref.mounted || state.speakingSeq != line.seq) return;
+      if (!ref.mounted || state.speakingSeq != (line.seq ?? -1)) return;
     }
-    if (ref.mounted) state = state.copyWith(speakingSeq: () => null, speakingLevel: 0);
+    if (!ref.mounted) return;
+    state = state.copyWith(speakingSeq: () => null, speakingLevel: 0);
+    _listenForAnswer();
+  }
+
+  void _listenForAnswer() {
+    _listenTimer?.cancel();
+    _listenTimer = Timer(echoSettle, () {
+      if (!ref.mounted || state.speaking) return;
+      if (!state.handsFree || state.finished || state.status != ChatStatus.ready) return;
+      if (!ref.read(voiceControllerProvider).canListen) return;
+      unawaited(ref.read(voiceControllerProvider.notifier).startListening());
+    });
+  }
+
+  Future<void> _nudge() async {
+    final nudges = state.nudges + 1;
+    if (nudges >= 3) {
+      state = state.copyWith(nudges: nudges, handsFree: false);
+      return;
+    }
+    state = state.copyWith(nudges: nudges);
+    if (nudges == 1) {
+      await _speak([areYouThere]);
+    } else {
+      await replay();
+    }
   }
 
   Future<void> replay() async {
@@ -310,7 +375,12 @@ class ConversationController extends Notifier<ConversationState> {
 
   void _onVoice(VoiceState? previous, VoiceState next) {
     if (next.phase == VoicePhase.listening && previous?.phase != VoicePhase.listening) {
+      state = state.copyWith(handsFree: true);
       unawaited(_stopSpeaking());
+      return;
+    }
+    if (next.phase == VoicePhase.noAnswer && previous?.phase != VoicePhase.noAnswer) {
+      unawaited(_nudge());
       return;
     }
     if (next.phase != VoicePhase.processing || previous?.phase == VoicePhase.processing) return;
@@ -322,6 +392,11 @@ class ConversationController extends Notifier<ConversationState> {
       return;
     }
     state = state.copyWith(speechMissing: false);
+    final said = _lastSpoken;
+    if (said != null && isEcho(words, said)) {
+      _listenForAnswer();
+      return;
+    }
     unawaited(send(words));
   }
 }

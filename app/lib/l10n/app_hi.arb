@@ -71,8 +71,6 @@
   "micReady": "बटन दबाकर रखिए और बोलिए",
   "micListeningTitle": "मैं सुन रहा हूँ",
   "micListeningDetail": "बोलते रहिए।",
-  "micTooShortTitle": "बोलते समय बटन दबाकर रखिए",
-  "micTooShortDetail": "बात पूरी होने पर छोड़िए।",
   "micNoSpeechTitle": "कुछ सुनाई नहीं दिया",
   "speakAgainDetail": "फिर से बोलिए।",
   "micCallCutTitle": "लगता है कॉल आने से आपकी आवाज़ कट गई।",
@@ -82,8 +80,8 @@
   "micFailedTitle": "माइक ने काम करना बंद कर दिया",
   "micFailedDetail": "फिर से कोशिश कीजिए।",
   "allowMicrophone": "माइक चालू करें",
-  "holdToSpeak": "दबाकर बोलिए",
-  "releaseToSend": "छोड़ने पर भेजें",
+  "tapToSpeak": "दबाकर बोलिए",
+  "tapWhenDone": "सुन रहा हूँ। बोल लें तो दबाइए",
   "micUnsupportedTitle": "इस ब्राउज़र में आवाज़ नहीं पहचानी जाती",
   "micUnsupportedDetail": "सहायक को Chrome में खोलिए, या नीचे लिखकर बताइए।",
   "micOfflineTitle": "आवाज़ पहचानने के लिए इंटरनेट चाहिए",
@@ -133,5 +131,7 @@
   "listeningNow": "सुन रहा हूँ",
   "isThisRight": "क्या यह सही है? बोलिए या दबाइए",
   "tapOrSay": "बोलिए या दबाइए",
-  "typeSuggested": "यहाँ लिखकर बताइए"
+  "typeSuggested": "यहाँ लिखकर बताइए",
+  "micNoAnswerTitle": "आपका इंतज़ार है",
+  "micNoAnswerDetail": "जवाब देने के लिए माइक दबाइए।"
 }

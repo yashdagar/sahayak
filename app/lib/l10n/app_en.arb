@@ -78,8 +78,6 @@
   "micReady": "Hold the button and speak",
   "micListeningTitle": "Listening",
   "micListeningDetail": "Keep talking.",
-  "micTooShortTitle": "Keep holding the button while you speak",
-  "micTooShortDetail": "Let go when you have finished.",
   "micNoSpeechTitle": "I could not hear anything",
   "speakAgainDetail": "Please speak again.",
   "micCallCutTitle": "That looks like your voice got cut off due to the call.",
@@ -89,8 +87,8 @@
   "micFailedTitle": "The microphone stopped working",
   "micFailedDetail": "Try again.",
   "allowMicrophone": "Allow microphone",
-  "holdToSpeak": "Hold to speak",
-  "releaseToSend": "Release to send",
+  "tapToSpeak": "Tap to speak",
+  "tapWhenDone": "Listening. Tap when done",
   "micUnsupportedTitle": "This browser cannot turn speech into text",
   "micUnsupportedDetail": "Open Sahayak in Chrome, or type your answer below.",
   "micOfflineTitle": "Speech needs the internet on this device",
@@ -161,5 +159,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "micNoAnswerTitle": "Waiting for you",
+  "micNoAnswerDetail": "Tap the mic when you are ready to answer."
 }

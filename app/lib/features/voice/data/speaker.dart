@@ -17,6 +17,7 @@ class TtsSpeaker implements Speaker {
   final _levels = StreamController<double>.broadcast();
   bool _configured = false;
   Completer<void>? _done;
+  int _generation = 0;
 
   @override
   Stream<double> get levels => _levels.stream;
@@ -45,19 +46,54 @@ class TtsSpeaker implements Speaker {
       _language = language;
       await _tts.setLanguage(language);
     }
+    final generation = ++_generation;
+    for (final part in speechParts(text)) {
+      if (generation != _generation) return;
+      await _say(part);
+    }
+  }
+
+  Future<void> _say(String part) async {
     _finish();
     final done = _done = Completer<void>();
     _levels.add(0.5);
-    final started = await _tts.speak(text);
-    if (started != 1 && started != true) _finish();
-    await done.future.timeout(Duration(seconds: 8 + text.length ~/ 8), onTimeout: _finish);
+    final started = await _tts.speak(part);
+    if (speechRefused(started)) _finish();
+    await done.future.timeout(speechTimeout(part), onTimeout: _finish);
   }
 
   @override
   Future<void> stop() async {
+    _generation++;
     await _tts.stop();
     _finish();
   }
 }
+
+List<String> speechParts(String text, {int longest = 140}) {
+  final sentences = RegExp(r'[^.!?।]+[.!?।]*').allMatches(text).map((m) => m.group(0)!.trim());
+  final parts = <String>[];
+  for (final sentence in sentences.where((s) => s.isNotEmpty)) {
+    if (sentence.length <= longest) {
+      parts.add(sentence);
+      continue;
+    }
+    var current = '';
+    for (final piece in sentence.split(RegExp(r'(?<=,)\s+'))) {
+      if (current.isNotEmpty && current.length + piece.length + 1 > longest) {
+        parts.add(current);
+        current = piece;
+      } else {
+        current = current.isEmpty ? piece : '$current $piece';
+      }
+    }
+    if (current.isNotEmpty) parts.add(current);
+  }
+  return parts;
+}
+
+bool speechRefused(Object? result) => result == 0 || result == false;
+
+Duration speechTimeout(String part) => Duration(seconds: 6 + part.runes.length ~/ 4);
 
 double wordLevel(String word) => (0.35 + word.runes.length * 0.07).clamp(0.35, 0.95);
