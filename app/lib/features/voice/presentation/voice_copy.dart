@@ -1,3 +1,4 @@
+import '../../../core/design/assets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/voice_controller.dart';
 
@@ -6,23 +7,34 @@ enum VoiceTone { calm, warning, problem }
 enum VoiceAction { allowMicrophone, retryPermission, speakAgain }
 
 class VoiceCopy {
-  const VoiceCopy(this.title, {this.detail, this.tone = VoiceTone.calm, this.action});
+  const VoiceCopy(
+    this.title, {
+    this.detail,
+    this.tone = VoiceTone.calm,
+    this.action,
+    this.animation,
+  });
 
   final String title;
   final String? detail;
   final VoiceTone tone;
   final VoiceAction? action;
+  final AppAnimation? animation;
 }
 
 VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}) =>
     switch (state.phase) {
-      VoicePhase.checking => VoiceCopy(l.micChecking),
+      VoicePhase.checking => VoiceCopy(l.micChecking, animation: AppAnimation.thinkingDots),
       VoicePhase.explainPermission => VoiceCopy(
         l.micExplainTitle,
         detail: l.micExplainDetail,
         action: VoiceAction.allowMicrophone,
+        animation: AppAnimation.soundWaves,
       ),
-      VoicePhase.requestingPermission => VoiceCopy(l.micRequesting),
+      VoicePhase.requestingPermission => VoiceCopy(
+        l.micRequesting,
+        animation: AppAnimation.thinkingDots,
+      ),
       VoicePhase.denied => VoiceCopy(
         l.micDeniedTitle,
         detail: l.micDeniedDetail,
@@ -51,12 +63,14 @@ VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}
         l.micProcessingTitle,
         detail: l.micProcessingDetail,
         action: VoiceAction.speakAgain,
+        animation: AppAnimation.thinkingDots,
       ),
       VoicePhase.interrupted => switch (state.interruption) {
         Interruption.phoneCall => VoiceCopy(
           l.micCallCutTitle,
           detail: l.micCallCutDetail,
           tone: VoiceTone.warning,
+          animation: AppAnimation.callCut,
         ),
         Interruption.background => VoiceCopy(
           l.micBackgroundTitle,

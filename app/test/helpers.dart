@@ -100,11 +100,18 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   FakeMicrophone? mic,
   AppLanguage? language = AppLanguage.en,
   MemoryLanguageStore? languageStore,
+  bool reduceMotion = true,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+  if (reduceMotion) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
   final fakeApi = api ?? FakeAuthApi();
   final fakeStore = store ?? MemorySessionStore();
   await tester.pumpWidget(
