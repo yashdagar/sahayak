@@ -6,6 +6,8 @@ import '../../core/design/theme.dart';
 import '../../core/design/tokens.dart';
 import '../../core/language/language.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/design/assets.dart';
+import '../../core/design/components/app_lottie.dart';
 
 class LanguageScreen extends StatelessWidget {
   const LanguageScreen({super.key});
@@ -25,7 +27,9 @@ class LanguageScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const AppLogo(),
-                  const SizedBox(height: AppSpace.xxl),
+                  const SizedBox(height: AppSpace.lg),
+                  const Center(child: AppLottie(AppAnimation.languageBubbles, size: 160)),
+                  const SizedBox(height: AppSpace.md),
                   Text(hi.languageTitle, style: AppText.title),
                   const SizedBox(height: AppSpace.xxs),
                   Text(en.languageTitle, style: AppText.heading),

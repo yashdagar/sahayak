@@ -5,6 +5,8 @@ import '../design/theme.dart';
 import '../design/tokens.dart';
 import 'connectivity_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../design/assets.dart';
+import '../design/components/app_lottie.dart';
 
 class ConnectivityOverlay extends StatelessWidget {
   const ConnectivityOverlay({super.key, required this.child});
@@ -47,6 +49,7 @@ class ConnectivityBanner extends ConsumerWidget {
       NetworkStatus.offline => _BannerContent(
         key: const ValueKey('offline'),
         icon: Icons.wifi_off_rounded,
+        animation: AppAnimation.offline,
         title: l.offlineTitle,
         detail: l.offlineDetail,
         background: AppColors.textPrimary,
@@ -96,6 +99,7 @@ class _BannerContent extends StatelessWidget {
     required this.background,
     required this.foreground,
     this.action,
+    this.animation,
   });
 
   final IconData icon;
@@ -104,6 +108,7 @@ class _BannerContent extends StatelessWidget {
   final Color background;
   final Color foreground;
   final Widget? action;
+  final AppAnimation? animation;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +127,16 @@ class _BannerContent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
             child: Row(
               children: [
-                Icon(icon, color: foreground, size: 26),
+                if (animation == null)
+                  Icon(icon, color: foreground, size: 26)
+                else
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: AppLottie(animation!, size: 36),
+                  ),
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Column(
