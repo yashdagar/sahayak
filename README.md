@@ -109,6 +109,7 @@ Written from scratch in `backend/src/sahayak`:
 - Every feature gets its own branch, for example `feat/voice` or `fix/otp-timeout`.
 - Open a pull request using the template. The title follows `type(scope): summary`, with one `type:` label and at least one `area:` label.
 - A pull request can merge only when CI and the PR check pass, and only the maintainer (@yashdagar) merges into `main`.
+- Setup, the local check script and the conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). Run `scripts/check.sh` before pushing.
 
 ## Develop
 
