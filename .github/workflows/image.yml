@@ -3,12 +3,27 @@ name: image
 on:
   push:
     branches: [main]
-    paths: [backend/**, .github/workflows/image.yml]
+    paths:
+      - backend/src/**
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - backend/.python-version
+      - backend/alembic.ini
+      - backend/Dockerfile
+      - .github/workflows/image.yml
   workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
 
 permissions:
   contents: read
   packages: write
+  id-token: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/sahayak-api
 
 jobs:
   backend:
@@ -26,10 +41,50 @@ jobs:
           context: backend
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/sahayak-api:latest
-            ghcr.io/${{ github.repository_owner }}/sahayak-api:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=Sahayak backend API
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  azure:
+    needs: backend
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Roll out the new image
+        run: >-
+          az containerapp update -n sahayak-api -g sahayak-rg
+          --image "$IMAGE:${{ github.sha }}" -o none
+      - name: Wait for a healthy API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -m 20 "${{ vars.AZURE_API_URL }}/api/health" | grep -q '"ok":true'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Azure did not report healthy within 5 minutes" >&2
+          exit 1
+
+  render:
+    needs: backend
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Trigger the Render deploy hook
+        if: env.HOOK != ''
+        run: curl -fsS -X POST "$HOOK" -o /dev/null
+      - name: No deploy hook set
+        if: env.HOOK == ''
+        run: echo "RENDER_DEPLOY_HOOK is not set; Render is not redeployed."
