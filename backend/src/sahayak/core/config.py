@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     auth_rate_window_seconds: float = 60
 
     sarvam_api_key: str | None = None
-    openai_api_key: str | None = None
+    groq_api_key: str | None = None
+    gemini_api_key: str | None = None
     sms_api_key: str | None = None
     demo_otp: bool = False
 
@@ -60,6 +61,10 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def has_llm(self) -> bool:
+        return bool(self.groq_api_key or self.gemini_api_key)
+
+    @property
     def shows_demo_otp(self) -> bool:
         return self.environment != "production" or self.demo_otp
 
@@ -67,8 +72,8 @@ class Settings(BaseSettings):
     def features(self) -> dict[str, bool]:
         return {
             "sarvam": bool(self.sarvam_api_key),
-            "llm": bool(self.openai_api_key),
-            "memory": bool(self.openai_api_key),
+            "llm": self.has_llm,
+            "memory": self.has_llm,
             "sms": bool(self.sms_api_key),
             "demo_otp": self.sms_api_key is None and self.shows_demo_otp,
         }
