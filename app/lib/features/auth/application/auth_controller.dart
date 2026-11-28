@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/connectivity/connectivity_controller.dart';
 import '../../../core/network/session_store.dart';
 import '../data/auth_api.dart';
 import '../data/auth_models.dart';
@@ -64,7 +65,13 @@ class AuthController extends AsyncNotifier<Session?> {
   }
 
   Future<void> _signIn(Future<Session> Function() call) async {
-    final session = await call();
+    final Session session;
+    try {
+      session = await call();
+    } on ApiException catch (e) {
+      if (e.isNetwork) ref.read(connectivityProvider.notifier).reportFailure();
+      rethrow;
+    }
     await _store.writeRefreshToken(session.refreshToken);
     state = AsyncData(session);
   }
