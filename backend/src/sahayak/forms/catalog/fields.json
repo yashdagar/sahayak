@@ -697,5 +697,33 @@
   "type": "boolean",
   "owner": "household",
   "storage": "stored"
+ },
+ {
+  "key": "certificate_purpose",
+  "label_hi": "प्रमाण पत्र किस काम के लिए",
+  "label_en": "Purpose of the certificate",
+  "type": "text",
+  "owner": "person",
+  "storage": "stored"
+ },
+ {
+  "key": "husband_death_date",
+  "label_hi": "पति की मृत्यु की तारीख",
+  "label_en": "Date of husband's death",
+  "type": "date",
+  "owner": "person",
+  "storage": "stored",
+  "proof_hi": "पति का मृत्यु प्रमाण पत्र",
+  "proof_en": "Husband's death certificate"
+ },
+ {
+  "key": "other_pension",
+  "label_hi": "कोई दूसरी सरकारी पेंशन मिलती है",
+  "label_en": "Gets another government pension",
+  "type": "boolean",
+  "owner": "person",
+  "storage": "stored",
+  "proof_hi": "कोई और पेंशन न मिलने का घोषणा पत्र",
+  "proof_en": "Declaration that no other pension is paid"
  }
 ]

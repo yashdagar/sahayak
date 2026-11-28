@@ -58,7 +58,7 @@ CI runs only what a change can break. `backend` runs when `backend/` changes, `a
 
 ## Database changes
 
-Every schema change is an Alembic migration in `backend/src/sahayak/migrations/versions`. Nothing creates tables at runtime; the API runs `python -m sahayak.core.migrations` before it starts, locally and on Render.
+Every schema change is an Alembic migration in `backend/src/sahayak/migrations/versions`. Nothing creates tables at runtime; the API runs `python -m sahayak.core.migrations`, then `python -m sahayak.schemes` (scheme reference data, every environment), then the demo seed, before it starts.
 
 ```bash
 cd backend
