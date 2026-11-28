@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     sarvam_api_key: str | None = None
     openai_api_key: str | None = None
     sms_api_key: str | None = None
+    demo_otp: bool = False
 
     @field_validator("database_url")
     @classmethod
@@ -59,12 +60,17 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def shows_demo_otp(self) -> bool:
+        return self.environment != "production" or self.demo_otp
+
+    @property
     def features(self) -> dict[str, bool]:
         return {
             "sarvam": bool(self.sarvam_api_key),
             "llm": bool(self.openai_api_key),
             "memory": bool(self.openai_api_key),
             "sms": bool(self.sms_api_key),
+            "demo_otp": self.sms_api_key is None and self.shows_demo_otp,
         }
 
 

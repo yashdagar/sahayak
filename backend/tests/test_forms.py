@@ -240,9 +240,9 @@ def test_a_submitted_application_cannot_be_cancelled() -> None:
 
 
 async def started(
-    make_client: MakeClient, profile: dict[str, Any] = KAMLA
+    make_client: MakeClient, profile: dict[str, Any] = KAMLA, **overrides: Any
 ) -> tuple[ClientContext, httpx.AsyncClient, dict[str, str], str]:
-    ctx = make_client()
+    ctx = make_client(**overrides)
     client = await ctx.__aenter__()
     ctx.app.state.clock = lambda: NOW
     token = (await signup(client)).json()["access_token"]
@@ -361,3 +361,19 @@ async def test_another_users_application_is_not_found(make_client: MakeClient) -
         await ctx.__aexit__()
 
     assert response.status_code == 404
+
+
+async def test_a_hosted_demo_can_show_the_code_without_an_sms_key(make_client: MakeClient) -> None:
+    ctx, client, headers, cid = await started(make_client, environment="production", demo_otp=True)
+    base = f"/api/conversations/{cid}/application"
+    try:
+        await client.post(base, json={"scheme_id": "up_widow_pension"}, headers=headers)
+        await client.put(f"{base}/values", json={"values": DETAILS}, headers=headers)
+        consent = await client.post(f"{base}/consent", json={"agree": True}, headers=headers)
+        config = await client.get("/api/config")
+    finally:
+        await ctx.__aexit__()
+
+    assert consent.status_code == 200
+    assert consent.json()["demo_code"]
+    assert config.json()["features"]["demo_otp"] is True

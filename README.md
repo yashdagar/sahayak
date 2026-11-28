@@ -85,6 +85,7 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 - `OPENAI_API_KEY`: enables the LLM agents and Mem0 memory.
 - `SEED_DEMO_DATA`: `true` in Docker Compose, off everywhere else. Loads `backend/src/sahayak/seed/demo.json` into an empty database.
 - `SMS_API_KEY`: sends the application OTP by SMS. Without it, development shows a demo code on screen and production says "SMS key not set".
+- `DEMO_OTP`: `true` lets production show the code on screen too when there is no SMS key. The hosted hackathon demo sets it in `render.yaml`; `/api/config` reports it as `features.demo_otp`.
 
 ## Architecture
 
