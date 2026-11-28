@@ -8,7 +8,6 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
-from sahayak.auth import models as _models
 from sahayak.auth.routes import router as auth_router
 from sahayak.auth.service import AuthError
 from sahayak.core.config import Settings, get_settings
@@ -20,9 +19,9 @@ from sahayak.core.middleware import (
     GlobalRateLimitMiddleware,
     SecurityHeadersMiddleware,
 )
+from sahayak.core.models import load_models
 from sahayak.core.rate_limit import SlidingWindowLimiter
 from sahayak.core.redis import create_redis
-from sahayak.dialog import models as _dialog_models
 from sahayak.dialog.routes import router as dialog_router
 from sahayak.dialog.understanding import (
     NoModelUnderstander,
@@ -30,14 +29,11 @@ from sahayak.dialog.understanding import (
     UnderstandingUnavailable,
 )
 from sahayak.eligibility.routes import router as eligibility_router
-from sahayak.forms import models as _form_models
 from sahayak.forms.flow import FlowError
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
 
-assert _models
-assert _dialog_models
-assert _form_models
+load_models()
 
 
 def create_app(
@@ -51,7 +47,6 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        await app.state.db.create_all()
         yield
         await app.state.db.dispose()
         await redis_client.aclose()

@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -8,6 +9,7 @@ import pytest
 from fakeredis import FakeAsyncRedis
 
 from sahayak.core.config import Settings
+from sahayak.core.migrations import upgrade
 from sahayak.dialog.understanding import Understander
 from sahayak.main import create_app
 
@@ -27,6 +29,7 @@ class ClientContext:
         redis: FakeAsyncRedis | None = None,
         auto_idempotency: bool = True,
     ) -> None:
+        self.settings = settings
         self.redis = redis or FakeAsyncRedis(decode_responses=True)
         self.app = create_app(settings, understander, self.redis)
         self.auto_idempotency = auto_idempotency
@@ -34,6 +37,7 @@ class ClientContext:
         self.client: httpx.AsyncClient | None = None
 
     async def __aenter__(self) -> httpx.AsyncClient:
+        await asyncio.to_thread(upgrade, self.settings.database_url)
         await self._lifespan.__aenter__()
         transport = httpx.ASGITransport(app=self.app)
         hooks = {"request": [add_idempotency_key]} if self.auto_idempotency else {}

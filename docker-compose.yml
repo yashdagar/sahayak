@@ -30,6 +30,7 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sahayak}:${POSTGRES_PASSWORD:-sahayak-local-only}@db:5432/${POSTGRES_DB:-sahayak}
       REDIS_URL: redis://redis:6379/0
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       JWT_SECRET: ${JWT_SECRET:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}

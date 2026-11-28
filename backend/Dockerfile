@@ -13,4 +13,5 @@ USER sahayak
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
   CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
-CMD ["/srv/.venv/bin/uvicorn", "sahayak.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+ENV PATH="/srv/.venv/bin:${PATH}" PORT=8000
+CMD ["sh", "-c", "python -m sahayak.core.migrations && python -m sahayak.seed && exec uvicorn sahayak.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips '*'"]

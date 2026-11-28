@@ -64,6 +64,16 @@ jobs:
           curl -fsS http://localhost:3000 | grep -q "<title>Sahayak</title>"
           curl -fsS http://localhost:3000/api/health | grep -q '"ok":true'
           curl -fsS http://localhost:3000/api/config | grep -q '"sarvam":false'
+      - name: Demo account is seeded on first boot
+        run: |
+          curl -fsS -X POST http://localhost:3000/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"kamla@example.com","password":"Gaon2026pension"}' | grep -q access_token
+      - name: Restart keeps data and does not seed twice
+        run: |
+          docker compose restart api
+          docker compose up -d --wait
+          docker compose logs api | grep -q "Demo data skipped"
       - name: Logs on failure
         if: failure()
         run: docker compose logs
