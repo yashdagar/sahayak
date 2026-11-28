@@ -32,6 +32,15 @@ Where facts are stored, and how a session decides which person it is for: [data-
   - `CheckedGenerator(generator, evaluator, attempts)`: generate, evaluate, retry with the problems as feedback, and raise `GenerationRejected` if it never passes. Each verdict becomes an `agent.evaluated` event.
 - `agents/llm.py`
   - `LanguageModel.complete(messages, json_schema=None)`: the one interface a provider client implements.
+- `agents/providers/`
+  - `GroqModel`, `GeminiModel`, `SarvamModel`: `LanguageModel` clients. A timeout is retried once; 429 raises `RateLimited(retry_after)`, 5xx `ProviderDown`, other 4xx `ProviderRejected`.
+  - `ProviderChain`: tries each provider in order, moving on only on a rate limit or a server error, and skips a rate-limited provider until its `Retry-After` passes. Logs `llm.provider_switched`.
+  - `select.language_model(settings)`: Groq, then Gemini, then Sarvam (only as a fallback); no Groq or Gemini key raises `UnderstandingUnavailable`.
+- `agents/normalise.py`: `normalise(text, expects_otp, stt_confidence)` trims, turns any script's digits to ASCII, collapses spaces, masks any 12-digit run (spaces or hyphens allowed) and, when the state expects an OTP, any 4 to 6 digit run. Empty text or confidence below 0.6 asks again.
+- `agents/tools.py`: the 11 tools of the design as Pydantic models, `tool_schema(allowed)` for the model and `parse_tool_call(raw, allowed)`, which rejects bad JSON, bad arguments, a tool not allowed here, or any 12-digit number.
+- `agents/pipeline.py`
+  - `ToolState`: a user-facing state with `allowed_tools`, `card`, `expects` and `expects_otp`. Implement `apply(call, ctx) -> Transition`; it refuses a call outside `allowed_tools`.
+  - `TurnPipeline(machine, model)`: normalise, ask the model for one tool call, validate it, then run the `StateMachine` so the state applies it. An invalid or disallowed call is retried once with the error (`tool.rejected`), then the user hears "samajh nahi aaya". A `TokenBudget` caps model tokens per session.
 - `dialog/understanding.py`
   - `Understander.understand(text, view) -> Extraction`: turns what the user said into facts, a yes or no, a command, or "unknown". `view` says which question is being answered. The app's default `NoModelUnderstander` answers "LLM key not set".
   - Install a real one with `create_app(settings, understander=...)`.
