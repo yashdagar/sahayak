@@ -15,7 +15,7 @@ enum VoicePhase {
   blocked,
   ready,
   listening,
-  tooShort,
+  noAnswer,
   noSpeech,
   processing,
   interrupted,
@@ -25,14 +25,14 @@ enum Interruption { phoneCall, background, deviceChanged, offline, failed }
 
 class VoiceConfig {
   const VoiceConfig({
-    this.minHold = const Duration(milliseconds: 400),
-    this.silenceLimit = const Duration(seconds: 8),
+    this.noAnswer = const Duration(seconds: 5),
+    this.endOfSpeech = const Duration(seconds: 2),
     this.maxTurn = const Duration(seconds: 60),
     this.speechLevel = 0.15,
   });
 
-  final Duration minHold;
-  final Duration silenceLimit;
+  final Duration noAnswer;
+  final Duration endOfSpeech;
   final Duration maxTurn;
   final double speechLevel;
 }
@@ -56,7 +56,7 @@ class VoiceState {
 
   bool get canListen => const {
     VoicePhase.ready,
-    VoicePhase.tooShort,
+    VoicePhase.noAnswer,
     VoicePhase.noSpeech,
     VoicePhase.interrupted,
   }.contains(phase);
@@ -86,8 +86,6 @@ class VoiceController extends Notifier<VoiceState> {
   late Microphone _mic;
   late VoiceConfig _config;
   int _denials = 0;
-  bool _held = false;
-  Timer? _minHoldTimer;
   Timer? _silenceTimer;
   Timer? _maxTurnTimer;
   StreamSubscription<double>? _levels;
@@ -131,7 +129,6 @@ class VoiceController extends Notifier<VoiceState> {
   Future<void> startListening() async {
     if (!state.canListen) return;
     _go(VoicePhase.listening);
-    _held = false;
     _levels = _mic.levels.listen(_onLevel);
     _partials = _mic.partials.listen(_onPartial);
     _endings = _mic.endings.listen((end) => _interrupt(_fromCapture(end)));
@@ -142,22 +139,15 @@ class VoiceController extends Notifier<VoiceState> {
       return;
     }
     if (!ref.mounted || state.phase != VoicePhase.listening) return;
-    _minHoldTimer = Timer(_config.minHold, () => _held = true);
     _maxTurnTimer = Timer(_config.maxTurn, () => unawaited(stopListening()));
     _armSilence();
   }
 
   Future<void> stopListening() async {
     if (state.phase != VoicePhase.listening) return;
-    final held = _held;
     final heard = state.heardSpeech;
     _stopTimers();
     _unsubscribe();
-    if (!held) {
-      await _mic.cancel();
-      _go(VoicePhase.tooShort);
-      return;
-    }
     if (!heard) {
       await _mic.cancel();
       _go(VoicePhase.noSpeech);
@@ -178,6 +168,14 @@ class VoiceController extends Notifier<VoiceState> {
     state = VoiceState(phase: VoicePhase.processing, heard: result);
   }
 
+  Future<void> cancelListening() async {
+    if (state.phase != VoicePhase.listening) return;
+    _stopTimers();
+    _unsubscribe();
+    await _mic.cancel();
+    _go(VoicePhase.ready);
+  }
+
   void finishProcessing() {
     if (state.phase == VoicePhase.processing) _go(VoicePhase.ready);
   }
@@ -189,27 +187,29 @@ class VoiceController extends Notifier<VoiceState> {
   void _onLevel(double level) {
     if (state.phase != VoicePhase.listening) return;
     final speaking = level >= _config.speechLevel;
-    if (speaking) _armSilence();
     state = state.copyWith(level: level, heardSpeech: state.heardSpeech || speaking);
+    if (speaking) _armSilence();
   }
 
   void _onPartial(String text) {
     if (state.phase != VoicePhase.listening || text.trim().isEmpty) return;
-    _armSilence();
     state = state.copyWith(partial: text, heardSpeech: true);
+    _armSilence();
   }
 
   void _armSilence() {
     _silenceTimer?.cancel();
-    _silenceTimer = Timer(_config.silenceLimit, () => unawaited(_silenceReached()));
+    _silenceTimer = state.heardSpeech
+        ? Timer(_config.endOfSpeech, () => unawaited(stopListening()))
+        : Timer(_config.noAnswer, () => unawaited(_noAnswer()));
   }
 
-  Future<void> _silenceReached() async {
+  Future<void> _noAnswer() async {
     if (state.phase != VoicePhase.listening) return;
     _stopTimers();
     _unsubscribe();
     await _mic.cancel();
-    _go(VoicePhase.noSpeech);
+    _go(VoicePhase.noAnswer);
   }
 
   Future<void> _interrupt(Interruption cause) async {
@@ -233,7 +233,6 @@ class VoiceController extends Notifier<VoiceState> {
   }
 
   void _stopTimers() {
-    _minHoldTimer?.cancel();
     _silenceTimer?.cancel();
     _maxTurnTimer?.cancel();
   }

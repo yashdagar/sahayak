@@ -54,9 +54,9 @@ VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}
       ),
       VoicePhase.ready => VoiceCopy(l.micReady),
       VoicePhase.listening => VoiceCopy(l.micListeningTitle, detail: l.micListeningDetail),
-      VoicePhase.tooShort => VoiceCopy(
-        l.micTooShortTitle,
-        detail: l.micTooShortDetail,
+      VoicePhase.noAnswer => VoiceCopy(
+        l.micNoAnswerTitle,
+        detail: l.micNoAnswerDetail,
         tone: VoiceTone.warning,
       ),
       VoicePhase.noSpeech => VoiceCopy(

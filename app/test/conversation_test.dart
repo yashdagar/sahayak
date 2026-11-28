@@ -232,7 +232,7 @@ void main() {
     speaker.hold = Completer();
     await typeAnswer(tester, '64 saal');
 
-    final button = find.byType(HoldToSpeakButton);
+    final button = find.byType(TalkButton);
     await tester.ensureVisible(button);
     final gesture = await tester.startGesture(tester.getCenter(button));
     await tester.pump(const Duration(milliseconds: 100));

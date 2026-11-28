@@ -14,10 +14,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/design/components/app_lottie.dart';
 
 class VoicePanel extends ConsumerStatefulWidget {
-  const VoicePanel({super.key, this.web = kIsWeb, this.compact = false});
+  const VoicePanel({super.key, this.web = kIsWeb, this.compact = false, this.paused = true});
 
   final bool web;
   final bool compact;
+  final bool paused;
 
   @override
   ConsumerState<VoicePanel> createState() => _VoicePanelState();
@@ -59,7 +60,10 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
             opacity: animation,
             child: SizeTransition(sizeFactor: animation, child: child),
           ),
-          child: widget.compact && _quietPhases.contains(state.phase)
+          child:
+              widget.compact &&
+                  (_quietPhases.contains(state.phase) ||
+                      state.phase == VoicePhase.noAnswer && !widget.paused)
               ? const SizedBox(key: ValueKey('quiet'), width: double.infinity)
               : _StatusCard(
                   key: ValueKey((state.phase, state.interruption)),
@@ -97,7 +101,7 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
         ),
         SizedBox(height: widget.compact ? AppSpace.xs : AppSpace.xl),
         Center(
-          child: HoldToSpeakButton(
+          child: TalkButton(
             size: widget.compact ? 88 : 112,
             listening: listening,
             enabled: state.canListen || listening,
@@ -188,8 +192,8 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-class HoldToSpeakButton extends StatelessWidget {
-  const HoldToSpeakButton({
+class TalkButton extends StatelessWidget {
+  const TalkButton({
     super.key,
     required this.listening,
     required this.enabled,
@@ -210,7 +214,7 @@ class HoldToSpeakButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final label = listening ? l.releaseToSend : l.holdToSpeak;
+    final label = listening ? l.tapWhenDone : l.tapToSpeak;
     final halo = listening ? 1.12 + level * 0.35 : 1.0;
     return Semantics(
       button: true,
@@ -221,10 +225,8 @@ class HoldToSpeakButton extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Listener(
-            onPointerDown: enabled ? (_) => onStart() : null,
-            onPointerUp: enabled ? (_) => onEnd() : null,
-            onPointerCancel: enabled ? (_) => onEnd() : null,
+          GestureDetector(
+            onTap: enabled ? (listening ? onEnd : onStart) : null,
             child: AnimatedOpacity(
               duration: AppMotion.fast,
               opacity: enabled ? 1 : 0.4,

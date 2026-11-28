@@ -20,13 +20,12 @@ Future<void> openHome(
   await pumpApp(tester, api: api, store: store, mic: mic, conversations: conversations);
 }
 
-Future<TestGesture> holdButton(WidgetTester tester) async {
-  final button = find.byType(HoldToSpeakButton);
+Future<void> tapButton(WidgetTester tester) async {
+  final button = find.byType(TalkButton);
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
-  final gesture = await tester.startGesture(tester.getCenter(button));
+  await tester.tap(button);
   await tester.pump(const Duration(milliseconds: 50));
-  return gesture;
 }
 
 void main() {
@@ -43,7 +42,7 @@ void main() {
 
     expect(mic.permissionRequests, 1);
     expect(find.text('Sahayak needs your microphone to hear you'), findsNothing);
-    expect(find.text('Hold to speak'), findsOneWidget);
+    expect(find.text('Tap to speak'), findsOneWidget);
   });
 
   testWidgets('a refused microphone offers to try again', (tester) async {
@@ -58,39 +57,38 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
-  testWidgets('speaking shows the words live and sends them as the users turn', (tester) async {
+  testWidgets('speaking shows the words live, sends them, and listens again after the reply', (
+    tester,
+  ) async {
     final mic = FakeMicrophone();
     final conversations = FakeConversationApi();
     await openHome(tester, mic, conversations: conversations);
 
-    final gesture = await holdButton(tester);
-    expect(find.text('Release to send'), findsOneWidget);
+    await tapButton(tester);
+    expect(find.text('Listening. Tap when done'), findsOneWidget);
     expect(find.byKey(const ValueKey('voice-wave')), findsOneWidget);
 
     mic.hear('main 64 saal ki hoon');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('main 64 saal ki hoon'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 1));
-    await gesture.up();
+    await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(conversations.turns, ['main 64 saal ki hoon']);
     expect(find.text('I understood: main 64 saal ki hoon. Is that right?'), findsOneWidget);
-    expect(find.text('Hold to speak'), findsOneWidget);
+    expect(find.text('Listening. Tap when done'), findsOneWidget);
   });
 
   testWidgets('a call during speaking says the voice was cut off by the call', (tester) async {
     final mic = FakeMicrophone();
     await openHome(tester, mic);
 
-    final gesture = await holdButton(tester);
+    await tapButton(tester);
     mic.speak();
     await tester.pump(const Duration(seconds: 1));
     mic.end(CaptureEnd.phoneCall);
-    await tester.pump(const Duration(milliseconds: 500));
-    await gesture.up();
     await tester.pumpAndSettle();
 
     expect(find.text('That looks like your voice got cut off due to the call.'), findsOneWidget);
@@ -98,26 +96,17 @@ void main() {
     expect(mic.stops, 0);
   });
 
-  testWidgets('a quick tap explains that the button must be held', (tester) async {
+  testWidgets('tapping while listening sends what was said straight away', (tester) async {
     final mic = FakeMicrophone();
-    await openHome(tester, mic);
+    final conversations = FakeConversationApi();
+    await openHome(tester, mic, conversations: conversations);
 
-    final gesture = await holdButton(tester);
-    await gesture.up();
-    await tester.pumpAndSettle();
+    await tapButton(tester);
+    mic.hear('64 saal');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tapButton(tester);
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Keep holding the button while you speak'), findsOneWidget);
-  });
-
-  testWidgets('silence while holding says nothing was heard', (tester) async {
-    final mic = FakeMicrophone();
-    await openHome(tester, mic);
-
-    final gesture = await holdButton(tester);
-    await tester.pump(const Duration(seconds: 9));
-    await gesture.up();
-    await tester.pumpAndSettle();
-
-    expect(find.text('I could not hear anything'), findsOneWidget);
+    expect(conversations.turns, ['64 saal']);
   });
 }

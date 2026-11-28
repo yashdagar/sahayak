@@ -99,7 +99,7 @@ void main() {
   });
 
   group('a turn', () {
-    test('holding the button listens', () {
+    test('tapping the button listens', () {
       withVoice((v) {
         press(v);
         expect(stateOf(v).phase, VoicePhase.listening);
@@ -107,7 +107,7 @@ void main() {
       });
     });
 
-    test('releasing after speaking hands the recording on', () {
+    test('tapping again after speaking hands the recording on', () {
       withVoice((v) {
         talkFor(v, const Duration(seconds: 2));
         release(v);
@@ -135,13 +135,24 @@ void main() {
       });
     });
 
-    test('recognised words keep the silence timer from firing', () {
+    test('recognised words keep the no-answer timer from firing', () {
       withVoice((v) {
         press(v);
-        v.async.elapse(const Duration(seconds: 7));
+        v.async.elapse(const Duration(seconds: 4));
         v.mic.hear('mere');
-        v.async.elapse(const Duration(seconds: 7));
+        v.async.elapse(const Duration(milliseconds: 1500));
         expect(stateOf(v).phase, VoicePhase.listening);
+      });
+    });
+
+    test('two seconds of quiet after speaking sends the turn by itself', () {
+      withVoice((v) {
+        press(v);
+        v.mic.hear('mere pati guzar gaye');
+        v.async.elapse(const Duration(seconds: 2));
+        v.async.flushMicrotasks();
+        expect(stateOf(v).phase, VoicePhase.processing);
+        expect(stateOf(v).heard?.transcript, 'mere pati guzar gaye');
       });
     });
 
@@ -162,19 +173,18 @@ void main() {
       });
     });
 
-    test('a quick tap asks the user to keep holding and drops the audio', () {
+    test('the user can cancel listening without sending anything', () {
       withVoice((v) {
         press(v);
-        v.mic.speak();
-        v.async.elapse(const Duration(milliseconds: 150));
-        release(v);
-        expect(stateOf(v).phase, VoicePhase.tooShort);
-        expect(v.mic.cancels, 1);
+        v.mic.hear('mere');
+        controllerOf(v).cancelListening();
+        v.async.flushMicrotasks();
+        expect(stateOf(v).phase, VoicePhase.ready);
         expect(v.mic.stops, 0);
       });
     });
 
-    test('releasing without any speech says nothing was heard', () {
+    test('tapping again without any speech says nothing was heard', () {
       withVoice((v) {
         press(v);
         v.mic.silence();
@@ -185,21 +195,22 @@ void main() {
       });
     });
 
-    test('eight seconds of silence stops listening by itself', () {
+    test('five seconds with no answer stops listening and says so', () {
       withVoice((v) {
         press(v);
-        v.async.elapse(const Duration(seconds: 8));
-        expect(stateOf(v).phase, VoicePhase.noSpeech);
+        v.async.elapse(const Duration(seconds: 5));
+        expect(stateOf(v).phase, VoicePhase.noAnswer);
         expect(v.mic.recording, isFalse);
+        expect(v.mic.stops, 0);
       });
     });
 
-    test('speaking restarts the silence timer', () {
+    test('speaking keeps listening open until the speaker goes quiet', () {
       withVoice((v) {
         press(v);
-        v.async.elapse(const Duration(seconds: 7));
+        v.async.elapse(const Duration(seconds: 4));
         v.mic.speak();
-        v.async.elapse(const Duration(seconds: 7));
+        v.async.elapse(const Duration(milliseconds: 1500));
         expect(stateOf(v).phase, VoicePhase.listening);
       });
     });
@@ -230,7 +241,7 @@ void main() {
   group('interruptions', () {
     test('a phone call cuts the turn and discards the partial audio', () {
       withVoice((v) {
-        talkFor(v, const Duration(seconds: 2));
+        talkFor(v, const Duration(seconds: 1));
         v.mic.end(CaptureEnd.phoneCall);
         v.async.flushMicrotasks();
         expect(stateOf(v).phase, VoicePhase.interrupted);
@@ -241,9 +252,9 @@ void main() {
       });
     });
 
-    test('releasing the button after a call cut does not send anything', () {
+    test('tapping the button after a call cut does not send anything', () {
       withVoice((v) {
-        talkFor(v, const Duration(seconds: 2));
+        talkFor(v, const Duration(seconds: 1));
         v.mic.end(CaptureEnd.phoneCall);
         v.async.flushMicrotasks();
         release(v);
