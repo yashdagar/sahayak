@@ -15,7 +15,7 @@ void main() {
     await pumpApp(tester, probe: FakeHealthProbe(null));
 
     expect(find.text('Connecting to Sahayak'), findsOneWidget);
-    expect(find.textContaining('We check again every 5 seconds'), findsOneWidget);
+    expect(find.textContaining('Nothing you said is lost'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(ServerUnreachable).hitTestable(), findsOneWidget);
   });

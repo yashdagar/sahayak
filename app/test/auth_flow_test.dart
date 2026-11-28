@@ -172,7 +172,7 @@ void main() {
     expect(find.text('Connecting to Sahayak'), findsOneWidget);
   });
 
-  testWidgets('forgot password explains that email delivery is not set up', (tester) async {
+  testWidgets('forgot password says plainly that no link was sent', (tester) async {
     await pumpApp(tester);
     await tapText(tester, 'I already have an account');
     await tapText(tester, 'Forgot password?');
@@ -180,7 +180,7 @@ void main() {
     await enter(tester, 'Email', 'kamla@example.com');
     await tapText(tester, 'Send reset link');
 
-    expect(find.textContaining('Email delivery is not set up'), findsOneWidget);
+    expect(find.textContaining('We could not send a reset link right now'), findsOneWidget);
   });
 
   testWidgets('a saved session survives the server being down when the app opens', (tester) async {

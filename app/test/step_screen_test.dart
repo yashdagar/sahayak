@@ -101,7 +101,7 @@ void main() {
     expect(speaker.spoken, [greetingEn, greetingEn]);
   });
 
-  testWidgets('confirmed details move the progress count', (tester) async {
+  testWidgets('progress starts at a tenth and grows as details are confirmed', (tester) async {
     final chat = FakeConversationApi()
       ..reply = (_) => [
         (
@@ -115,11 +115,14 @@ void main() {
         ...asks('Are you a woman or a man?', field: 'gender'),
       ];
     await openChat(tester, conversations: chat);
-    expect(find.text('Details saved: 0'), findsOneWidget);
+    double bar() =>
+        tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value!;
+    expect(bar(), closeTo(0.1, 0.001));
+    expect(find.textContaining('saved'), findsNothing);
 
     await typeAnswer(tester, 'haan');
 
-    expect(find.text('Details saved: 1'), findsOneWidget);
+    expect(bar(), greaterThan(0.1));
   });
 
   testWidgets('buttons are hidden while the person is speaking', (tester) async {
