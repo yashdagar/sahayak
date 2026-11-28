@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/app.dart';
 import 'package:sahayak/core/connectivity/connectivity_controller.dart';
 import 'package:sahayak/core/design/theme.dart';
+import 'package:sahayak/core/language/language.dart';
 import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/auth/application/auth_controller.dart';
 import 'package:sahayak/features/auth/data/auth_api.dart';
@@ -59,7 +60,7 @@ class FakeAuthApi implements AuthApi {
     _maybeFail();
     final entry = accounts[email.toLowerCase()];
     if (entry == null || entry.$2 != password) {
-      throw const ApiException('Email or password is incorrect.', status: 401);
+      throw const ApiException(ApiProblem.wrongLogin, status: 401);
     }
     return _issue(entry.$1);
   }
@@ -73,7 +74,7 @@ class FakeAuthApi implements AuthApi {
     calls++;
     _maybeFail();
     if (accounts.containsKey(email.toLowerCase())) {
-      throw const ApiException('An account with this email already exists.', status: 409);
+      throw const ApiException(ApiProblem.emailTaken, status: 409);
     }
     final user = AppUser(id: 'u${accounts.length + 1}', name: name, email: email.toLowerCase());
     addAccount(user, password);
@@ -83,7 +84,7 @@ class FakeAuthApi implements AuthApi {
   @override
   Future<Session> refresh(String refreshToken) async {
     final user = validRefresh.remove(refreshToken);
-    if (user == null) throw const ApiException('Session expired.', status: 401);
+    if (user == null) throw const ApiException(ApiProblem.unknown, status: 401);
     return _issue(user);
   }
 
@@ -97,6 +98,8 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   MemorySessionStore? store,
   FakeHealthProbe? probe,
   FakeMicrophone? mic,
+  AppLanguage? language = AppLanguage.en,
+  MemoryLanguageStore? languageStore,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -111,6 +114,8 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         sessionStoreProvider.overrideWithValue(fakeStore),
         healthProbeProvider.overrideWithValue(probe ?? FakeHealthProbe()),
         microphoneProvider.overrideWithValue(mic ?? FakeMicrophone()),
+        initialLanguageProvider.overrideWithValue(language),
+        languageStoreProvider.overrideWithValue(languageStore ?? MemoryLanguageStore(language)),
       ],
       child: const SahayakApp(),
     ),

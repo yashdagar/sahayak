@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../tokens.dart';
 import 'app_logo.dart';
+import '../../../features/language/language_screen.dart';
+import '../../../l10n/app_localizations.dart';
 
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -10,7 +12,6 @@ class AuthScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.subtitle,
-    this.hindi,
     this.illustration,
     this.showBack = false,
     this.footer,
@@ -18,7 +19,6 @@ class AuthScaffold extends StatelessWidget {
 
   final String title;
   final String? subtitle;
-  final String? hindi;
   final String? illustration;
   final Widget child;
   final bool showBack;
@@ -43,12 +43,14 @@ class AuthScaffold extends StatelessWidget {
                         children: [
                           if (showBack)
                             IconButton(
-                              tooltip: 'Back',
+                              tooltip: AppLocalizations.of(context).back,
                               onPressed: () => Navigator.of(context).maybePop(),
                               icon: const Icon(Icons.arrow_back_rounded),
                             )
                           else
                             const AppLogo(),
+                          const Spacer(),
+                          const LanguageButton(),
                         ],
                       ),
                       if (illustration != null) ...[
@@ -57,10 +59,6 @@ class AuthScaffold extends StatelessWidget {
                       ],
                       const SizedBox(height: AppSpace.lg),
                       Text(title, style: AppText.title),
-                      if (hindi != null) ...[
-                        const SizedBox(height: AppSpace.xxs),
-                        Text(hindi!, style: AppText.hindi),
-                      ],
                       if (subtitle != null) ...[
                         const SizedBox(height: AppSpace.xs),
                         Text(

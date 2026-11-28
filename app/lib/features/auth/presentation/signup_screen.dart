@@ -14,6 +14,7 @@ import '../../../core/design/tokens.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_models.dart';
 import '../data/validation.dart';
+import '../../../l10n/app_localizations.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -63,18 +64,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AuthScaffold(
       showBack: true,
       illustration: AppIllustrations.signup,
-      title: 'Create your account',
-      hindi: 'अपना खाता बनाइए',
-      subtitle: 'One account keeps your details ready for every scheme.',
+      title: l.signupTitle,
+      subtitle: l.signupSubtitle,
       footer: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text('Have an account?', style: AppText.body.copyWith(color: AppColors.textSecondary)),
-          AppButton.ghost(label: 'Log in', onPressed: () => context.pushReplacement('/login')),
+          Text(l.haveAnAccount, style: AppText.body.copyWith(color: AppColors.textSecondary)),
+          AppButton.ghost(label: l.logIn, onPressed: () => context.pushReplacement('/login')),
         ],
       ),
       child: AutofillGroup(
@@ -84,51 +85,46 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_error != null) ...[
-                InlineMessage(message: _error!.message),
+                InlineMessage(message: _error!.message(l)),
                 const SizedBox(height: AppSpace.md),
               ],
               AppTextField(
-                label: 'Full name',
+                label: l.nameLabel,
                 controller: _name,
-                hint: 'Kamla Devi',
+                hint: l.nameHint,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
-                validator: validateName,
-                errorText: _error?.fieldErrors['name'],
+                validator: (v) => validateName(v, l),
+                errorText: _error?.fieldMessage('name', l),
               ),
               const SizedBox(height: AppSpace.md),
               AppTextField(
-                label: 'Email',
+                label: l.emailLabel,
                 controller: _email,
-                hint: 'name@example.com',
+                hint: l.emailHint,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                validator: validateEmail,
-                errorText: _error?.fieldErrors['email'],
+                validator: (v) => validateEmail(v, l),
+                errorText: _error?.fieldMessage('email', l),
               ),
               const SizedBox(height: AppSpace.md),
               AppTextField(
-                label: 'Password',
+                label: l.passwordLabel,
                 controller: _password,
                 obscure: true,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.newPassword],
-                validator: (v) => validateNewPassword(v, _email.text),
-                errorText: _error?.fieldErrors['password'],
+                validator: (v) => validateNewPassword(v, _email.text, l),
+                errorText: _error?.fieldMessage('password', l),
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: AppSpace.sm),
               PasswordStrength(password: _password.text, email: _email.text),
               const SizedBox(height: AppSpace.lg),
-              AppButton(label: 'Create account', loading: _busy, onPressed: _submit),
+              AppButton(label: l.createAccount, loading: _busy, onPressed: _submit),
               const SizedBox(height: AppSpace.sm),
-              Text(
-                'By continuing you agree to let Sahayak store your details on this account '
-                'to fill forms you approve.',
-                textAlign: TextAlign.center,
-                style: AppText.caption,
-              ),
+              Text(l.signupConsent, textAlign: TextAlign.center, style: AppText.caption),
             ],
           ),
         ),

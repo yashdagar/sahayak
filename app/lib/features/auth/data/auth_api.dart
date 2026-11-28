@@ -55,38 +55,37 @@ class HttpAuthApi implements AuthApi {
 
 ApiException toApiException(DioException error) {
   final response = error.response;
-  if (response == null) {
-    return const ApiException('Could not reach Sahayak. Check your internet and try again.');
-  }
+  if (response == null) return const ApiException(ApiProblem.unreachable);
   final status = response.statusCode;
   final data = response.data;
-  final fields = <String, String>{};
-  var message = switch (status) {
-    429 => 'Too many attempts. Please wait a minute and try again.',
-    423 => 'Too many failed attempts. Try again in 15 minutes.',
-    _ => 'Something went wrong. Please try again.',
+  final fields = <String, FieldProblem>{};
+  var problem = switch (status) {
+    429 => ApiProblem.tooManyRequests,
+    423 => ApiProblem.locked,
+    401 => ApiProblem.wrongLogin,
+    409 => ApiProblem.emailTaken,
+    _ => ApiProblem.unknown,
   };
   if (data is Map<String, dynamic>) {
-    final detail = data['detail'];
-    if (detail is String && status != 429) message = detail;
-    if (detail is List && detail.isNotEmpty) {
-      message = detail.join(' ');
-      fields['password'] = detail.first.toString();
+    if (data['detail'] is List) {
+      problem = ApiProblem.weakPassword;
+      fields['password'] = FieldProblem.password;
     }
     final rawFields = data['fields'];
     if (rawFields is List) {
       for (final f in rawFields.whereType<Map<String, dynamic>>()) {
         final name = f['field'] as String? ?? '';
-        if (name.isNotEmpty) fields[name] = _friendlyField(name);
+        if (name.isNotEmpty) fields[name] = _fieldProblem(name);
       }
-      if (fields.isNotEmpty) message = 'Please fix the highlighted fields.';
+      if (fields.isNotEmpty) problem = ApiProblem.invalidFields;
     }
   }
-  return ApiException(message, status: status, fieldErrors: fields);
+  return ApiException(problem, status: status, fieldErrors: fields);
 }
 
-String _friendlyField(String name) => switch (name) {
-  'email' => 'Enter a valid email, like name@example.com',
-  'name' => 'Enter your name',
-  _ => 'Check this field',
+FieldProblem _fieldProblem(String name) => switch (name) {
+  'email' => FieldProblem.email,
+  'name' => FieldProblem.name,
+  'password' => FieldProblem.password,
+  _ => FieldProblem.other,
 };

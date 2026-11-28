@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 class AppUser {
   const AppUser({required this.id, required this.name, required this.email});
 
@@ -28,15 +30,47 @@ class Session {
   final String refreshToken;
 }
 
+enum ApiProblem {
+  unreachable,
+  tooManyRequests,
+  locked,
+  wrongLogin,
+  emailTaken,
+  weakPassword,
+  invalidFields,
+  unknown,
+}
+
+enum FieldProblem { email, name, password, other }
+
 class ApiException implements Exception {
-  const ApiException(this.message, {this.status, this.fieldErrors = const {}});
+  const ApiException(this.problem, {this.status, this.fieldErrors = const {}});
 
-  final String message;
+  final ApiProblem problem;
   final int? status;
-  final Map<String, String> fieldErrors;
+  final Map<String, FieldProblem> fieldErrors;
 
-  bool get isNetwork => status == null;
+  bool get isNetwork => problem == ApiProblem.unreachable;
+
+  String message(AppLocalizations l) => switch (problem) {
+    ApiProblem.unreachable => l.errorUnreachable,
+    ApiProblem.tooManyRequests => l.errorTooMany,
+    ApiProblem.locked => l.errorLocked,
+    ApiProblem.wrongLogin => l.errorWrongLogin,
+    ApiProblem.emailTaken => l.errorEmailTaken,
+    ApiProblem.weakPassword => l.errorWeakPassword,
+    ApiProblem.invalidFields => l.errorFixFields,
+    ApiProblem.unknown => l.errorGeneric,
+  };
+
+  String? fieldMessage(String field, AppLocalizations l) => switch (fieldErrors[field]) {
+    FieldProblem.email => l.emailInvalid,
+    FieldProblem.name => l.nameRequired,
+    FieldProblem.password => l.errorWeakPassword,
+    FieldProblem.other => l.checkField,
+    null => null,
+  };
 
   @override
-  String toString() => message;
+  String toString() => '$problem ($status)';
 }

@@ -7,12 +7,15 @@ import '../../core/design/theme.dart';
 import '../../core/design/tokens.dart';
 import '../auth/application/auth_controller.dart';
 import '../voice/presentation/voice_panel.dart';
+import '../../l10n/app_localizations.dart';
+import '../language/language_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final user = ref.watch(authControllerProvider).value?.user;
     return Scaffold(
       body: SafeArea(
@@ -28,17 +31,18 @@ class HomeScreen extends ConsumerWidget {
                     children: [
                       const AppLogo(),
                       const Spacer(),
+                      const LanguageButton(),
                       IconButton(
-                        tooltip: 'Log out',
+                        tooltip: l.logOut,
                         onPressed: () => ref.read(authControllerProvider.notifier).logout(),
                         icon: const Icon(Icons.logout_rounded, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpace.xl),
-                  Text('Namaste, ${user?.firstName ?? ''}', style: AppText.title),
+                  Text(l.homeGreeting(user?.firstName ?? ''), style: AppText.title),
                   const SizedBox(height: AppSpace.xxs),
-                  Text('नमस्ते! बताइए, आपकी क्या मदद करूँ?', style: AppText.hindi),
+                  Text(l.homePrompt, style: AppText.body.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: AppSpace.lg),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -58,12 +62,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpace.xl),
                   const VoicePanel(),
                   const SizedBox(height: AppSpace.sm),
-                  Text(
-                    'Tell Sahayak about yourself in your own words. It will find the schemes '
-                    'you qualify for.',
-                    textAlign: TextAlign.center,
-                    style: AppText.caption,
-                  ),
+                  Text(l.homeHint, textAlign: TextAlign.center, style: AppText.caption),
                 ],
               ),
             ),

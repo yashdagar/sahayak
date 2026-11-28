@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../features/auth/data/validation.dart';
+import '../../../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../tokens.dart';
 
@@ -12,6 +13,7 @@ class PasswordStrength extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final checks = passwordChecks(password, email);
     final met = checks.where((c) => c.met).length;
     return Column(
@@ -48,7 +50,7 @@ class PasswordStrength extends StatelessWidget {
                 const SizedBox(width: AppSpace.xs),
                 Expanded(
                   child: Text(
-                    check.label,
+                    check.label(l),
                     style: AppText.caption.copyWith(
                       color: check.met ? AppColors.textPrimary : AppColors.textSecondary,
                     ),

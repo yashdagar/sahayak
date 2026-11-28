@@ -49,6 +49,7 @@ It runs exactly what CI runs: ruff, ruff format, mypy strict and pytest for the 
 - No comments in code, including tests. Put the reasoning in the commit message.
 - Commit messages: a short imperative subject, and the why in the body when it is not obvious.
 - Docs, UI text and messages: no em dashes or en dashes; use a hyphen or a comma.
+- App text: never hard-code a user-facing string. Add it to both `app/lib/l10n/app_en.arb` and `app/lib/l10n/app_hi.arb` and read it with `AppLocalizations.of(context)`. A test fails if a key is missing or left untranslated in Hindi.
 - Python: add dependencies only with `uv add`; type everything (mypy strict); async all the way down.
 - Tests check behaviour through the public interface (inputs, outputs, HTTP responses, emitted events), one behaviour per test, with a name that states it. Fake only the boundaries: the language model, speech, SMS, the clock, Redis (`fakeredis`). Never call a real external service in tests.
 

@@ -1,8 +1,18 @@
-class PasswordCheck {
-  const PasswordCheck(this.label, this.met);
+import '../../../l10n/app_localizations.dart';
 
-  final String label;
+enum PasswordRule { length, letterAndNumber, notCommon }
+
+class PasswordCheck {
+  const PasswordCheck(this.rule, this.met);
+
+  final PasswordRule rule;
   final bool met;
+
+  String label(AppLocalizations l) => switch (rule) {
+    PasswordRule.length => l.ruleLength,
+    PasswordRule.letterAndNumber => l.ruleLetterNumber,
+    PasswordRule.notCommon => l.ruleNotCommon,
+  };
 }
 
 const _common = {
@@ -29,13 +39,13 @@ final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 List<PasswordCheck> passwordChecks(String password, String email) {
   final local = email.split('@').first.toLowerCase();
   return [
-    PasswordCheck('At least 8 characters', password.length >= 8),
+    PasswordCheck(PasswordRule.length, password.length >= 8),
     PasswordCheck(
-      'A letter and a number',
+      PasswordRule.letterAndNumber,
       RegExp('[A-Za-z]').hasMatch(password) && RegExp(r'\d').hasMatch(password),
     ),
     PasswordCheck(
-      'Not a common password or your email name',
+      PasswordRule.notCommon,
       password.isNotEmpty &&
           !_common.contains(password.toLowerCase()) &&
           !(local.length >= 4 && password.toLowerCase().contains(local)),
@@ -43,29 +53,29 @@ List<PasswordCheck> passwordChecks(String password, String email) {
   ];
 }
 
-String? validateName(String? value) {
+String? validateName(String? value, AppLocalizations l) {
   final v = value?.trim() ?? '';
-  if (v.isEmpty) return 'Enter your name';
-  if (v.length > 80) return 'Use 80 characters or fewer';
+  if (v.isEmpty) return l.nameRequired;
+  if (v.length > 80) return l.nameTooLong;
   return null;
 }
 
-String? validateEmail(String? value) {
+String? validateEmail(String? value, AppLocalizations l) {
   final v = value?.trim() ?? '';
-  if (v.isEmpty) return 'Enter your email';
-  if (!_emailPattern.hasMatch(v)) return 'Enter a valid email, like name@example.com';
+  if (v.isEmpty) return l.emailRequired;
+  if (!_emailPattern.hasMatch(v)) return l.emailInvalid;
   return null;
 }
 
-String? validateLoginPassword(String? value) {
-  if ((value ?? '').isEmpty) return 'Enter your password';
+String? validateLoginPassword(String? value, AppLocalizations l) {
+  if ((value ?? '').isEmpty) return l.passwordRequired;
   return null;
 }
 
-String? validateNewPassword(String? value, String email) {
+String? validateNewPassword(String? value, String email, AppLocalizations l) {
   final v = value ?? '';
-  if (v.isEmpty) return 'Choose a password';
-  if (v.length > 128) return 'Use 128 characters or fewer';
+  if (v.isEmpty) return l.passwordChoose;
+  if (v.length > 128) return l.passwordTooLong;
   final unmet = passwordChecks(v, email).where((c) => !c.met).toList();
-  return unmet.isEmpty ? null : unmet.first.label;
+  return unmet.isEmpty ? null : unmet.first.label(l);
 }
