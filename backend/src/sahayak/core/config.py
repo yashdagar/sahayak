@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     sarvam_api_key: str | None = None
     openai_api_key: str | None = None
+    sms_api_key: str | None = None
 
     @field_validator("jwt_secret")
     @classmethod
@@ -46,6 +47,7 @@ class Settings(BaseSettings):
             "sarvam": bool(self.sarvam_api_key),
             "llm": bool(self.openai_api_key),
             "memory": bool(self.openai_api_key),
+            "sms": bool(self.sms_api_key),
         }
 
 

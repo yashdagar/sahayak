@@ -75,6 +75,7 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 - `CORS_ORIGINS`: comma-separated origins allowed to call the API directly.
 - `SARVAM_API_KEY`: enables Sarvam speech-to-text and text-to-speech.
 - `OPENAI_API_KEY`: enables the LLM agents and Mem0 memory.
+- `SMS_API_KEY`: sends the application OTP by SMS. Without it, development shows a demo code on screen and production says "SMS key not set".
 
 ## Architecture
 
