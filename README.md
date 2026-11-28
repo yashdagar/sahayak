@@ -80,7 +80,7 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 ## Architecture
 
 - `app/`: Flutter app for web, Android and iOS. Riverpod state, go_router navigation, and a design system in `lib/core/design` (tokens, type scale, buttons, fields, messages). Light theme, black reserved for the main action, saffron as the single accent.
-- `backend/`: FastAPI service in Python 3.12, managed with uv.
+- `backend/`: FastAPI service in Python 3.12, managed with uv. Data model, multi-person accounts and the form catalog: [docs/data-model.md](docs/data-model.md). Agent skeleton: [docs/agents.md](docs/agents.md).
 - `docker-compose.yml`: Postgres (users, conversations, applications), Redis (sessions, rate limits, idempotency), the API, and nginx serving the Flutter web build on port 3000 with `/api` proxied to the backend.
 
 ## Security

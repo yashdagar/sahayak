@@ -2,6 +2,8 @@
 
 The backend has base classes only. No concrete states, intents or prompts are defined yet; they are added per use case on top of these.
 
+Where facts are stored, and how a session decides which person it is for: [data-model.md](data-model.md).
+
 ## Rules that do not change
 
 - Eligibility is decided only by `sahayak.eligibility.engine`. An agent may explain a result, never produce one.

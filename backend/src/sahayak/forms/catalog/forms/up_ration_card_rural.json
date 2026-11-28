@@ -1,0 +1,415 @@
+{
+ "id": "up_ration_card_rural",
+ "version": 1,
+ "scheme_id": "up_ration_card",
+ "state": "UP",
+ "title_hi": "राष्ट्रीय खाद्य सुरक्षा अधिनियम-2013 के अंतर्गत पात्र गृहस्थी सत्यापन प्रपत्र (ग्रामीण)",
+ "title_en": "Eligible household verification form under the National Food Security Act 2013 (rural)",
+ "portal_url": "https://fcs.up.gov.in",
+ "applies_to": "household",
+ "head_rule_hi": "18 वर्ष या उससे अधिक उम्र की सबसे बड़ी महिला गृहस्थी की मुखिया होगी। ऐसी महिला न हो तो सबसे बड़ा पुरुष मुखिया होगा, और किसी महिला सदस्य के 18 वर्ष की होने पर वह मुखिया बनेगी।",
+ "head_rule_en": "The eldest woman aged 18 or more is the head of the household. If there is none, the eldest man is head until a woman member turns 18, when she becomes head.",
+ "sections": [
+  {
+   "id": "head",
+   "title_hi": "भाग-क: मुखिया का विवरण",
+   "title_en": "Part A: head of household",
+   "fields": [
+    {
+     "key": "full_name_hi",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "full_name_en",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "father_name_hi",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "father_name_en",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "husband_name_hi",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "husband_name_en",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "social_category",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "mobile",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "bank_name",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "bank_branch",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "ifsc",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "bank_account_number",
+     "subject": "head",
+     "required": true
+    },
+    {
+     "key": "aadhaar_number",
+     "subject": "head",
+     "required": true,
+     "note_en": "Aadhaar number or enrolment number is compulsory; the citizen gives it at the counter, Sahayak never stores it."
+    },
+    {
+     "key": "aadhaar_enrolment_id",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "voter_id_number",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "gender",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "occupation",
+     "subject": "head",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "residence",
+   "title_hi": "भाग-ख: जन्म तिथि और वर्तमान निवास",
+   "title_en": "Part B: date of birth and current address",
+   "fields": [
+    {
+     "key": "date_of_birth",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "age",
+     "subject": "head",
+     "required": false
+    },
+    {
+     "key": "house_number",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "village",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "gram_panchayat",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "development_block",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "tehsil",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "district",
+     "subject": "household",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "permanent",
+   "title_hi": "स्थायी निवास विवरण",
+   "title_en": "Permanent address",
+   "fields": [
+    {
+     "key": "permanent_house_number",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_building",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_locality",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_landmark",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_ward",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_block",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_town",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "permanent_district",
+     "subject": "household",
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "household",
+   "title_hi": "परिवार, राशन और गैस",
+   "title_en": "Household, ration shop and gas",
+   "fields": [
+    {
+     "key": "fair_price_shop_dealer",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "household_annual_income",
+     "subject": "household",
+     "required": true
+    },
+    {
+     "key": "has_gas_connection",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "gas_connection_type",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "gas_connection_number",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "gas_agency",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "gas_company",
+     "subject": "household",
+     "required": false
+    },
+    {
+     "key": "email",
+     "subject": "head",
+     "required": false
+    }
+   ]
+  }
+ ],
+ "repeating": [
+  {
+   "id": "family_members",
+   "title_hi": "परिवार का विवरण",
+   "title_en": "Family members",
+   "subject": "member",
+   "max_rows": null,
+   "columns": [
+    {
+     "key": "full_name_hi",
+     "subject": "member",
+     "required": true
+    },
+    {
+     "key": "father_or_husband_name_hi",
+     "subject": "member",
+     "required": false
+    },
+    {
+     "key": "gender",
+     "subject": "member",
+     "required": false
+    },
+    {
+     "key": "relation_to_head",
+     "subject": "member",
+     "required": false
+    },
+    {
+     "key": "date_of_birth",
+     "subject": "member",
+     "required": false
+    },
+    {
+     "key": "aadhaar_number",
+     "subject": "member",
+     "required": false,
+     "note_en": "Given at the counter; never stored."
+    },
+    {
+     "key": "annual_income",
+     "subject": "member",
+     "required": false
+    }
+   ]
+  }
+ ],
+ "eligibility": [
+  {
+   "key": "income_tax_payer",
+   "effect": "exclude_if_true"
+  },
+  {
+   "key": "owns_four_wheeler",
+   "effect": "exclude_if_true"
+  },
+  {
+   "key": "owns_tractor",
+   "effect": "exclude_if_true"
+  },
+  {
+   "key": "owns_harvester",
+   "effect": "exclude_if_true"
+  },
+  {
+   "key": "owns_air_conditioner",
+   "effect": "exclude_if_true"
+  },
+  {
+   "key": "owns_generator_5kva",
+   "effect": "exclude_if_true"
+  },
+  {
+   "key": "irrigated_land_acres",
+   "effect": "exclude_if_above",
+   "threshold": null
+  },
+  {
+   "key": "arms_licences",
+   "effect": "exclude_if_above",
+   "threshold": 0
+  },
+  {
+   "key": "livelihood_beggar",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "livelihood_domestic_worker",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "livelihood_cobbler",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "livelihood_vendor_or_rickshaw",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "has_leprosy_cancer_or_aids",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "orphan_children",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "sanitation_worker",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "daily_wage_labourer",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "landless_labourer_family",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "below_poverty_line",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "abandoned_woman",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "head_destitute_no_adult_male",
+   "effect": "include_if_true"
+  },
+  {
+   "key": "houseless_or_kutcha_30sqm",
+   "effect": "include_if_true"
+  }
+ ],
+ "documents": [
+  {
+   "id": "head_photo",
+   "label_hi": "परिवार की मुखिया की फोटो",
+   "label_en": "Photo of the head of household",
+   "required": true
+  },
+  {
+   "id": "bank_passbook_first_page",
+   "label_hi": "बैंक पासबुक के प्रथम पृष्ठ की प्रति",
+   "label_en": "Copy of the first page of the bank passbook",
+   "required": true
+  },
+  {
+   "id": "aadhaar_copy",
+   "label_hi": "आधार कार्ड की कॉपी",
+   "label_en": "Copy of the Aadhaar card",
+   "required": true
+  },
+  {
+   "id": "family_photo",
+   "label_hi": "मुखिया सहित परिवार के सभी सदस्यों की फोटो",
+   "label_en": "Photo of all family members with the head",
+   "required": true
+  }
+ ],
+ "source": {
+  "url": "https://fcs.up.gov.in/PDF/RC_Form_rural.pdf",
+  "read_on": "2026-11-28",
+  "method": "Read field by field from the official scanned form (both pages).",
+  "verified": true
+ }
+}
