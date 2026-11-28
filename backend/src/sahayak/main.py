@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from sahayak.agents.providers.select import language_model
 from sahayak.auth.routes import router as auth_router
 from sahayak.auth.service import AuthError
 from sahayak.core.config import Settings, get_settings
@@ -23,6 +24,7 @@ from sahayak.core.middleware import (
 from sahayak.core.models import load_models
 from sahayak.core.rate_limit import SlidingWindowLimiter
 from sahayak.core.redis import create_redis
+from sahayak.dialog.model_understanding import ModelUnderstander
 from sahayak.dialog.routes import router as dialog_router
 from sahayak.dialog.understanding import (
     NoModelUnderstander,
@@ -36,6 +38,12 @@ from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
 
 load_models()
+
+
+def default_understander(settings: Settings) -> Understander:
+    if not settings.has_llm:
+        return NoModelUnderstander()
+    return ModelUnderstander(language_model(settings))
 
 
 def create_app(
@@ -66,7 +74,7 @@ def create_app(
     app.state.db = Database(settings.database_url)
     app.state.redis = redis_client
     app.state.limiter = SlidingWindowLimiter(redis_client)
-    app.state.understander = understander or NoModelUnderstander()
+    app.state.understander = understander or default_understander(settings)
 
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GlobalRateLimitMiddleware)

@@ -7,7 +7,7 @@ import pytest
 from sahayak.dialog.engine import DialogState, Event, Kind, Phase, start, step
 from sahayak.dialog.understanding import Command, Extraction, Reply
 from tests.conftest import MakeClient, signup
-from tests.scripted import NO, NOTHING, YES, ScriptedUnderstander, meaning
+from tests.scripted import KAMLA_NAME, NO, NOTHING, YES, ScriptedUnderstander, meaning
 
 
 def said(events: list[Event]) -> list[dict[str, Any]]:
@@ -18,7 +18,21 @@ def last_said(events: list[Event]) -> dict[str, Any]:
     return said(events)[-1]
 
 
+def named() -> DialogState:
+    state, _ = start()
+    for line in (KAMLA_NAME, YES):
+        state, _ = step(state, line)
+    return state
+
+
 def talk(*lines: Extraction) -> tuple[DialogState, list[Event]]:
+    state, events = named(), list[Event]()
+    for line in lines:
+        state, events = step(state, line)
+    return state, events
+
+
+def from_start(*lines: Extraction) -> tuple[DialogState, list[Event]]:
     state, events = start()
     for line in lines:
         state, events = step(state, line)
@@ -197,7 +211,7 @@ def test_a_young_married_man_gets_a_clear_no_without_needless_questions() -> Non
 
 
 def test_only_questions_that_can_change_the_answer_are_asked() -> None:
-    state, _ = start()
+    state = named()
     asked = []
     for line in (
         meaning(age=30, gender="male", area="urban"),
@@ -209,6 +223,83 @@ def test_only_questions_that_can_change_the_answer_are_asked() -> None:
         asked += [p.get("field") for p in said(events) if p["kind"] == Kind.question]
 
     assert asked == ["owns_cultivable_land"]
+
+
+def test_the_greeting_asks_for_the_name_first() -> None:
+    state, events = start()
+
+    assert state.asking == "name"
+    assert last_said(events)["field"] == "name"
+    assert last_said(events)["hi"].endswith("आपका नाम क्या है?")
+
+
+def test_the_name_is_read_back_in_devanagari_and_latin_before_it_is_kept() -> None:
+    state, events = from_start(KAMLA_NAME)
+
+    assert state.phase == Phase.readback
+    assert state.name is None
+    assert last_said(events)["hi"] == "मैंने समझा: आपका नाम कमला देवी है। क्या यह सही है?"
+    assert last_said(events)["en"] == "I understood: your name is Kamla Devi. Is that right?"
+
+
+def test_yes_keeps_the_name_and_moves_to_the_facts() -> None:
+    state, events = from_start(KAMLA_NAME, YES)
+
+    assert state.name is not None
+    assert state.name.en == "Kamla Devi"
+    assert last_said(events)["field"] == "gender"
+
+
+def test_a_wrong_name_is_asked_again_slowly() -> None:
+    state, events = from_start(meaning(name=("कमल", "Kamal")), NO)
+
+    assert state.name is None
+    assert state.asking == "name"
+    assert "धीरे-धीरे" in last_said(events)["hi"]
+
+
+def test_a_second_wrong_name_asks_to_spell_it_or_type_it() -> None:
+    _, events = from_start(meaning(name=("कमल", "Kamal")), NO, meaning(name=("कोमल", "Komal")), NO)
+
+    assert "एक-एक अक्षर" in last_said(events)["hi"]
+    assert "type it below" in last_said(events)["en"]
+
+
+def test_a_corrected_name_in_the_same_breath_is_read_back_again() -> None:
+    state, events = from_start(
+        meaning(name=("कमल", "Kamal")), meaning(reply=Reply.no, name=("कमला", "Kamla"))
+    )
+
+    assert state.pending["name"] == {"hi": "कमला", "en": "Kamla"}
+    assert "कमला" in last_said(events)["hi"]
+
+
+def test_the_confirmed_name_is_part_of_the_profile_update() -> None:
+    _, events = from_start(KAMLA_NAME, YES)
+
+    update = next(e for e in reversed(events) if e.type == "profile.updated")
+    assert update.payload["profile"]["name"] == {"hi": "कमला देवी", "en": "Kamla Devi"}
+
+
+def test_repeating_the_confirmed_name_does_not_read_it_back_again() -> None:
+    state, events = talk(meaning(name=("कमला देवी", "Kamla Devi"), age=64))
+
+    assert state.pending == {"age": 64}
+    assert "नाम" not in last_said(events)["hi"]
+
+
+def test_repeating_a_confirmed_fact_is_not_asked_about_again() -> None:
+    state, events = talk(meaning(age=64), YES, meaning(age=64))
+
+    assert state.pending == {}
+    assert last_said(events)["kind"] == Kind.clarify
+
+
+def test_a_no_that_also_sounds_like_cancel_is_only_a_no() -> None:
+    state, events = talk(meaning(age=64), meaning(reply=Reply.no, command=Command.cancel))
+
+    assert state.phase == Phase.asking
+    assert last_said(events)["field"] == "age"
 
 
 def test_state_survives_a_json_round_trip() -> None:
@@ -226,7 +317,7 @@ async def bearer(client: httpx.AsyncClient, email: str = "kamla@example.com") ->
 
 
 def script() -> ScriptedUnderstander:
-    return ScriptedUnderstander({"opening": OPENING, "haan": YES})
+    return ScriptedUnderstander({"opening": OPENING, "haan": YES, "kamla": KAMLA_NAME})
 
 
 @pytest.fixture
@@ -301,10 +392,10 @@ async def test_the_understander_is_told_which_question_is_being_answered(
     headers = await bearer(client)
     cid = await new_conversation(client, headers)
 
-    await client.post(f"/api/conversations/{cid}/turns", json={"text": "opening"}, headers=headers)
-    await client.post(f"/api/conversations/{cid}/turns", json={"text": "haan"}, headers=headers)
+    for text in ("kamla", "haan"):
+        await client.post(f"/api/conversations/{cid}/turns", json={"text": text}, headers=headers)
 
-    assert understander.views[0].expecting is None
+    assert understander.views[0].expecting == "name"
     assert understander.views[1].phase == "readback"
 
 

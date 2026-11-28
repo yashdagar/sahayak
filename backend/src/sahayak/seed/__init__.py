@@ -12,7 +12,7 @@ from sahayak.core.config import Settings
 from sahayak.core.db import Database
 from sahayak.dialog.engine import start, step
 from sahayak.dialog.models import Conversation, ConversationEvent
-from sahayak.dialog.understanding import Extraction, Reply
+from sahayak.dialog.understanding import Extraction, Name, Reply
 from sahayak.eligibility.schemes import Field
 
 DEMO_FILE = Path(__file__).with_name("demo.json")
@@ -21,9 +21,14 @@ DEMO_FILE = Path(__file__).with_name("demo.json")
 class DemoTurn(BaseModel):
     facts: dict[str, Any] = {}
     reply: Reply | None = None
+    name: dict[str, str] | None = None
 
     def extraction(self) -> Extraction:
-        return Extraction(facts=cast(dict[Field, object], dict(self.facts)), reply=self.reply)
+        return Extraction(
+            facts=cast(dict[Field, object], dict(self.facts)),
+            reply=self.reply,
+            name=Name(**self.name) if self.name else None,
+        )
 
 
 class DemoAccount(BaseModel):

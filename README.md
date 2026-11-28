@@ -56,7 +56,7 @@ Video: coming soon.
 
 ## Live app
 
-- Web: https://sahayak-voice.netlify.app. Netlify serves the Flutter build and forwards `/api/` to the backend at https://sahayak-api-iecz.onrender.com.
+- Web: https://sahayak-voice.netlify.app. Netlify serves the Flutter build and forwards `/api/` to the backend on Azure Container Apps at https://sahayak-api.wittyground-00d27ea7.malaysiawest.azurecontainerapps.io (Malaysia West, Neon database, Upstash Redis). The Render service at https://sahayak-api-iecz.onrender.com stays as a fallback.
 - Backend: Render free tier from [render.yaml](render.yaml) (API and Key Value), with Postgres on Neon free tier, which does not expire. The free API sleeps after 15 idle minutes, so the page pings `/api/health` as soon as it loads to start waking it while Flutter boots.
 
 ## Run it locally

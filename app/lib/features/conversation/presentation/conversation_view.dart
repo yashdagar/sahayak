@@ -407,6 +407,7 @@ class _Appear extends StatelessWidget {
 }
 
 String factLabel(String field, AppLocalizations l) => switch (field) {
+  'name' => l.factName,
   'age' => l.factAge,
   'gender' => l.factGender,
   'marital_status' => l.factMaritalStatus,
@@ -420,6 +421,7 @@ String factLabel(String field, AppLocalizations l) => switch (field) {
 };
 
 const factFields = [
+  'name',
   'age',
   'gender',
   'marital_status',
@@ -432,6 +434,7 @@ const factFields = [
 ];
 
 String factValue(String field, Object? value, AppLocalizations l) => switch ((field, value)) {
+  ('name', {'hi': final String hi, 'en': final String en}) => l.localeName == 'hi' ? hi : en,
   ('gender', 'female') => l.valueWoman,
   ('gender', _) => l.valueMan,
   ('marital_status', 'widow') => l.valueWidow,

@@ -141,6 +141,33 @@ void main() {
     expect(find.text('64'), findsOneWidget);
   });
 
+  for (final (language, label, shown) in [
+    (AppLanguage.en, 'Name', 'Kamla Devi'),
+    (AppLanguage.hi, 'नाम', 'कमला देवी'),
+  ]) {
+    testWidgets('a name being read back is shown in ${language.name} script', (tester) async {
+      final chat = FakeConversationApi()
+        ..reply = (_) => [
+          (
+            'profile.updated',
+            {
+              'profile': <String, dynamic>{},
+              'pending': {
+                'name': {'hi': 'कमला देवी', 'en': 'Kamla Devi'},
+              },
+              'unknown': <String>[],
+            },
+          ),
+        ];
+      await openChat(tester, conversations: chat, language: language);
+
+      await typeAnswer(tester, 'mera naam kamla devi hai');
+
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(shown), findsOneWidget);
+    });
+  }
+
   testWidgets('losing the server mid-turn blocks the app, then sends the same turn once', (
     tester,
   ) async {

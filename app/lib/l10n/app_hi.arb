@@ -104,6 +104,7 @@
   "notEligible": "योग्य नहीं",
   "onlyOnePension": "दोनों पेंशन में से एक ही मिलती है",
   "rulesSource": "नियम: {url}",
+  "factName": "नाम",
   "factAge": "उम्र",
   "factGender": "लिंग",
   "factMaritalStatus": "वैवाहिक स्थिति",
