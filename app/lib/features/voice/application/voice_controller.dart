@@ -1,12 +1,14 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/microphone.dart';
+import '../data/platform_speech.dart';
+import '../../../core/language/language.dart';
 
 enum VoicePhase {
   checking,
+  unsupported,
   explainPermission,
   requestingPermission,
   denied,
@@ -19,7 +21,7 @@ enum VoicePhase {
   interrupted,
 }
 
-enum Interruption { phoneCall, background, deviceChanged, failed }
+enum Interruption { phoneCall, background, deviceChanged, offline, failed }
 
 class VoiceConfig {
   const VoiceConfig({
@@ -40,14 +42,16 @@ class VoiceState {
     required this.phase,
     this.interruption,
     this.level = 0,
-    this.recording,
+    this.heard,
+    this.partial = '',
     this.heardSpeech = false,
   });
 
   final VoicePhase phase;
   final Interruption? interruption;
   final double level;
-  final Uint8List? recording;
+  final Heard? heard;
+  final String partial;
   final bool heardSpeech;
 
   bool get canListen => const {
@@ -57,17 +61,19 @@ class VoiceState {
     VoicePhase.interrupted,
   }.contains(phase);
 
-  VoiceState copyWith({double? level, bool? heardSpeech}) => VoiceState(
+  VoiceState copyWith({double? level, String? partial, bool? heardSpeech}) => VoiceState(
     phase: phase,
     interruption: interruption,
     level: level ?? this.level,
-    recording: recording,
+    heard: heard,
+    partial: partial ?? this.partial,
     heardSpeech: heardSpeech ?? this.heardSpeech,
   );
 }
 
 final microphoneProvider = Provider<Microphone>((ref) {
-  final mic = RecordMicrophone();
+  final language = ref.watch(languageControllerProvider) ?? AppLanguage.hi;
+  final mic = PlatformSpeechMicrophone(localeId: language.recognitionLocale);
   ref.onDispose(mic.dispose);
   return mic;
 });
@@ -85,6 +91,7 @@ class VoiceController extends Notifier<VoiceState> {
   Timer? _silenceTimer;
   Timer? _maxTurnTimer;
   StreamSubscription<double>? _levels;
+  StreamSubscription<String>? _partials;
   StreamSubscription<CaptureEnd>? _endings;
 
   @override
@@ -97,6 +104,10 @@ class VoiceController extends Notifier<VoiceState> {
   }
 
   Future<void> _check() async {
+    if (!await _mic.isSupported()) {
+      if (ref.mounted && state.phase == VoicePhase.checking) _go(VoicePhase.unsupported);
+      return;
+    }
     final granted = await _mic.hasPermission();
     if (!ref.mounted || state.phase != VoicePhase.checking) return;
     _go(granted ? VoicePhase.ready : VoicePhase.explainPermission);
@@ -122,6 +133,7 @@ class VoiceController extends Notifier<VoiceState> {
     _go(VoicePhase.listening);
     _held = false;
     _levels = _mic.levels.listen(_onLevel);
+    _partials = _mic.partials.listen(_onPartial);
     _endings = _mic.endings.listen((end) => _interrupt(_fromCapture(end)));
     try {
       await _mic.start();
@@ -151,15 +163,19 @@ class VoiceController extends Notifier<VoiceState> {
       _go(VoicePhase.noSpeech);
       return;
     }
-    final Uint8List audio;
+    final Heard result;
     try {
-      audio = await _mic.stop();
+      result = await _mic.stop();
     } on Object {
       _go(VoicePhase.interrupted, interruption: Interruption.failed);
       return;
     }
     if (!ref.mounted) return;
-    state = VoiceState(phase: VoicePhase.processing, recording: audio);
+    if (result.isEmpty) {
+      _go(VoicePhase.noSpeech);
+      return;
+    }
+    state = VoiceState(phase: VoicePhase.processing, heard: result);
   }
 
   void finishProcessing() {
@@ -175,6 +191,12 @@ class VoiceController extends Notifier<VoiceState> {
     final speaking = level >= _config.speechLevel;
     if (speaking) _armSilence();
     state = state.copyWith(level: level, heardSpeech: state.heardSpeech || speaking);
+  }
+
+  void _onPartial(String text) {
+    if (state.phase != VoicePhase.listening || text.trim().isEmpty) return;
+    _armSilence();
+    state = state.copyWith(partial: text, heardSpeech: true);
   }
 
   void _armSilence() {
@@ -201,6 +223,7 @@ class VoiceController extends Notifier<VoiceState> {
   Interruption _fromCapture(CaptureEnd end) => switch (end) {
     CaptureEnd.phoneCall => Interruption.phoneCall,
     CaptureEnd.deviceChanged => Interruption.deviceChanged,
+    CaptureEnd.offline => Interruption.offline,
     CaptureEnd.failed => Interruption.failed,
   };
 
@@ -217,8 +240,10 @@ class VoiceController extends Notifier<VoiceState> {
 
   void _unsubscribe() {
     unawaited(_levels?.cancel());
+    unawaited(_partials?.cancel());
     unawaited(_endings?.cancel());
     _levels = null;
+    _partials = null;
     _endings = null;
   }
 

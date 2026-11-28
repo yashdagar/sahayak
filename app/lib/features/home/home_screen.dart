@@ -1,13 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/design/assets.dart';
 import '../../core/design/components/app_logo.dart';
 import '../../core/design/theme.dart';
 import '../../core/design/tokens.dart';
 import '../auth/application/auth_controller.dart';
-import '../voice/presentation/voice_panel.dart';
 import '../../l10n/app_localizations.dart';
+import '../conversation/presentation/conversation_view.dart';
 import '../language/language_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -21,16 +20,27 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSize.maxContentWidth),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpace.page),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+            constraints: const BoxConstraints(maxWidth: AppSize.maxContentWidth + 80),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.page,
+                    AppSpace.sm,
+                    AppSpace.xs,
+                    AppSpace.xs,
+                  ),
+                  child: Row(
                     children: [
                       const AppLogo(),
-                      const Spacer(),
+                      const SizedBox(width: AppSpace.sm),
+                      Expanded(
+                        child: Text(
+                          l.homeGreeting(user?.firstName ?? ''),
+                          style: AppText.bodyStrong,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       const LanguageButton(),
                       IconButton(
                         tooltip: l.logOut,
@@ -39,32 +49,10 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpace.xl),
-                  Text(l.homeGreeting(user?.firstName ?? ''), style: AppText.title),
-                  const SizedBox(height: AppSpace.xxs),
-                  Text(l.homePrompt, style: AppText.body.copyWith(color: AppColors.textSecondary)),
-                  const SizedBox(height: AppSpace.lg),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
-                      child: ColoredBox(
-                        color: AppColors.surfaceMuted,
-                        child: Image.asset(
-                          AppIllustrations.home,
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xl),
-                  const VoicePanel(),
-                  const SizedBox(height: AppSpace.sm),
-                  Text(l.homeHint, textAlign: TextAlign.center, style: AppText.caption),
-                ],
-              ),
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                const Expanded(child: ConversationView()),
+              ],
             ),
           ),
         ),

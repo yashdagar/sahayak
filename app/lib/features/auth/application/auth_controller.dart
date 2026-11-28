@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
@@ -20,14 +22,29 @@ class AuthController extends AsyncNotifier<Session?> {
   Future<Session?> build() async {
     final saved = await _store.readRefreshToken();
     if (saved == null) return null;
-    try {
-      final session = await _api.refresh(saved);
-      await _store.writeRefreshToken(session.refreshToken);
-      return session;
-    } on ApiException catch (e) {
-      if (!e.isNetwork) await _store.clear();
-      return null;
+    while (true) {
+      try {
+        final session = await _api.refresh(saved);
+        await _store.writeRefreshToken(session.refreshToken);
+        return session;
+      } on ApiException catch (e) {
+        if (!e.isNetwork) {
+          await _store.clear();
+          return null;
+        }
+        ref.read(connectivityProvider.notifier).reportFailure();
+        await _untilReachable();
+      }
     }
+  }
+
+  Future<void> _untilReachable() {
+    final reachable = Completer<void>();
+    final subscription = ref.listen(connectivityProvider, (_, next) {
+      final back = next.status == NetworkStatus.online || next.status == NetworkStatus.restored;
+      if (back && !reachable.isCompleted) reachable.complete();
+    });
+    return reachable.future.whenComplete(subscription.close);
   }
 
   Future<void> login({required String email, required String password}) =>
@@ -44,7 +61,8 @@ class AuthController extends AsyncNotifier<Session?> {
       await _store.writeRefreshToken(session.refreshToken);
       state = AsyncData(session);
       return session;
-    } on ApiException {
+    } on ApiException catch (e) {
+      if (e.isNetwork) rethrow;
       await _store.clear();
       state = const AsyncData(null);
       return null;

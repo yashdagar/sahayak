@@ -1,0 +1,314 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/env.dart';
+import '../../../core/connectivity/connectivity_controller.dart';
+import '../../../core/language/language.dart';
+import '../../../core/network/idempotency.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/data/auth_models.dart';
+import '../../voice/application/voice_controller.dart';
+import '../../voice/data/speaker.dart';
+import '../data/conversation_api.dart';
+import '../data/conversation_models.dart';
+
+enum ChatStatus { starting, ready, sending, waiting, failed }
+
+class PendingTurn {
+  const PendingTurn(this.text, this.key);
+
+  final String text;
+  final String key;
+}
+
+class ConversationState {
+  const ConversationState({
+    this.status = ChatStatus.starting,
+    this.id,
+    this.dialogPhase = 'asking',
+    this.lines = const [],
+    this.profile = const {},
+    this.pending = const {},
+    this.unknown = const [],
+    this.results = const [],
+    this.lastSeq = 0,
+    this.unsent,
+    this.speakingSeq,
+    this.speakingLevel = 0,
+    this.problem,
+    this.speechMissing = false,
+  });
+
+  final ChatStatus status;
+  final String? id;
+  final String dialogPhase;
+  final List<ChatLine> lines;
+  final Map<String, dynamic> profile;
+  final Map<String, dynamic> pending;
+  final List<String> unknown;
+  final List<SchemeOutcome> results;
+  final int lastSeq;
+  final PendingTurn? unsent;
+  final int? speakingSeq;
+  final double speakingLevel;
+  final ApiException? problem;
+  final bool speechMissing;
+
+  bool get finished => dialogPhase == 'done' || dialogPhase == 'cancelled';
+  bool get speaking => speakingSeq != null;
+
+  ConversationState copyWith({
+    ChatStatus? status,
+    String? id,
+    String? dialogPhase,
+    List<ChatLine>? lines,
+    Map<String, dynamic>? profile,
+    Map<String, dynamic>? pending,
+    List<String>? unknown,
+    List<SchemeOutcome>? results,
+    int? lastSeq,
+    PendingTurn? Function()? unsent,
+    int? Function()? speakingSeq,
+    double? speakingLevel,
+    ApiException? Function()? problem,
+    bool? speechMissing,
+  }) => ConversationState(
+    status: status ?? this.status,
+    id: id ?? this.id,
+    dialogPhase: dialogPhase ?? this.dialogPhase,
+    lines: lines ?? this.lines,
+    profile: profile ?? this.profile,
+    pending: pending ?? this.pending,
+    unknown: unknown ?? this.unknown,
+    results: results ?? this.results,
+    lastSeq: lastSeq ?? this.lastSeq,
+    unsent: unsent != null ? unsent() : this.unsent,
+    speakingSeq: speakingSeq != null ? speakingSeq() : this.speakingSeq,
+    speakingLevel: speakingLevel ?? this.speakingLevel,
+    problem: problem != null ? problem() : this.problem,
+    speechMissing: speechMissing ?? this.speechMissing,
+  );
+}
+
+final conversationApiProvider = Provider<ConversationApi>(
+  (ref) => HttpConversationApi(apiBaseUrl()),
+);
+
+final speakerProvider = Provider<Speaker>((ref) {
+  final speaker = TtsSpeaker();
+  ref.onDispose(speaker.stop);
+  return speaker;
+});
+
+final conversationControllerProvider = NotifierProvider<ConversationController, ConversationState>(
+  ConversationController.new,
+);
+
+class ConversationController extends Notifier<ConversationState> {
+  ConversationApi get _api => ref.read(conversationApiProvider);
+  Speaker get _speaker => ref.read(speakerProvider);
+  StreamSubscription<double>? _speakerLevels;
+  String? _startKey;
+
+  @override
+  ConversationState build() {
+    final userId = ref.watch(authControllerProvider.select((s) => s.value?.user.id));
+    ref.listen(connectivityProvider, (previous, next) {
+      final back = next.status == NetworkStatus.online || next.status == NetworkStatus.restored;
+      if (back && state.status == ChatStatus.waiting) unawaited(_resumeAfterOutage());
+    });
+    ref.listen(voiceControllerProvider, _onVoice);
+    _speakerLevels = _speaker.levels.listen((level) {
+      if (state.speaking) state = state.copyWith(speakingLevel: level);
+    });
+    ref.onDispose(() => unawaited(_speakerLevels?.cancel()));
+    if (userId != null) unawaited(Future.microtask(resume));
+    return const ConversationState();
+  }
+
+  Future<void> resume() async {
+    if (!ref.mounted) return;
+    state = const ConversationState();
+    try {
+      final page = await _authed(_api.current);
+      if (!ref.mounted) return;
+      if (page == null || _isClosed(page)) {
+        await begin();
+        return;
+      }
+      state = state.copyWith(id: page.id, status: ChatStatus.ready);
+      _apply(page, speak: false);
+    } on ApiException catch (e) {
+      _failed(e);
+    }
+  }
+
+  Future<void> begin() async {
+    if (!ref.mounted) return;
+    state = const ConversationState();
+    unawaited(_speaker.stop());
+    final key = _startKey ??= newIdempotencyKey();
+    try {
+      final page = await _authed((token) => _api.start(token, key));
+      if (!ref.mounted) return;
+      _startKey = null;
+      state = state.copyWith(id: page.id, status: ChatStatus.ready);
+      _apply(page, speak: true);
+    } on ApiException catch (e) {
+      _failed(e);
+    }
+  }
+
+  Future<void> send(String text) async {
+    final words = text.trim();
+    if (words.isEmpty || state.id == null) return;
+    if (state.status == ChatStatus.sending || state.status == ChatStatus.waiting) return;
+    await _stopSpeaking();
+    final turn = PendingTurn(words, newIdempotencyKey());
+    state = state.copyWith(
+      status: ChatStatus.sending,
+      lines: [
+        ...state.lines,
+        ChatLine(who: Who.user, text: words),
+      ],
+      unsent: () => turn,
+      problem: () => null,
+    );
+    await _deliver(turn);
+  }
+
+  Future<void> _deliver(PendingTurn turn) async {
+    final id = state.id!;
+    try {
+      final page = await _authed((token) => _api.turn(token, id, turn.text, turn.key));
+      if (!ref.mounted) return;
+      state = state.copyWith(status: ChatStatus.ready, unsent: () => null);
+      _apply(page, speak: true);
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      if (e.isNetwork) {
+        ref.read(connectivityProvider.notifier).reportFailure();
+        state = state.copyWith(status: ChatStatus.waiting);
+        return;
+      }
+      state = state.copyWith(status: ChatStatus.ready, unsent: () => null, problem: () => e);
+    }
+  }
+
+  Future<void> _resumeAfterOutage() async {
+    final turn = state.unsent;
+    if (state.id == null) {
+      await resume();
+    } else if (turn != null) {
+      state = state.copyWith(status: ChatStatus.sending);
+      await _deliver(turn);
+    } else {
+      state = state.copyWith(status: ChatStatus.ready);
+    }
+  }
+
+  void _failed(ApiException e) {
+    if (!ref.mounted) return;
+    if (e.isNetwork) {
+      ref.read(connectivityProvider.notifier).reportFailure();
+      state = state.copyWith(status: ChatStatus.waiting, problem: () => e);
+      return;
+    }
+    state = state.copyWith(status: ChatStatus.failed, problem: () => e);
+  }
+
+  bool _isClosed(ConversationPage page) =>
+      (page.phase == 'done' || page.phase == 'cancelled') && !page.hasOpenApplication;
+
+  Future<T> _authed<T>(Future<T> Function(String token) call) async {
+    final auth = ref.read(authControllerProvider.notifier);
+    final session =
+        ref.read(authControllerProvider).value ?? await ref.read(authControllerProvider.future);
+    if (session == null) throw const ApiException(ApiProblem.unknown, status: 401);
+    try {
+      return await call(session.accessToken);
+    } on ApiException catch (e) {
+      if (e.status != 401) rethrow;
+      final fresh = await auth.refreshSession();
+      if (fresh == null) rethrow;
+      return call(fresh.accessToken);
+    }
+  }
+
+  void _apply(ConversationPage page, {required bool speak}) {
+    final fresh = page.events.where((e) => e.seq > state.lastSeq).toList()
+      ..sort((a, b) => a.seq.compareTo(b.seq));
+    if (fresh.isEmpty) return;
+    var next = state.copyWith(dialogPhase: page.phase, lastSeq: fresh.last.seq);
+    final spoken = <ChatLine>[];
+    for (final event in fresh) {
+      final p = event.payload;
+      switch (event.type) {
+        case 'agent.speaking':
+          final line = ChatLine(
+            who: Who.agent,
+            text: p['hi'] as String? ?? '',
+            english: p['en'] as String? ?? '',
+            kind: p['kind'] as String? ?? '',
+            seq: event.seq,
+          );
+          spoken.add(line);
+          next = next.copyWith(lines: [...next.lines, line]);
+        case 'profile.updated':
+          next = next.copyWith(
+            profile: (p['profile'] as Map<String, dynamic>?) ?? const {},
+            pending: (p['pending'] as Map<String, dynamic>?) ?? const {},
+            unknown: (p['unknown'] as List<dynamic>? ?? const []).cast<String>(),
+          );
+        case 'eligibility.result':
+          next = next.copyWith(
+            results: [
+              for (final r in (p['results'] as List<dynamic>).cast<Map<String, dynamic>>())
+                SchemeOutcome.fromJson(r),
+            ],
+          );
+      }
+    }
+    state = next;
+    if (speak && spoken.isNotEmpty) unawaited(_speak(spoken));
+  }
+
+  Future<void> _speak(List<ChatLine> lines) async {
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    for (final line in lines) {
+      if (!ref.mounted) return;
+      state = state.copyWith(speakingSeq: () => line.seq, speakingLevel: 0.4);
+      try {
+        await _speaker.speak(line.inLanguage(language.name), language: language.speechLocale);
+      } on Object {
+        break;
+      }
+      if (!ref.mounted || state.speakingSeq != line.seq) return;
+    }
+    if (ref.mounted) state = state.copyWith(speakingSeq: () => null, speakingLevel: 0);
+  }
+
+  Future<void> _stopSpeaking() async {
+    if (!state.speaking) return;
+    state = state.copyWith(speakingSeq: () => null, speakingLevel: 0);
+    await _speaker.stop();
+  }
+
+  void _onVoice(VoiceState? previous, VoiceState next) {
+    if (next.phase == VoicePhase.listening && previous?.phase != VoicePhase.listening) {
+      unawaited(_stopSpeaking());
+      return;
+    }
+    if (next.phase != VoicePhase.processing || previous?.phase == VoicePhase.processing) return;
+    final voice = ref.read(voiceControllerProvider.notifier);
+    final words = next.heard?.transcript?.trim() ?? '';
+    voice.finishProcessing();
+    if (words.isEmpty) {
+      state = state.copyWith(speechMissing: true);
+      return;
+    }
+    state = state.copyWith(speechMissing: false);
+    unawaited(send(words));
+  }
+}

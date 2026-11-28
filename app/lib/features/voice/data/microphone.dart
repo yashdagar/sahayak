@@ -3,15 +3,26 @@ import 'dart:typed_data';
 
 import 'package:record/record.dart';
 
-enum CaptureEnd { phoneCall, deviceChanged, failed }
+enum CaptureEnd { phoneCall, deviceChanged, offline, failed }
+
+class Heard {
+  const Heard({this.audio, this.transcript});
+
+  final Uint8List? audio;
+  final String? transcript;
+
+  bool get isEmpty => (audio == null || audio!.isEmpty) && (transcript ?? '').trim().isEmpty;
+}
 
 abstract interface class Microphone {
+  Future<bool> isSupported();
   Future<bool> hasPermission();
   Future<bool> requestPermission();
   Future<void> start();
-  Future<Uint8List> stop();
+  Future<Heard> stop();
   Future<void> cancel();
   Stream<double> get levels;
+  Stream<String> get partials;
   Stream<CaptureEnd> get endings;
   Future<void> dispose();
 }
@@ -35,6 +46,12 @@ class RecordMicrophone implements Microphone {
 
   @override
   Stream<CaptureEnd> get endings => _endings.stream;
+
+  @override
+  Stream<String> get partials => const Stream.empty();
+
+  @override
+  Future<bool> isSupported() async => true;
 
   @override
   Future<bool> hasPermission() => _recorder.hasPermission(request: false);
@@ -75,13 +92,13 @@ class RecordMicrophone implements Microphone {
   }
 
   @override
-  Future<Uint8List> stop() async {
+  Future<Heard> stop() async {
     final stops = _stops;
     _stops = null;
     await stops?.cancel();
     await _recorder.stop();
     await _detach();
-    return wavFromPcm16(_buffer.takeBytes(), sampleRate: sampleRate);
+    return Heard(audio: wavFromPcm16(_buffer.takeBytes(), sampleRate: sampleRate));
   }
 
   @override

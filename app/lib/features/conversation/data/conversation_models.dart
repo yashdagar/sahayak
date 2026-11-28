@@ -1,0 +1,116 @@
+class ConversationEvent {
+  const ConversationEvent({required this.seq, required this.type, required this.payload});
+
+  factory ConversationEvent.fromJson(Map<String, dynamic> json) => ConversationEvent(
+    seq: json['seq'] as int,
+    type: json['type'] as String,
+    payload: (json['payload'] as Map<String, dynamic>?) ?? const {},
+  );
+
+  final int seq;
+  final String type;
+  final Map<String, dynamic> payload;
+}
+
+class ConversationPage {
+  const ConversationPage({
+    required this.id,
+    required this.phase,
+    required this.events,
+    this.hasOpenApplication = false,
+  });
+
+  factory ConversationPage.fromJson(Map<String, dynamic> json) {
+    final conversation = json['conversation'] as Map<String, dynamic>;
+    return ConversationPage(
+      id: conversation['id'] as String,
+      phase: conversation['phase'] as String,
+      hasOpenApplication: json['application'] != null,
+      events: [
+        for (final e in (json['events'] as List<dynamic>).cast<Map<String, dynamic>>())
+          ConversationEvent.fromJson(e),
+      ],
+    );
+  }
+
+  final String id;
+  final String phase;
+  final List<ConversationEvent> events;
+  final bool hasOpenApplication;
+}
+
+enum Who { agent, user }
+
+class ChatLine {
+  const ChatLine({
+    required this.who,
+    required this.text,
+    this.english = '',
+    this.kind = '',
+    this.seq,
+  });
+
+  final Who who;
+  final String text;
+  final String english;
+  final String kind;
+  final int? seq;
+
+  String inLanguage(String languageCode) =>
+      languageCode == 'en' && english.isNotEmpty ? english : text;
+}
+
+enum SchemeStatus { eligible, notEligible, missingProof }
+
+class SchemeOutcome {
+  const SchemeOutcome({
+    required this.id,
+    required this.nameEn,
+    required this.nameHi,
+    required this.status,
+    required this.benefitEn,
+    required this.benefitHi,
+    required this.reasonsEn,
+    required this.reasonsHi,
+    required this.documentsEn,
+    required this.documentsHi,
+    required this.sourceUrl,
+    required this.chooseOneOf,
+  });
+
+  factory SchemeOutcome.fromJson(Map<String, dynamic> json) {
+    List<Map<String, dynamic>> list(String key) =>
+        (json[key] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+    return SchemeOutcome(
+      id: json['scheme_id'] as String,
+      nameEn: json['name_en'] as String,
+      nameHi: json['name_hi'] as String,
+      status: switch (json['status']) {
+        'eligible' => SchemeStatus.eligible,
+        'missing_proof' => SchemeStatus.missingProof,
+        _ => SchemeStatus.notEligible,
+      },
+      benefitEn: json['benefit_en'] as String? ?? '',
+      benefitHi: json['benefit_hi'] as String? ?? '',
+      reasonsEn: [for (final r in list('failed')) r['en'] as String],
+      reasonsHi: [for (final r in list('failed')) r['hi'] as String],
+      documentsEn: [for (final m in list('missing')) m['document_en'] as String],
+      documentsHi: [for (final m in list('missing')) m['document_hi'] as String],
+      sourceUrl: json['source_url'] as String? ?? '',
+      chooseOneOf: (json['choose_one_of'] as List<dynamic>? ?? const []).cast<String>(),
+    );
+  }
+
+  final String id;
+  final String nameEn;
+  final String nameHi;
+  final SchemeStatus status;
+  final String benefitEn;
+  final String benefitHi;
+  final List<String> reasonsEn;
+  final List<String> reasonsHi;
+  final List<String> documentsEn;
+  final List<String> documentsHi;
+  final String sourceUrl;
+  final List<String> chooseOneOf;
+}

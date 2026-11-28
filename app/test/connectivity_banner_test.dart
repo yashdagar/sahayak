@@ -1,20 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:sahayak/core/connectivity/connectivity_banner.dart';
+
 import 'helpers.dart';
 
 void main() {
-  testWidgets('no banner is shown while the internet works', (tester) async {
+  testWidgets('nothing blocks the app while the server answers', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('No internet'), findsNothing);
+    expect(find.text('Connecting to Sahayak'), findsNothing);
   });
 
-  testWidgets('losing the internet shows a clear banner with a try again button', (tester) async {
+  testWidgets('an unreachable server blocks the whole app with a try again button', (tester) async {
     await pumpApp(tester, probe: FakeHealthProbe(null));
 
-    expect(find.text('No internet'), findsOneWidget);
-    expect(find.text('We will carry on as soon as you are back online.'), findsOneWidget);
+    expect(find.text('Connecting to Sahayak'), findsOneWidget);
+    expect(find.textContaining('We check again every 5 seconds'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+    expect(find.byType(ServerUnreachable).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the welcome buttons cannot be pressed while the server is unreachable', (
+    tester,
+  ) async {
+    await pumpApp(tester, probe: FakeHealthProbe(null));
+
+    expect(find.text('Create account').hitTestable(), findsNothing);
   });
 
   testWidgets('try again tells the user the internet is back, then hides', (tester) async {

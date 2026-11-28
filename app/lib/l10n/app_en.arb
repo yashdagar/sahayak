@@ -61,8 +61,6 @@
   "errorWeakPassword": "Choose a stronger password.",
   "errorFixFields": "Please fix the highlighted fields.",
   "errorGeneric": "Something went wrong. Please try again.",
-  "offlineTitle": "No internet",
-  "offlineDetail": "We will carry on as soon as you are back online.",
   "slowTitle": "Slow network",
   "slowDetail": "This may take a little longer.",
   "restoredTitle": "Back online",
@@ -84,8 +82,6 @@
   "micTooShortDetail": "Let go when you have finished.",
   "micNoSpeechTitle": "I could not hear anything",
   "speakAgainDetail": "Please speak again.",
-  "micProcessingTitle": "Got your voice",
-  "micProcessingDetail": "Understanding what you said comes in the next update.",
   "micCallCutTitle": "That looks like your voice got cut off due to the call.",
   "micCallCutDetail": "Speak again after the call.",
   "micBackgroundTitle": "Recording stopped when you left the app",
@@ -93,7 +89,61 @@
   "micFailedTitle": "The microphone stopped working",
   "micFailedDetail": "Try again.",
   "allowMicrophone": "Allow microphone",
-  "speakAgain": "Speak again",
   "holdToSpeak": "Hold to speak",
-  "releaseToSend": "Release to send"
+  "releaseToSend": "Release to send",
+  "micUnsupportedTitle": "This browser cannot turn speech into text",
+  "micUnsupportedDetail": "Open Sahayak in Chrome, or type your answer below.",
+  "micOfflineTitle": "Speech needs the internet on this device",
+  "micOfflineDetail": "Speak again once the internet is back.",
+  "micUnderstanding": "Got it, understanding",
+  "speechMissing": "Speech to text is not set up on this device. Type your answer instead.",
+  "serverDownTitle": "Connecting to Sahayak",
+  "serverDownDetail": "The server may be waking up, which can take up to a minute. We check again every 5 seconds, and nothing you said is lost.",
+  "conversationStartFailed": "Could not start the conversation.",
+  "startAgain": "Start again",
+  "typeHint": "Or type here",
+  "send": "Send",
+  "thinking": "Sahayak is thinking",
+  "understoodTitle": "What Sahayak understood",
+  "notKnown": "Not known",
+  "qualify": "You qualify",
+  "documentNeeded": "Document needed",
+  "notEligible": "Not eligible",
+  "onlyOnePension": "Only one of the two pensions is paid",
+  "rulesSource": "Rules: {url}",
+  "@rulesSource": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "factAge": "Age",
+  "factGender": "Gender",
+  "factMaritalStatus": "Marital status",
+  "factArea": "Lives in",
+  "factIncome": "Yearly income",
+  "factOtherPension": "Other pension",
+  "factLand": "Land in own name",
+  "factIncomeTax": "Income tax",
+  "factGovernmentJob": "Government job",
+  "valueWoman": "Woman",
+  "valueMan": "Man",
+  "valueWidow": "Widow",
+  "valueWidower": "Widower",
+  "valueMarried": "Married",
+  "valueSingle": "Single",
+  "valueVillage": "Village",
+  "valueTown": "Town",
+  "valueYes": "Yes",
+  "valueNo": "No",
+  "valueRupees": "Rs {amount}",
+  "@valueRupees": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errorUnderstanding": "Sahayak cannot understand answers yet because the language model key is not set on the server."
 }

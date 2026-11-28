@@ -13,6 +13,10 @@ enum AppLanguage {
 
   Locale get locale => Locale(name);
 
+  String get speechLocale => '$name-IN';
+
+  String get recognitionLocale => '${name}_IN';
+
   static AppLanguage? fromCode(String? code) =>
       AppLanguage.values.where((l) => l.name == code).firstOrNull;
 }

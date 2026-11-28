@@ -4,7 +4,7 @@ import '../application/voice_controller.dart';
 
 enum VoiceTone { calm, warning, problem }
 
-enum VoiceAction { allowMicrophone, retryPermission, speakAgain }
+enum VoiceAction { allowMicrophone, retryPermission }
 
 class VoiceCopy {
   const VoiceCopy(
@@ -25,6 +25,11 @@ class VoiceCopy {
 VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}) =>
     switch (state.phase) {
       VoicePhase.checking => VoiceCopy(l.micChecking, animation: AppAnimation.thinkingDots),
+      VoicePhase.unsupported => VoiceCopy(
+        l.micUnsupportedTitle,
+        detail: l.micUnsupportedDetail,
+        tone: VoiceTone.warning,
+      ),
       VoicePhase.explainPermission => VoiceCopy(
         l.micExplainTitle,
         detail: l.micExplainDetail,
@@ -59,12 +64,7 @@ VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}
         detail: l.speakAgainDetail,
         tone: VoiceTone.warning,
       ),
-      VoicePhase.processing => VoiceCopy(
-        l.micProcessingTitle,
-        detail: l.micProcessingDetail,
-        action: VoiceAction.speakAgain,
-        animation: AppAnimation.thinkingDots,
-      ),
+      VoicePhase.processing => VoiceCopy(l.micUnderstanding, animation: AppAnimation.thinkingDots),
       VoicePhase.interrupted => switch (state.interruption) {
         Interruption.phoneCall => VoiceCopy(
           l.micCallCutTitle,
@@ -81,6 +81,12 @@ VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}
           l.micDeviceTitle,
           detail: l.speakAgainDetail,
           tone: VoiceTone.warning,
+        ),
+        Interruption.offline => VoiceCopy(
+          l.micOfflineTitle,
+          detail: l.micOfflineDetail,
+          tone: VoiceTone.warning,
+          animation: AppAnimation.offline,
         ),
         Interruption.failed ||
         null => VoiceCopy(l.micFailedTitle, detail: l.micFailedDetail, tone: VoiceTone.problem),
