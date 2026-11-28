@@ -50,17 +50,20 @@ Tests: `app/test/voice_controller_test.dart` covers every transition above, incl
 
 ## 4. Conversation turn (agents)
 
-- `waitingForUser` → `userSpeaking` → `transcribing` → `understanding` (intake agent) → `deciding` (eligibility agent) → `speaking` → `waitingForUser`.
-- Speaking bubble: animated waveform driven by the live TTS amplitude, so lines grow with pitch and loudness.
-- Failure branches:
-  - `lowConfidence` (STT confidence below 0.6): re-ask; after 2 misses switch to yes/no questions.
-  - `sttFailed`: switch provider (Sarvam ↔ browser or on-device) and say so only if both fail.
-  - `ttsFailed`: show the reply as large text with an icon, keep going.
-  - `llmTimeout` or no key: fall back to the deterministic parser and rules, never to a guess.
-  - `userUnknown` ("pata nahi"): mark the field unknown and name the document that settles it.
-  - `commands`: "ruko" pauses, "wapas" resumes the same question, "pehle ration card" switches task and returns.
+The intake agent is built in `backend/src/sahayak/intake/parser.py` and `backend/src/sahayak/dialog/engine.py`. It is deterministic, so it works with no LLM key. An LLM can later replace the parser as a better listener; the rules engine still decides.
 
-Tests: pure state machine tests for every transition, plus agent tests with a fake LLM and fake STT/TTS.
+- `asking` → `readback` → `asking` (next question) or `done`. Every fact is read back and needs a yes before it enters the profile.
+- Only questions that can still change a result are asked, in a fixed order: gender, husband, age, village or town, income, pension, land, income tax, government job. A man is never asked about a husband; a 30-year-old is never asked about income.
+- `readback` + "haan" → commit. "nahi" → drop and re-ask that fact. "nahi, 62 saal" → replace with the correction and read back again. Anything unclear → "haan ya nahi mein bataiye".
+- `userUnknown` ("pata nahi", "maloom nahi"): the field is marked unknown, the document that settles it is named, and the next question follows. The result shows that scheme as needing proof.
+- Misses: an apology and the same question; after 2 misses an example answer is added.
+- Commands: "ruko" → `paused`, "aage" (or any answer) resumes and repeats the question, "phir se bolo" repeats, "band karo" → `cancelled`.
+- `done`: an `eligibility.result` event and a spoken summary: which schemes fit, which need a document, and the "choose one pension" rule.
+- Still to come with the voice branch: `transcribing`, `lowConfidence` re-ask, STT and TTS provider fallback, barge-in.
+
+API: `POST /api/conversations` starts one (greeting is event 1). `POST /api/conversations/{id}/turns` takes `{text}` and returns the new events. `GET /api/conversations/{id}/events?after=N` replays everything after `seq` N, for reconnects. State is saved after every turn, so a reload resumes at the same question. Conversations are private to their owner (404 for anyone else).
+
+Tests: `backend/tests/test_parser.py` (Hindi, Hinglish and English phrasings, negation, "years ago", land in someone else's name, monthly to yearly income) and `backend/tests/test_dialog.py` (every transition above, Kamla end to end, replay, ownership, input limits).
 
 ## 5. Form filling
 
