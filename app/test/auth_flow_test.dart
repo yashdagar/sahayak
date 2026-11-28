@@ -172,6 +172,7 @@ void main() {
       find.text('Could not reach Sahayak. Check your internet and try again.'),
       findsOneWidget,
     );
+    expect(find.text('No internet'), findsOneWidget);
   });
 
   testWidgets('forgot password explains that email delivery is not set up', (tester) async {

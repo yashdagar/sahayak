@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/app.dart';
+import 'package:sahayak/core/connectivity/connectivity_controller.dart';
 import 'package:sahayak/core/design/theme.dart';
 import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/auth/application/auth_controller.dart';
@@ -12,6 +13,19 @@ const kamla = AppUser(id: 'u1', name: 'Kamla Devi', email: 'kamla@example.com');
 
 Session sessionFor(AppUser user, [String refresh = 'refresh-1']) =>
     Session(user: user, accessToken: 'access', refreshToken: refresh);
+
+class FakeHealthProbe implements HealthProbe {
+  FakeHealthProbe([this.result = const Duration(milliseconds: 50)]);
+
+  Duration? result;
+  int calls = 0;
+
+  @override
+  Future<Duration?> ping() async {
+    calls++;
+    return result;
+  }
+}
 
 class FakeAuthApi implements AuthApi {
   final accounts = <String, (AppUser, String)>{};
@@ -78,6 +92,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   WidgetTester tester, {
   FakeAuthApi? api,
   MemorySessionStore? store,
+  FakeHealthProbe? probe,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -90,6 +105,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
       overrides: [
         authApiProvider.overrideWithValue(fakeApi),
         sessionStoreProvider.overrideWithValue(fakeStore),
+        healthProbeProvider.overrideWithValue(probe ?? FakeHealthProbe()),
       ],
       child: const SahayakApp(),
     ),
