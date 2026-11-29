@@ -47,15 +47,15 @@ void main() {
     }
   });
 
-  test('a made password is read aloud as three words and two digits', () {
+  test('a made password is read aloud as four words and two digits', () {
     final password = generatePassword(Random(7));
     final english = passwordForSpeech(password, hindi: false).split(' ');
     final hindi = passwordForSpeech(password, hindi: true).split(' ');
 
     expect(english.join(), password);
-    expect(english.where((p) => RegExp(r'^[A-Z][a-z]+$').hasMatch(p)), hasLength(3));
+    expect(english.where((p) => RegExp(r'^[A-Z][a-z]+$').hasMatch(p)), hasLength(4));
     expect(english.where((p) => RegExp(r'^\d$').hasMatch(p)), hasLength(2));
-    expect(hindi.take(3).every((w) => passwordWords.any((p) => p.$2 == w)), isTrue);
+    expect(hindi.take(4).every((w) => passwordWords.any((p) => p.$2 == w)), isTrue);
   });
 
   testWidgets('a name and email said together are read back in one question', (tester) async {

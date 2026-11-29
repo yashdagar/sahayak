@@ -46,8 +46,20 @@ void main() {
     expect(spokenPassword('Aam, Kela, Seb, four two.'), 'AamKelaSeb42');
   });
 
+  test('every password word is heard back in English and Hindi, and never as a digit', () {
+    for (final (latin, hindi) in passwordWords) {
+      expect(spokenPassword('$latin 4 2'), '${latin}42');
+      expect(spokenPassword('$hindi 4 2'), '${latin}42');
+    }
+  });
+
+  test('similar Hindi words in a password are not mixed up', () {
+    expect(spokenPassword('केला काला 4 2'), 'KelaKaala42');
+    expect(spokenPassword('गेहूं सब्जी 4 2'), 'GehunSabzi42');
+  });
+
   test('a spoken password with an unknown word or no digit is not guessed', () {
-    expect(spokenPassword('aam kela tamatar 4 2'), isNull);
+    expect(spokenPassword('aam kela kambal 4 2'), isNull);
     expect(spokenPassword('aam kela seb'), isNull);
   });
 
@@ -56,6 +68,12 @@ void main() {
     expect(spokenStart('I have an account'), 'login');
     expect(spokenStart('मेरा खाता पहले से है'), 'login');
     expect(spokenStart('kya?'), isNull);
+  });
+
+  test('a sentence that only happens to contain hai or have is not taken as login', () {
+    expect(spokenStart('mujhe pension chahiye hai'), isNull);
+    expect(spokenStart("I don't have an account"), 'signup');
+    expect(spokenStart('mera koi khata nahi hai'), 'signup');
   });
 
   testWidgets('saying you have an account on the welcome screen opens login by voice', (
@@ -81,7 +99,7 @@ void main() {
     final (_, mic, speaker) = await openWelcome(tester);
 
     await sayEmail(tester, mic);
-    expect(speaker.spoken.last, 'Now say your password: the three words and two numbers.');
+    expect(speaker.spoken.last, 'Now say your password: the four words and two numbers.');
     await say(tester, mic, 'aam kela seb char do');
     await tester.pumpAndSettle();
 
@@ -97,7 +115,7 @@ void main() {
     expect(
       speaker.spoken.last,
       'That password does not match this email. '
-      'Now say your password: the three words and two numbers.',
+      'Now say your password: the four words and two numbers.',
     );
     expect(find.text('Welcome back'), findsOneWidget);
   });
