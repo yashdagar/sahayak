@@ -67,5 +67,5 @@ class MockPortal:
         reached = [s.key for s in steps if s.done]
         return Timeline(reference=filed.reference, simulated=True, current=reached[-1], steps=steps)
 
-    async def captcha(self) -> Captcha | None:
+    async def captcha(self, scheme_id: str) -> Captcha | None:
         return None

@@ -37,7 +37,9 @@ class Applications(Protocol):
 
     async def declare(self, text_hi: str, text_en: str) -> list[Event]: ...
 
-    async def submit(self, speaker: str) -> tuple[ApplicationState, list[Event]]: ...
+    async def submit(
+        self, speaker: str, reference: str | None = None
+    ) -> tuple[ApplicationState, list[Event]]: ...
 
     async def cancel(self) -> list[Event]: ...
 
@@ -80,9 +82,11 @@ class DbApplications:
         )
         return events
 
-    async def submit(self, speaker: str) -> tuple[ApplicationState, list[Event]]:
+    async def submit(
+        self, speaker: str, reference: str | None = None
+    ) -> tuple[ApplicationState, list[Event]]:
         _, state, events = await consent_to(
-            self.session, self.conversation_id, True, self.clock(), speaker
+            self.session, self.conversation_id, True, self.clock(), speaker, reference
         )
         return state, events
 
@@ -136,8 +140,12 @@ class MemoryApplications:
         self._keep(state)
         return events
 
-    async def submit(self, speaker: str) -> tuple[ApplicationState, list[Event]]:
-        state, events = flow.consent(self._active(), True, self.clock(), speaker=speaker)
+    async def submit(
+        self, speaker: str, reference: str | None = None
+    ) -> tuple[ApplicationState, list[Event]]:
+        state, events = flow.consent(
+            self._active(), True, self.clock(), speaker=speaker, reference=reference
+        )
         self._keep(state)
         return state, events
 

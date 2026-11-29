@@ -228,6 +228,7 @@ def consent(
     agree: bool,
     now: datetime,
     speaker: str = "self",
+    reference: str | None = None,
 ) -> tuple[ApplicationState, list[Event]]:
     _require(state, Status.review)
     next_state = state.model_copy(deep=True)
@@ -236,7 +237,7 @@ def consent(
     digest = form_hash(next_state)
     next_state.consent = Consent(form_hash=digest, at=now, speaker=speaker)
     next_state.status = Status.submitted
-    next_state.reference = reference_for(digest, now)
+    next_state.reference = reference or reference_for(digest, now)
     return next_state, [
         Event(
             type="form.consented",

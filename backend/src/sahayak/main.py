@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from math import ceil
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,6 +42,7 @@ from sahayak.mockgov import edistrict as mock_edistrict
 from sahayak.mockgov import index as mock_index
 from sahayak.mockgov import nfsa as mock_nfsa
 from sahayak.mockgov import sspy as mock_sspy
+from sahayak.portal.http import HttpPortal
 from sahayak.portal.mock import MockPortal
 from sahayak.portal.routes import conversation_router as portal_conversation_router
 from sahayak.portal.routes import router as portal_router
@@ -101,6 +103,10 @@ def create_app(
     app.state.mailer = mailer or default_mailer(settings)
     app.state.machine = build_machine()
     app.state.portal = MockPortal(settings.portal_mock_step_seconds, settings.portal_mock_down)
+    if settings.portal_mode == "mockgov" and settings.mockgov_on:
+        app.state.portal = HttpPortal(
+            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://mockgov")
+        )
 
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GlobalRateLimitMiddleware)

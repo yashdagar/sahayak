@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     apisetu_api_key: str | None = None
     apisetu_base_url: str = "https://apisetu.gov.in/edistrictup/v3"
     portal_mock_down: bool = False
+    portal_mode: str = "mock"
     mockgov_enabled: bool | None = None
     mockgov_client_id: str = "demo-client"
     mockgov_api_key: str = "demo-key"

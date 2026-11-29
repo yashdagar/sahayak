@@ -89,3 +89,24 @@ Research report for the scheme adapters (issue 20 item 10). Everything here come
 - CAPTCHA and OTP are always entered by the person. Sahayak never solves, bypasses or forwards them.
 - No Aadhaar number is stored. Consent is recorded with the form hash.
 - No call goes to any portal without the approval above.
+
+## Other popular schemes (checked 30 Nov 2026)
+
+The same finding as above holds for every scheme looked at: the official APIs only fetch a document that has already been issued, and none files an application.
+
+- **API Setu** (181 publishers in the public listing). Every API found is a "certificate" pull with a consent, for example:
+  - National Health Authority `pmjay/v3`: `POST /pmjay/certificate` (Ayushman Bharat e-card; DOB, FullName, UDF1, UDF2).
+  - Department of Empowerment of Persons with Disabilities `swavlambancard/v3`: `POST /dpicr/certificate` (UDID; CERT_NO, FullName).
+  - EPFO `epfindia/v3`: `/pecer/certificate` (pension payment order), `/uncrd/certificate` (UAN card), `/epfsc/certificate`.
+  - Department of Pension and Pensioners Welfare `bhavishya/v3`: `POST /pecer/certificate`.
+  - Other states' e-District, food and civil supplies, labour and transport departments follow the same shape. None is for UP pensions or the UP ration card.
+  - Every request needs an approved partner account.
+- **PM-KISAN** (`pmkisan.gov.in`): a public "Know your status" and beneficiary list page, no developer API. Integrated internally with PFMS, UIDAI and Income Tax; access would go through NIC or the ministry.
+- **e-Shram** (`eshram.gov.in`): data is shared with states through a Data Sharing Portal and APIs, onboarded state by state. No public endpoint specification.
+- **PM-JAY**: the Beneficiary Identification System is used by operators; only the e-card pull above is an outside API.
+- **PMAY-G and PMAY-U**: web pages and reports only (AwaasSoft, `rhreporting.nic.in`, `pmay-urban.gov.in`), no API found.
+- **National Scholarship Portal**: no public API documentation found.
+- **myScheme**: an internal API only (see above); the site hands people over to each scheme's own portal to apply.
+- **data.gov.in**: an open data platform with API access to many scheme datasets (for example NSAP beneficiary abstracts). It holds aggregate statistics, not individual applications or status.
+
+Conclusion: no popular scheme offers a public API that files an application. Status and issued documents can be fetched where API Setu has a publisher and approval is given. Filing stays with the person, or goes through the portal's own form, which is what the mock portals imitate.
