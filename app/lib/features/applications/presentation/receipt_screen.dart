@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
@@ -18,6 +19,7 @@ import '../../../core/platform/browser.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/data/auth_models.dart';
 import '../../conversation/application/conversation_controller.dart';
+import '../../voice/data/speaker.dart';
 import '../application/application_controller.dart';
 import '../data/application_models.dart';
 import 'application_parts.dart';
@@ -34,10 +36,12 @@ class ReceiptScreen extends ConsumerStatefulWidget {
 
 class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   String? _spoken;
+  late final Speaker _speaker;
 
   @override
   void initState() {
     super.initState();
+    _speaker = ref.read(speakerProvider);
     if (widget.id == null && ref.read(applicationControllerProvider).form == null) {
       unawaited(Future.microtask(ref.read(applicationControllerProvider.notifier).load));
     }
@@ -45,7 +49,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
 
   @override
   void dispose() {
-    unawaited(ref.read(speakerProvider).stop());
+    unawaited(_speaker.stop());
     super.dispose();
   }
 
@@ -189,6 +193,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
           ],
         ],
       ),
+      if (form.id != null) _Track(id: form.id!, reference: reference),
       SectionTitle(l.receiptNext),
       Text(l.receiptNextBody, style: AppText.body),
       if (form.portalUrl.isNotEmpty) ...[
@@ -208,6 +213,107 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
       const SizedBox(height: AppSpace.lg),
       AppButton(label: l.backToHome, onPressed: () => context.go('/home')),
     ];
+  }
+}
+
+class _Track extends ConsumerStatefulWidget {
+  const _Track({required this.id, required this.reference});
+
+  final String id;
+  final String reference;
+
+  @override
+  ConsumerState<_Track> createState() => _TrackState();
+}
+
+class _TrackState extends ConsumerState<_Track> {
+  bool _saving = false;
+
+  Future<void> _download(DocumentKind kind) async {
+    if (_saving) return;
+    final l = AppLocalizations.of(context);
+    setState(() => _saving = true);
+    var saved = false;
+    try {
+      saved = await ref.read(documentDownloaderProvider)(
+        widget.id,
+        kind,
+        '${kind.name}-${widget.reference}.pdf',
+      );
+    } on Object {
+      saved = false;
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.downloadFailed)));
+    }
+  }
+
+  Widget _step(AppLocalizations l, bool hindi, TrackStep step) {
+    final label = step.label(hindi: hindi);
+    final date = step.done && step.at != null
+        ? DateFormat.MMMd(l.localeName).format(step.at!)
+        : null;
+    return Semantics(
+      label: '$label, ${step.done ? l.stepDone : l.stepPending}${date == null ? '' : ', $date'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
+        child: Row(
+          children: [
+            AppIcon(step.done ? Glyph.checkCircle : Glyph.circle),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                label,
+                style: step.done
+                    ? AppText.bodyStrong
+                    : AppText.body.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+            if (date != null) Text(date, style: AppText.caption),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final hindi = l.localeName == 'hi';
+    final track = ref.watch(trackProvider(widget.id));
+    final canSave = ref.watch(canSaveFileProvider);
+    final certificateReady = track.value?.certificateReady ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(l.trackTitle),
+        if (track.hasValue)
+          Column(children: [for (final step in track.requireValue.steps) _step(l, hindi, step)])
+        else if (track.hasError)
+          AppButton.ghost(
+            label: l.tryAgain,
+            icon: Glyph.refresh,
+            onPressed: () => ref.invalidate(trackProvider(widget.id)),
+          ),
+        if (canSave) ...[
+          const SizedBox(height: AppSpace.sm),
+          AppButton.ghost(
+            label: l.downloadAcknowledgement,
+            icon: Glyph.description,
+            onPressed: _saving ? null : () => unawaited(_download(DocumentKind.acknowledgement)),
+          ),
+          if (certificateReady)
+            AppButton.ghost(
+              label: l.downloadCertificate,
+              icon: Glyph.verified,
+              onPressed: _saving ? null : () => unawaited(_download(DocumentKind.certificate)),
+            ),
+        ],
+      ],
+    );
   }
 }
 
