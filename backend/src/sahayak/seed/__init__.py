@@ -18,6 +18,7 @@ from sahayak.core.db import Database
 from sahayak.dialog.models import Conversation, ConversationEvent
 from sahayak.dialog.routes import NOT_STORED
 from sahayak.people.directory import DbPeople
+from sahayak.people.models import HouseholdMemberRow, HouseholdRow, PersonRow
 
 DEMO_FILE = Path(__file__).with_name("demo.json")
 
@@ -34,11 +35,23 @@ class DemoTurn(BaseModel):
         return RecordFacts(tool="record_facts", about="subject", facts=self.facts)
 
 
+class DemoMember(BaseModel):
+    name: str
+    relation: str
+    head: bool = False
+
+
+class DemoHousehold(BaseModel):
+    members: list[DemoMember]
+    data: dict[str, Any] = {}
+
+
 class DemoAccount(BaseModel):
     name: str
     email: str
     password: str
     conversation: list[DemoTurn] = []
+    household: DemoHousehold | None = None
 
 
 class Demo(BaseModel):
@@ -83,6 +96,34 @@ async def _add_conversation(session: AsyncSession, user: User, turns: list[DemoT
     conversation.subject_person_id = ctx.session.subject.person_id if ctx.session.subject else None
 
 
+async def _add_household(
+    session: AsyncSession, user: User, own: PersonRow, household: DemoHousehold
+) -> None:
+    row = HouseholdRow(account_id=user.id, data=household.data)
+    session.add(row)
+    await session.flush()
+    for member in household.members:
+        if member.relation == "self":
+            person = own
+        else:
+            person = PersonRow(
+                account_id=user.id,
+                display_name_en=member.name,
+                relation=member.relation,
+                is_self=False,
+            )
+            session.add(person)
+            await session.flush()
+        session.add(
+            HouseholdMemberRow(
+                household_id=row.id,
+                person_id=person.id,
+                relation_to_head="self" if member.head else member.relation,
+                is_head=member.head,
+            )
+        )
+
+
 async def seed(db: Database, demo: Demo) -> bool:
     async with db.sessions() as session:
         if await session.scalar(select(func.count()).select_from(User)):
@@ -95,8 +136,11 @@ async def seed(db: Database, demo: Demo) -> bool:
             )
             session.add(user)
             await session.flush()
-            session.add(self_person(user))
+            own = self_person(user)
+            session.add(own)
             await session.flush()
+            if account.household is not None:
+                await _add_household(session, user, own, account.household)
             if account.conversation:
                 await _add_conversation(session, user, account.conversation)
         await session.commit()
