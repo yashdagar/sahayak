@@ -226,3 +226,12 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 - `409`: the conversation changed under the call, or the application cannot do that now. Try again.
 - `422`: `{field, en, hi}` for a form value, or the usual validation list.
 - `503 understanding_unavailable`: no text model reachable. The app speaks and shows a plain apology and keeps the text box.
+
+## Papers before the form (built, `COLLECT_DOCUMENTS=true`)
+
+- After the person picks a scheme, `docs.request` asks for each paper the form needs, one at a time. `agent.speaking` has `expects: "document"` and `input: {doc, kind, label_hi, label_en, outline, sample: true}`. `doc` is the paper's key (`aadhaar_copy`, `bank_passbook_first_page`, `income_certificate`, `applicant_photo`, `husband_death_certificate`, ...), `outline` is `card`, `page` or `face`.
+- The app opens the camera or a file picker, then `POST /api/conversations/{id}/documents/upload` as multipart with `doc` and `file` (a PNG, JPEG or PDF, at most 8 MB). The "Use a sample" button sends `POST /api/conversations/{id}/documents` with JSON `{doc, demo: true}`.
+- The answer is the usual `{conversation, events}`: `docs.received {doc, kind, source}`, `docs.checked {doc, ok, matched, mismatched, source}`, then either the next paper's `agent.speaking`, or `docs.mismatch {doc, field}` and a yes or no question ("is what you told me right?"), or the form opening.
+- "Not now" is spoken or typed, and the paper is left for later. The IFSC read from the passbook fills the form field.
+- Until a real OCR provider is set, any file is read by a demo reader as the person's own paper. A file name containing `wrong`, `mismatch` or `galat` is read with a different name and income, so the mismatch path can be shown.
+- `submit.captcha`: before the form is sent, `agent.speaking` has `input: {captcha: true, image_url, length, label_hi, label_en}`. The person types the letters as a normal turn; a wrong answer brings a new picture.

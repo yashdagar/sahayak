@@ -22,6 +22,7 @@ class TurnContext:
     people: PeopleDirectory = field(default_factory=MemoryPeople)
     applications: Applications = field(default_factory=MemoryApplications)
     portal: PortalAdapter | None = None
+    collect_documents: bool = False
     scratch: dict[str, Any] = field(default_factory=dict)
     action: dict[str, Any] | None = None
 

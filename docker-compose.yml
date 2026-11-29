@@ -32,6 +32,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       PORTAL_MODE: ${PORTAL_MODE:-mockgov}
+      COLLECT_DOCUMENTS: ${COLLECT_DOCUMENTS:-true}
       JWT_SECRET: ${JWT_SECRET:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}

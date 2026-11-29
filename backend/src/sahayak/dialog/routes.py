@@ -151,6 +151,7 @@ def context_for(
     text: str | None,
     clock: Clock = system_clock,
     portal: PortalAdapter | None = None,
+    collect_documents: bool = False,
 ) -> TurnContext:
     stored = stored_state(conversation)
     return TurnContext(
@@ -162,6 +163,7 @@ def context_for(
         people=DbPeople(session, user_id),
         applications=DbApplications(session, conversation.id, user_id, clock),
         portal=portal,
+        collect_documents=collect_documents,
     )
 
 
@@ -177,7 +179,13 @@ async def create_conversation(
     await session.flush()
     checkpoint = ConversationCheckpoint(session, conversation)
     ctx = context_for(
-        session, conversation, user.id, None, clock_of(request), request.app.state.portal
+        session,
+        conversation,
+        user.id,
+        None,
+        clock_of(request),
+        request.app.state.portal,
+        request.app.state.settings.collect_documents,
     )
     await checkpoint.save(await machine.run(None, ctx), ctx)
     return EventsOut(conversation=summary(conversation), events=checkpoint.saved)
@@ -196,7 +204,13 @@ async def take_turn(
     current = stored_state(conversation)
     checkpoint = ConversationCheckpoint(session, conversation)
     ctx = context_for(
-        session, conversation, user.id, body.text, clock_of(request), request.app.state.portal
+        session,
+        conversation,
+        user.id,
+        body.text,
+        clock_of(request),
+        request.app.state.portal,
+        request.app.state.settings.collect_documents,
     )
     if body.action is not None:
         ctx.action = body.action.model_dump(exclude_none=True)

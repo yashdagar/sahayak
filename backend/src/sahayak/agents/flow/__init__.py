@@ -1,4 +1,4 @@
-from sahayak.agents.flow import form, intake, overlays, plan, scheme, subject, submit, welcome
+from sahayak.agents.flow import docs, form, intake, overlays, plan, scheme, subject, submit, welcome
 from sahayak.agents.flow.result import Result
 from sahayak.agents.machine import StateMachine
 from sahayak.agents.states import StateRegistry
@@ -15,6 +15,7 @@ def build_registry() -> StateRegistry:
         Result(),
         *scheme.STATES,
         *plan.STATES,
+        *docs.STATES,
         *form.STATES,
         *submit.STATES,
         *overlays.states(registry),
