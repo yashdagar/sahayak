@@ -42,20 +42,22 @@ class _PrintableCardState extends ConsumerState<PrintableCard> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.sm),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpace.md),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.printableHint, style: AppText.body),
-            if (ref.watch(canSaveFileProvider)) ...[
+    if (!ref.watch(canSaveFileProvider)) return const SizedBox.shrink();
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.sm),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpace.md),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.printableHint, style: AppText.body),
               const SizedBox(height: AppSpace.sm),
               AppButton.secondary(
                 label: l.printableDownload,
@@ -64,7 +66,7 @@ class _PrintableCardState extends ConsumerState<PrintableCard> {
                 onPressed: _saving ? null : () => unawaited(_download()),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

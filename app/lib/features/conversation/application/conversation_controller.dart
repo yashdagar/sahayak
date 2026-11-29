@@ -320,7 +320,9 @@ class ConversationController extends Notifier<ConversationState> {
             pending: (p['pending'] as Map<String, dynamic>?) ?? const {},
             unknown: (p['unknown'] as List<dynamic>? ?? const []).cast<String>(),
           );
-        case 'form.opened' || 'form.ready_for_consent':
+        case 'form.opened':
+          next = next.copyWith(form: () => OpenedForm.fromJson(p), printable: false);
+        case 'form.ready_for_consent':
           next = next.copyWith(form: () => OpenedForm.fromJson(p));
         case 'form.submitted':
           next = next.copyWith(form: () => OpenedForm.fromJson(p), printable: false);
@@ -410,6 +412,11 @@ class ConversationController extends Notifier<ConversationState> {
     if (next.phase == VoicePhase.listening && previous?.phase != VoicePhase.listening) {
       state = state.copyWith(handsFree: true);
       unawaited(_stopSpeaking());
+      return;
+    }
+    if (next.interruption == Interruption.voiceDown &&
+        previous?.interruption != Interruption.voiceDown) {
+      state = state.copyWith(handsFree: false);
       return;
     }
     if (next.phase == VoicePhase.noAnswer && previous?.phase != VoicePhase.noAnswer) {

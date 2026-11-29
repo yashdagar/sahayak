@@ -117,7 +117,8 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   onReplay: () =>
                       unawaited(ref.read(conversationControllerProvider.notifier).replay()),
                 ),
-              if (chat.printable && chat.id != null) PrintableCard(conversationId: chat.id!),
+              if (chat.printable && !chat.finished && chat.id != null)
+                PrintableCard(conversationId: chat.id!),
               if (listening)
                 HeardLine(text: voice.partial, live: true, level: voice.level)
               else if (said != null && !thinking)

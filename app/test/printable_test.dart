@@ -49,15 +49,66 @@ void main() {
     expect(saved, ['c9']);
   });
 
-  test('a person with no prior fallback sees no printed form card', () {
-    expect(typeSuggested(const []), isFalse);
-  });
-
   test('the name question moves to typing after two asks, the others after three', () {
     ChatLine ask(String field) => ChatLine(who: Who.agent, text: 'q', field: field);
 
     expect(typeSuggested([ask('name'), ask('name')]), isTrue);
     expect(typeSuggested([ask('age'), ask('age')]), isFalse);
     expect(typeSuggested([ask('age'), ask('age'), ask('age')]), isTrue);
+  });
+
+  testWidgets('a failed save of the printed form says so', (tester) async {
+    await openChat(
+      tester,
+      conversations: withFallback(),
+      overrides: [
+        canSaveFileProvider.overrideWithValue(true),
+        printableDownloaderProvider.overrideWithValue((id) async => false),
+      ],
+    );
+
+    await tester.tap(find.text('Download the printed form'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Could not save the file'), findsOneWidget);
+  });
+
+  testWidgets('where files cannot be saved there is no printed form card', (tester) async {
+    await openChat(
+      tester,
+      conversations: withFallback(),
+      overrides: [canSaveFileProvider.overrideWithValue(false)],
+    );
+
+    expect(find.text('Download the printed form'), findsNothing);
+  });
+
+  testWidgets('cancelling the form removes the printed form card', (tester) async {
+    final conversations = FakeConversationApi()
+      ..resumable = const ConversationPage(
+        id: 'c9',
+        phase: 'asking',
+        events: [
+          ConversationEvent(
+            seq: 3,
+            type: 'form.fallback',
+            payload: {'reason_en': 'x', 'reason_hi': 'x', 'printable_url': '/p'},
+          ),
+          ConversationEvent(seq: 4, type: 'form.cancelled', payload: {}),
+          ConversationEvent(
+            seq: 5,
+            type: 'agent.speaking',
+            payload: {'hi': 'ठीक है', 'en': 'Okay', 'kind': 'question'},
+          ),
+        ],
+      );
+    await openChat(
+      tester,
+      conversations: conversations,
+      overrides: [canSaveFileProvider.overrideWithValue(true)],
+    );
+
+    expect(find.text('Download the printed form'), findsNothing);
   });
 }
