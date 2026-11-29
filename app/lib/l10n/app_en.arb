@@ -350,5 +350,7 @@
     }
   },
   "seeWhatWasSent": "What was sent",
-  "detailsChangeHint": "Tap a detail to change it. Sahayak will ask you again."
+  "detailsChangeHint": "Tap a detail to change it. Sahayak will ask you again.",
+  "profileInvite": "Invite someone",
+  "profileInviteCopied": "Invite link copied"
 }

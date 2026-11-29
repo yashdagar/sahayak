@@ -240,5 +240,7 @@
   "detailsSummary": "{count} जानकारी",
   "filledCount": "{count} भरे गए",
   "seeWhatWasSent": "क्या भेजा गया",
-  "detailsChangeHint": "बदलने के लिए किसी जानकारी पर टैप कीजिए। सहायक आपसे दोबारा पूछेगा।"
+  "detailsChangeHint": "बदलने के लिए किसी जानकारी पर टैप कीजिए। सहायक आपसे दोबारा पूछेगा।",
+  "profileInvite": "किसी को बुलाइए",
+  "profileInviteCopied": "न्योता लिंक कॉपी हो गया"
 }

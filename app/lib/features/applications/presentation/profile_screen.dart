@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,11 @@ import '../../auth/application/auth_controller.dart';
 import '../../conversation/application/conversation_controller.dart';
 import '../../conversation/presentation/conversation_view.dart';
 import '../../../core/design/components/app_icon.dart';
+
+const siteUrl = String.fromEnvironment(
+  'SITE_URL',
+  defaultValue: 'https://sahayak-voice.netlify.app',
+);
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -72,6 +78,17 @@ class ProfileScreen extends ConsumerWidget {
               icon: Glyph.folderOpen,
               label: l.applicationsTitle,
               onTap: () => context.push('/applications'),
+            ),
+            ActionItem(
+              icon: Glyph.send,
+              label: l.profileInvite,
+              onTap: () async {
+                final from = Uri.encodeQueryComponent(user?.firstName ?? '');
+                await Clipboard.setData(ClipboardData(text: '$siteUrl/invite/?from=$from'));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(l.profileInviteCopied)));
+              },
             ),
             if (chat.results.isNotEmpty)
               ActionItem(
