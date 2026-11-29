@@ -15,6 +15,8 @@ import '../data/conversation_models.dart';
 
 enum ChatStatus { starting, ready, sending, waiting, failed }
 
+const sampleDocumentAction = 'sample_document';
+
 class PendingTurn {
   const PendingTurn(this.text, this.key, [this.action]);
 
@@ -113,6 +115,13 @@ const didNotCatch = ChatLine(
   kind: 'sorry',
 );
 
+const couldNotSend = ChatLine(
+  who: Who.agent,
+  text: 'माफ़ कीजिए, यह नहीं हो पाया। कृपया फिर से कोशिश कीजिए।',
+  english: 'Sorry, that did not go through. Please try again.',
+  kind: 'sorry',
+);
+
 const areYouThere = ChatLine(
   who: Who.agent,
   text: 'क्या आप वहाँ हैं? सवाल फिर से सुनना हो तो "फिर से" बोलिए।',
@@ -204,6 +213,16 @@ class ConversationController extends Notifier<ConversationState> {
     await _send(option.inLanguage(language.name), action: {'type': 'choose', 'ordinal': option.n});
   }
 
+  Future<void> shareSample(String doc) async {
+    if (state.id == null) return;
+    if (state.status == ChatStatus.sending || state.status == ChatStatus.waiting) return;
+    final turn = PendingTurn('', newIdempotencyKey(), {'type': sampleDocumentAction, 'doc': doc});
+    state = state.copyWith(status: ChatStatus.sending, unsent: () => turn, problem: () => null);
+    await _stopSpeaking();
+    await ref.read(voiceControllerProvider.notifier).cancelListening();
+    await _deliver(turn);
+  }
+
   Future<void> change(String field) => _send('', action: {'type': 'change', 'field': field});
 
   Future<void> _send(String words, {Map<String, Object>? action, String? shown}) async {
@@ -228,8 +247,11 @@ class ConversationController extends Notifier<ConversationState> {
   Future<void> _deliver(PendingTurn turn) async {
     final id = state.id!;
     try {
+      final action = turn.action;
       final page = await _authed(
-        (token) => _api.turn(token, id, turn.text, turn.key, action: turn.action),
+        (token) => action?['type'] == sampleDocumentAction
+            ? _api.sampleDocument(token, id, action!['doc']! as String, turn.key)
+            : _api.turn(token, id, turn.text, turn.key, action: action),
       );
       if (!ref.mounted) return;
       state = state.copyWith(status: ChatStatus.ready, unsent: () => null);
@@ -242,7 +264,7 @@ class ConversationController extends Notifier<ConversationState> {
         return;
       }
       state = state.copyWith(status: ChatStatus.ready, unsent: () => null, problem: () => e);
-      await _speak([didNotCatch]);
+      await _speak([turn.action?['type'] == sampleDocumentAction ? couldNotSend : didNotCatch]);
     }
   }
 

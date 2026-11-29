@@ -100,6 +100,23 @@ class FakeConversationApi implements ConversationApi {
   }
 
   final actions = <Map<String, Object>>[];
+  final samples = <String>[];
+  final sampleKeys = <String>[];
+  Completer<void>? sampleHold;
+
+  @override
+  Future<ConversationPage> sampleDocument(String token, String id, String doc, String key) async {
+    sampleKeys.add(key);
+    await sampleHold?.future;
+    await _guard();
+    samples.add(doc);
+    return _page(
+      _emit([
+        ('docs.received', {'doc': doc, 'source': 'demo'}),
+        ('agent.speaking', says('दस्तावेज़ मिल गया।', 'Got the document.')),
+      ]),
+    );
+  }
 
   @override
   Future<ConversationPage> turn(
