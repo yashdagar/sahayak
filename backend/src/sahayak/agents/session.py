@@ -35,6 +35,12 @@ class Task(BaseModel):
     waiting_for: str | None = None
 
 
+class Consent(BaseModel):
+    form_hash: str
+    at: str
+    speaker: Literal["self", "relative"] = "self"
+
+
 class Saved(BaseModel):
     confirmed: dict[str, Any] = Field(default_factory=dict)
     unknown: list[str] = Field(default_factory=list)
@@ -69,6 +75,9 @@ class Session(BaseModel):
     misses: int = 0
     name_tries: int = 0
     return_to: str | None = None
+    queued_question: str | None = None
+    lang: Literal["hi", "en"] | None = None
+    consent: Consent | None = None
     last: Spoken = Field(default_factory=Spoken)
 
     @property
