@@ -120,7 +120,7 @@ class Say(Tool):
     tool: Literal["say"]
     text_hi: Text
     text_en: Text | None = None
-    purpose: Literal["clarify", "reassure", "redirect", "greet"]
+    purpose: Literal["clarify", "reassure", "redirect", "greet", "refuse"]
 
 
 class NoAnswer(Tool):
