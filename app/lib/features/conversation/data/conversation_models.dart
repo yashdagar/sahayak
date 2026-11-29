@@ -59,6 +59,41 @@ class ChoiceOption {
   String inLanguage(String languageCode) => languageCode == 'en' && en.isNotEmpty ? en : hi;
 }
 
+class InputSpec {
+  const InputSpec({
+    required this.field,
+    required this.labelHi,
+    required this.labelEn,
+    required this.type,
+    this.maxLength,
+    this.masked = false,
+  });
+
+  factory InputSpec.fromJson(Map<String, dynamic> json) => InputSpec(
+    field: json['field'] as String? ?? '',
+    labelHi: json['label_hi'] as String? ?? '',
+    labelEn: json['label_en'] as String? ?? '',
+    type: json['type'] as String? ?? 'text',
+    maxLength: switch (json['max_length']) {
+      final int n when n > 0 => n,
+      _ => null,
+    },
+    masked: json['masked'] == true,
+  );
+
+  final String field;
+  final String labelHi;
+  final String labelEn;
+  final String type;
+  final int? maxLength;
+  final bool masked;
+
+  bool get numeric => type == 'number';
+
+  String label(String languageCode) =>
+      languageCode == 'en' && labelEn.isNotEmpty ? labelEn : labelHi;
+}
+
 class FormEntry {
   const FormEntry({required this.id, required this.labelHi, required this.labelEn, this.value});
 
@@ -131,6 +166,7 @@ class ChatLine {
     this.phase,
     this.seq,
     this.options = const [],
+    this.input,
   });
 
   final Who who;
@@ -142,6 +178,7 @@ class ChatLine {
   final String? phase;
   final int? seq;
   final List<ChoiceOption> options;
+  final InputSpec? input;
 
   bool get confirming => kind == 'readback' || phase == 'readback';
 

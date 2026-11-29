@@ -102,7 +102,7 @@
   "serverDownDetail": "इसमें एक मिनट तक लग सकता है। आपकी कही कोई बात नहीं खोएगी।",
   "conversationStartFailed": "बातचीत शुरू नहीं हो पाई।",
   "startAgain": "फिर से शुरू करें",
-  "typeHint": "या यहाँ लिखिए",
+  "typeHint": "बोलकर या लिखकर बताइए",
   "send": "भेजें",
   "thinking": "सहायक सोच रहा है",
   "understoodTitle": "सहायक ने यह समझा",
