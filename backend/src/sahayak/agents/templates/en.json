@@ -261,5 +261,13 @@
  "delete.done": "All right, everything is erased. You can start again whenever you like.",
  "scheme.confirm.short": "Shall we fill in its form?",
  "submit.captcha": "To send the form, type the letters you see in the picture.",
- "submit.captcha.wrong": "Those letters did not match. Please type the new ones."
+ "submit.captcha.wrong": "Those letters did not match. Please type the new ones.",
+ "docs.ask": "Please upload your {doc}. Take a photo or choose a file. If you do not have it now, tell me.",
+ "docs.fallback": "Take a photo or choose a file below. If you do not have it now, say 'later'.",
+ "docs.got": "Got it, thank you.",
+ "docs.later": "All right, you can give this one later.",
+ "docs.mismatch": "The {field} on your {doc} looks different from what you told me. Is what you told me right?",
+ "docs.kept": "All right, we keep what you told me.",
+ "docs.again": "All right, please upload the right paper again.",
+ "welcome.remembered": "Last time you applied for {scheme}."
 }
