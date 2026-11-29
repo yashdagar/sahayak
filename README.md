@@ -9,7 +9,12 @@
 
 A voice-first assistant that helps people who cannot read find the welfare schemes they qualify for and apply for them, just by talking, in Hindi, Awadhi or Bhojpuri.
 
-[Demo video](#demo) · [Live app](#live-app) · [Repository](https://github.com/yashdagar/sahayak) · [Plan](docs/plan.md) · [State machines](docs/state-machines.md)
+<a href="https://sahayak-voice.netlify.app"><img alt="Open the live app" src="https://img.shields.io/badge/OPEN_THE_LIVE_APP-0B0B0C?style=for-the-badge&logo=googlechrome&logoColor=E8A33D"></a>
+<a href="docs/screens.md"><img alt="See every screen" src="https://img.shields.io/badge/SEE_EVERY_SCREEN-E8A33D?style=for-the-badge&logoColor=0B0B0C"></a>
+<a href="docs/design-system.md"><img alt="Design system" src="https://img.shields.io/badge/DESIGN_SYSTEM-FBEBD3?style=for-the-badge&labelColor=FBEBD3&color=FBEBD3&logoColor=0B0B0C"></a>
+<a href="#run-it-locally"><img alt="Run it locally" src="https://img.shields.io/badge/RUN_IT_IN_ONE_COMMAND-1F7A4D?style=for-the-badge&logo=docker&logoColor=white"></a>
+
+<img src="docs/media/tour.gif" alt="A tour of the app: language, welcome, log in, profile, applications" width="260">
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)
@@ -21,6 +26,8 @@ A voice-first assistant that helps people who cannot read find the welfare schem
 ![Mem0](https://img.shields.io/badge/Memory-Mem0-111111)
 ![Lottie](https://img.shields.io/badge/Animations-Lottie-00DDB3)
 ![Netlify](https://img.shields.io/badge/Web-Netlify-00C7B7?logo=netlify&logoColor=white)
+
+[Problem](#the-problem) · [How it works](#what-sahayak-does) · [Screens](#screens) · [Design](#design) · [Run](#run-it-locally) · [Scripts](#scripts) · [Architecture](#architecture) · [Hackathon](#hackathon-checklist) · [Docs](#docs)
 
 </div>
 
@@ -45,14 +52,36 @@ The user is never left guessing: every step the backend takes shows up as an ani
 
 The blocker is literacy, the exact skill every form demands. A translated screen still asks the user to read, and dialect speakers explain their lives in speech, not form fields. Without voice, our users cannot use it.
 
+## Screens
+
+<p align="center">
+<img src="docs/screens/en-welcome.jpg" width="150"> <img src="docs/screens/en-home.jpg" width="150"> <img src="docs/screens/en-profile.jpg" width="150"> <img src="docs/screens/en-application-detail.jpg" width="150"> <img src="docs/screens/en-applications.jpg" width="150">
+</p>
+
+<p align="center">
+<a href="docs/screens.md"><img alt="Every screen, in English and Hindi" src="https://img.shields.io/badge/EVERY_SCREEN_IN_ENGLISH_AND_HINDI-E8A33D?style=for-the-badge"></a>
+</p>
+
+## Design
+
+One light, warm theme: ink for the main action, saffron as the single accent, a hand-drawn icon set, illustrations and fifteen Lottie scenes. The same tokens will carry into the pitch deck.
+
+<p align="center">
+<img src="docs/design/palette.png" width="640">
+</p>
+
+<p align="center">
+<a href="docs/design-system.md"><img alt="Open the design system" src="https://img.shields.io/badge/OPEN_THE_DESIGN_SYSTEM-0B0B0C?style=for-the-badge"></a>
+</p>
+
 ## Status
 
-- Done: accounts with email and password, the design system, welcome, sign up, log in and reset screens, Docker Compose, CI.
-- In progress: voice conversation, agents, eligibility rules, form filling, offline handling, Mem0 memory.
+- **Done:** accounts and security, the design system, every app screen (language, sign up, log in, home, schemes, application with consent, receipt, my applications, profile, your details), voice conversation with Hindi and English, eligibility rules, spoken and typed form filling for the pension and income certificate forms, the printable receipt, Docker Compose, CI, live site.
+- **In progress:** more scheme packs, document reading, portal submission and status tracking, scheme questions, Mem0 memory. The full backlog is [issue #20](https://github.com/yashdagar/sahayak/issues/20).
 
 ## Demo
 
-Video: coming soon.
+Video: coming soon. The three-minute walk-through will be linked here.
 
 ## Live app
 
@@ -91,7 +120,7 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 
 ## Architecture
 
-- `app/`: Flutter app for web, Android and iOS. Riverpod state, go_router navigation, and a design system in `lib/core/design` (tokens, type scale, buttons, fields, messages). Light theme, black reserved for the main action, saffron as the single accent.
+- `app/`: Flutter app for web, Android and iOS. Riverpod state, go_router navigation, and a design system in `lib/core/design` (tokens, type scale, buttons, fields, messages). Light theme, black reserved for the main action, saffron as the single accent. See [docs/design-system.md](docs/design-system.md).
 - `backend/`: FastAPI service in Python 3.12, managed with uv. Data model, multi-person accounts and the form catalog: [docs/data-model.md](docs/data-model.md). Agent skeleton: [docs/agents.md](docs/agents.md).
 - `docker-compose.yml`: Postgres (users, conversations, applications), Redis (sessions, rate limits, idempotency), the API, and nginx serving the Flutter web build on port 3000 with `/api` proxied to the backend.
 
@@ -117,11 +146,44 @@ Written from scratch in `backend/src/sahayak`:
 
 ## Workflow
 
-- `main` is protected. Nobody pushes to it directly.
-- Every feature gets its own branch, for example `feat/voice` or `fix/mic-timeout`.
+- Every change gets its own branch, for example `feat/voice` or `fix/mic-timeout`. Nobody commits to `main` directly.
 - Open a pull request using the template. The title follows `type(scope): summary`, with one `type:` label and at least one `area:` label.
-- A pull request can merge only when CI and the PR check pass, and only the maintainer (@yashdagar) merges into `main`.
+- The pipeline for every change: implement, open the PR, code review, fix, review again, then merge into `main`. CI and the PR check must pass first. Authors merge their own pull requests once that is done.
+- Web deploys to Netlify are manual and only when the maintainer says so.
 - Setup, the local check script and the conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). Run `scripts/check.sh` before pushing.
+
+## Scripts
+
+- `docker compose up --build`: the whole stack on http://localhost:3000.
+- `docker compose down -v`: stop it and wipe the volumes so the demo data seeds again.
+- `scripts/check.sh [backend|app|all]`: everything CI runs, locally.
+- `cd backend && uv run pytest`, `uv run ruff check .`, `uv run mypy --strict src`: the backend checks one by one.
+- `cd app && flutter test`, `flutter analyze`: the app checks.
+- `cd app && flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000`: run the app against a local API.
+- `cd app/tool && uv run python animations.py`: regenerate the Lottie scenes.
+
+## Hackathon checklist
+
+The Scaler x Wispr Flow Round 2 rules, and where we stand. The full plan is [docs/plan.md](docs/plan.md).
+
+- [x] Public repo with `docker-compose.yml`; `docker compose up` opens the app on port 3000.
+- [x] Starts with no `.env` and no secret keys; a feature that needs a key says "key not set".
+- [x] [.env.example](.env.example) lists every variable.
+- [x] Own code written during the hackathon, well over 300 lines.
+- [x] Live link that matches the repo: https://sahayak-voice.netlify.app
+- [ ] YouTube demo, 3 minutes or less.
+- [ ] Pitch deck PDF, up to 30 pages and 10 MB.
+
+## Docs
+
+- [docs/screens.md](docs/screens.md): every screen, English and Hindi.
+- [docs/design-system.md](docs/design-system.md): colour, type, icons, illustrations, animation, components.
+- [docs/plan.md](docs/plan.md): the Round 2 rules and build plan.
+- [docs/state-machines.md](docs/state-machines.md): every state, corner case and the tests that cover it.
+- [docs/agents.md](docs/agents.md) and [docs/agent-lld.md](docs/agent-lld.md): the agents and their low-level design.
+- [docs/events.md](docs/events.md): the typed events the backend streams to the app.
+- [docs/data-model.md](docs/data-model.md): the data model and form catalog.
+- [docs/gov-integrations.md](docs/gov-integrations.md): the government portals and the adapters planned for each.
 
 ## Develop
 
