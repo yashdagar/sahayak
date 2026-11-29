@@ -357,5 +357,7 @@
   "trackTitle": "Where it stands",
   "downloadAcknowledgement": "Download your acknowledgement",
   "downloadCertificate": "Download your certificate",
-  "downloadFailed": "Could not save the file"
+  "downloadFailed": "Could not save the file",
+  "stepDone": "done",
+  "stepPending": "not yet"
 }

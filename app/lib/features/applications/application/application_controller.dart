@@ -128,6 +128,8 @@ typedef FileSaver = Future<bool> Function(Uint8List bytes, String name);
 
 final fileSaverProvider = Provider<FileSaver>((ref) => saveFile);
 
+final canSaveFileProvider = Provider<bool>((ref) => canSaveFile);
+
 typedef DocumentDownloader = Future<bool> Function(String id, DocumentKind kind, String name);
 
 final documentDownloaderProvider = Provider<DocumentDownloader>(

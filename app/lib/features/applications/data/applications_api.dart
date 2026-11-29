@@ -110,12 +110,11 @@ class HttpApplicationsApi implements ApplicationsApi {
     final response = await _dio.get<List<int>>(
       '/api/applications/$id/document',
       queryParameters: {'kind': kind.name},
-      options: Options(
-        headers: {'Authorization': 'Bearer $token'},
-        responseType: ResponseType.bytes,
-      ),
+      options: _auth(token).copyWith(responseType: ResponseType.bytes),
     );
-    return Uint8List.fromList(response.data ?? const []);
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) throw const ApiException(ApiProblem.unknown);
+    return Uint8List.fromList(bytes);
   });
 
   Future<ApplicationChange> _post(String path, String token, Object body, {bool put = false}) =>

@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 const canPrint = false;
 
+const canSaveFile = false;
+
 void printPage() {}
 
 void openLink(String url) {}

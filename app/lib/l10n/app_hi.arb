@@ -247,5 +247,7 @@
   "trackTitle": "अभी कहाँ तक पहुँचा",
   "downloadAcknowledgement": "पावती डाउनलोड करें",
   "downloadCertificate": "प्रमाण पत्र डाउनलोड करें",
-  "downloadFailed": "फ़ाइल सेव नहीं हो सकी"
+  "downloadFailed": "फ़ाइल सेव नहीं हो सकी",
+  "stepDone": "हो गया",
+  "stepPending": "अभी नहीं"
 }
