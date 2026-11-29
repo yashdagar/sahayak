@@ -1,9 +1,9 @@
 import logging
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from sahayak.agents.affirm import bare_yes, said_yes
 from sahayak.agents.context import TurnContext
-from sahayak.agents.facts import key_problems
+from sahayak.agents.facts import key_problems, spoken_facts
 from sahayak.agents.guards import say_en_guard, say_guard
 from sahayak.agents.pipeline import Expects, PromptView, ToolState
 from sahayak.agents.session import Spoken
@@ -46,6 +46,10 @@ class FlowState(ToolState):
     async def without_call(self, ctx: TurnContext) -> Transition:
         return await self.enter(ctx)
 
+    async def typed(self, ctx: TurnContext, value: Any) -> Transition:
+        """A value `read_by_code` took from the reply, without the model."""
+        return await self.enter(ctx)
+
     async def enter(self, ctx: TurnContext) -> Transition:
         last = ctx.session.last
         self.say(ctx, "question", (last.hi, last.en), field=last.field)
@@ -60,6 +64,8 @@ class FlowState(ToolState):
         changed = ctx.scratch.pop("change", None)
         if changed:
             return await self.change(ctx, str(changed))
+        if "typed" in ctx.scratch:
+            return await self.typed(ctx, ctx.scratch.pop("typed"))
         call = ctx.tool_call
         if call is not None and type(call) in self.tools(ctx):
             ctx.tool_call = None
@@ -193,15 +199,22 @@ class FlowState(ToolState):
         return PromptView(
             subject_name=person.name_en or person.name_hi,
             relation=person.relation,
-            facts=dict(ctx.session.confirmed),
+            facts=spoken_facts(ctx.session.confirmed),
         )
 
     def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
         if isinstance(call, RecordFacts):
             return key_problems(list(call.facts), reserved=self.reserved_keys)
         if isinstance(call, Confirm):
+            empty = [k for k, v in call.corrections.items() if v == ""]
+            if empty and not self.may_reask(empty, ctx):
+                return [f"corrections.{k}: give the corrected value." for k in empty]
             return key_problems(list(call.corrections))
         return []
+
+    def may_reask(self, keys: list[str], ctx: TurnContext) -> bool:
+        """An empty correction means "this one is wrong, ask it again": only on a form review."""
+        return False
 
     # global edge cases, handled before the state applies a call
 

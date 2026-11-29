@@ -467,7 +467,8 @@
   "owner": "household",
   "storage": "stored",
   "proof_hi": "तहसील से आय प्रमाण पत्र",
-  "proof_en": "Income certificate from the tehsil"
+  "proof_en": "Income certificate from the tehsil",
+  "same_as": "annual_income"
  },
  {
   "key": "fair_price_shop_dealer",

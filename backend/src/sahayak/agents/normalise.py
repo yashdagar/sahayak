@@ -5,14 +5,20 @@ from enum import StrEnum
 
 MIN_STT_CONFIDENCE = 0.6
 AADHAAR_MASK = "[aadhaar]"
+NUMBER_MASK = "[number]"
+IFSC_MASK = "[ifsc]"
 
 SEPARATOR = r"\s?-?\s?"
 AADHAAR_LIKE = re.compile(rf"(?<!\d)\d(?:{SEPARATOR}\d){{11,}}(?!\d)")
+LONG_NUMBER = re.compile(rf"(?<!\d)\d(?:{SEPARATOR}\d){{8,}}(?!\d)")
+IFSC_LIKE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{4}0[A-Za-z0-9]{6}(?![A-Za-z0-9])")
 SPACES = re.compile(r"\s+")
 
 
 class Masked(StrEnum):
     aadhaar = "aadhaar"
+    number = "number"
+    ifsc = "ifsc"
 
 
 class Reask(StrEnum):
@@ -36,7 +42,8 @@ def contains_aadhaar(text: str) -> bool:
 
 
 def mask_aadhaar(text: str) -> str:
-    return AADHAAR_LIKE.sub(AADHAAR_MASK, ascii_digits(text))
+    clean = AADHAAR_LIKE.sub(AADHAAR_MASK, ascii_digits(text))
+    return IFSC_LIKE.sub(IFSC_MASK, LONG_NUMBER.sub(NUMBER_MASK, clean))
 
 
 def normalise(text: str | None, *, stt_confidence: float | None = None) -> NormalisedInput:
@@ -45,6 +52,12 @@ def normalise(text: str | None, *, stt_confidence: float | None = None) -> Norma
     clean, aadhaar_hits = AADHAAR_LIKE.subn(AADHAAR_MASK, clean)
     if aadhaar_hits:
         masked.append(Masked.aadhaar)
+    clean, number_hits = LONG_NUMBER.subn(NUMBER_MASK, clean)
+    if number_hits:
+        masked.append(Masked.number)
+    clean, ifsc_hits = IFSC_LIKE.subn(IFSC_MASK, clean)
+    if ifsc_hits:
+        masked.append(Masked.ifsc)
     reask = None
     if not clean:
         reask = Reask.empty

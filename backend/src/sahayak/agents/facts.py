@@ -99,6 +99,14 @@ def _value(spec: FieldDef, value: object) -> object | None:
         case FieldType.choice:
             allowed = {c.value for c in spec.choices}
             return value if isinstance(value, str) and value in allowed else None
+        case FieldType.date:
+            try:
+                day = date.fromisoformat(str(value).strip())
+            except ValueError:
+                return None
+            return day.isoformat() if day <= date.today() else None
+        case FieldType.phone | FieldType.account | FieldType.ifsc | FieldType.id_number:
+            return None
         case _:
             if not isinstance(value, str) or not value.strip():
                 return None
@@ -146,6 +154,16 @@ def check_facts(raw: dict[str, Any], *, today: date | None = None) -> Checked:
             continue
         checked.facts[key] = clean
     return checked
+
+
+def spoken_facts(facts: dict[str, Any]) -> dict[str, Any]:
+    """The facts a model may see: never a number kept encrypted (mobile, bank account)."""
+    out = {}
+    for key, value in facts.items():
+        spec = catalog_field(key)
+        if spec is None or spec.storage == Storage.stored:
+            out[key] = value
+    return out
 
 
 def known_unknowns(keys: list[str]) -> list[str]:

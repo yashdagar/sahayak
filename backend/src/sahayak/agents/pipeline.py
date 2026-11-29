@@ -102,6 +102,14 @@ class ToolState(AgentState, ABC):
     def action_call(self, action: dict[str, Any], ctx: TurnContext) -> Tool | None:
         return None
 
+    def read_by_code(self, ctx: TurnContext) -> str | None:
+        """A value code reads from the raw reply before anything else sees it (a bank account).
+
+        Returns the kind of value read, after replacing `ctx.user_text` with a mask; None leaves
+        the reply to the model.
+        """
+        return None
+
     async def handle(self, ctx: TurnContext) -> Transition:
         call, ctx.tool_call = ctx.tool_call, None
         if call is None:
@@ -178,6 +186,11 @@ class TurnPipeline:
         name = current or self.machine.initial
         state = self.machine.registry.get(name)
         listening = state if isinstance(state, ToolState) else None
+        if listening is not None and ctx.action is None and ctx.user_text:
+            kind = listening.read_by_code(ctx)
+            if kind is not None:
+                ctx.emit("input.masked", state=name, kinds=[kind])
+                return await self.run_call(current, ctx)
         heard = normalise(ctx.user_text, stt_confidence=stt_confidence)
         ctx.user_text = heard.text
         if heard.masked:

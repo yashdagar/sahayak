@@ -1,6 +1,7 @@
 import asyncio
+import logging
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,7 @@ from sahayak.agents.llm import LanguageModel
 from sahayak.agents.session import Session, Stored
 from sahayak.auth.mailer import Mailer
 from sahayak.core.config import Settings
+from sahayak.core.logging import JsonFormatter
 from sahayak.core.migrations import upgrade
 from sahayak.eligibility.engine import catalog_key
 from sahayak.main import create_app
@@ -113,3 +115,22 @@ def finished_with(profile: dict[str, Any]) -> dict[str, Any]:
     """A stored conversation that ended with these facts confirmed (engine or catalog keys)."""
     confirmed = {catalog_key(k): v for k, v in profile.items()}
     return Stored(state="done", session=Session(confirmed=confirmed)).model_dump(mode="json")
+
+
+@pytest.fixture
+def log_lines() -> Iterator[list[str]]:
+    lines: list[str] = []
+
+    class Collect(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            lines.append(self.format(record))
+
+    handler = Collect()
+    handler.setFormatter(JsonFormatter())
+    root = logging.getLogger("sahayak")
+    root.addHandler(handler)
+    previous = root.level
+    root.setLevel(logging.DEBUG)
+    yield lines
+    root.removeHandler(handler)
+    root.setLevel(previous)

@@ -207,3 +207,99 @@ def hint(text: str | None) -> str | None:
         for words, value in found
     ]
     return "Number words heard: " + ", ".join(shown)
+
+
+ZERO = frozenset({"shunya", "sunya", "shoonya", "zero", "sifar", "शून्य", "ज़ीरो", "जीरो"})
+IFSC = re.compile(r"[A-Z]{4}0[A-Z0-9]{6}")
+ENGLISH_DIGITS = {
+    w: str(i)
+    for i, w in enumerate(
+        ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    )
+}
+
+
+def _digit_token(token: str) -> str | None:
+    if token.isascii() and token.isdigit():
+        return token
+    if token in ZERO:
+        return "0"
+    if token in ENGLISH_DIGITS:
+        return ENGLISH_DIGITS[token]
+    value = NUMBERS.get(token)
+    if value is not None and float(value).is_integer() and token not in FRACTIONS:
+        return str(int(value))
+    return None
+
+
+def digits_from(text: str | None) -> tuple[str, bool]:
+    """Every digit said or typed, in order: "nau aath untees" -> "9829".
+
+    The second value says whether the reply looks like a number at all: a typed digit, or
+    three or more number words (a lone "do" is usually "give").
+    """
+    tokens = TOKEN.findall(unicodedata.normalize("NFC", (text or "").casefold()))
+    parts = [d for t in tokens if (d := _digit_token(t)) is not None]
+    typed = any(ch.isascii() and ch.isdigit() for ch in text or "")
+    return "".join(parts), typed or len(parts) >= 3
+
+
+def ifsc_from(text: str | None) -> str | None:
+    """An IFSC code typed whole or spelled out ("S B I N zero zero zero one two three four")."""
+    raw = (text or "").upper()
+    for token in TOKEN.findall(raw):
+        if IFSC.fullmatch(token):
+            return str(token)
+    run: list[str] = []
+    for token in TOKEN.findall(unicodedata.normalize("NFC", raw.casefold())):
+        digit = _digit_token(token)
+        if digit is not None and len(digit) <= 2:
+            run.append(digit)
+        elif (token.isascii() and token.isalnum() and (len(token) == 1 or len(token) == 4)) or (
+            token.isascii() and token.isalnum() and any(ch.isdigit() for ch in token)
+        ):
+            run.append(token.upper())
+        else:
+            run.append(" ")
+    for chunk in "".join(run).split(" "):
+        match = IFSC.search(chunk)
+        if match:
+            return match.group(0)
+    return None
+
+
+VERHOEFF_D = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+VERHOEFF_P = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+
+def verhoeff_ok(digits: str) -> bool:
+    if not digits.isdigit():
+        return False
+    check = 0
+    for i, ch in enumerate(reversed(digits)):
+        check = VERHOEFF_D[check][VERHOEFF_P[i % 8][int(ch)]]
+    return check == 0
+
+
+def looks_like_aadhaar(digits: str) -> bool:
+    return len(digits) == 12 and digits[0] not in "01" and verhoeff_ok(digits)
