@@ -73,10 +73,15 @@ async def consent_to(
     agree: bool,
     now: datetime,
     speaker: str = "self",
+    reference: str | None = None,
 ) -> tuple[Application, ApplicationState, list[Event]]:
     application = await require_active(session, conversation_id)
     state, events = flow.consent(
-        ApplicationState.model_validate(application.state), agree, now, speaker=speaker
+        ApplicationState.model_validate(application.state),
+        agree,
+        now,
+        speaker=speaker,
+        reference=reference,
     )
     keep(application, state)
     return application, state, events

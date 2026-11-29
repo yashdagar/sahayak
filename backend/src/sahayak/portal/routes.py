@@ -14,7 +14,8 @@ from sahayak.forms.flow import ApplicationState, FlowError, Status
 from sahayak.forms.models import Application
 from sahayak.forms.routes import Clock, get_clock
 from sahayak.portal import grievance, pdf
-from sahayak.portal.adapter import Filed, PortalAdapter, Step, Timeline
+from sahayak.portal.adapter import Filed, PortalAdapter, PortalUnavailable, Step, Timeline
+from sahayak.portal.mock import MockPortal
 from sahayak.schemes.sync import load_schemes
 
 router = APIRouter(prefix="/api/applications", tags=["portal"])
@@ -54,6 +55,14 @@ async def submitted(
     )
 
 
+async def timeline_of(request: Request, filed: Filed, now: datetime) -> Timeline:
+    try:
+        return await portal_of(request).status(filed, now)
+    except PortalUnavailable:
+        step = request.app.state.settings.portal_mock_step_seconds
+        return await MockPortal(step).status(filed, now)
+
+
 def timeline_ready(timeline: Timeline, scheme_id: str) -> bool:
     return "first_payment" in timeline.reached and scheme_id == "up_income_certificate"
 
@@ -67,7 +76,7 @@ async def application_status(
     clock: ClockDep,
 ) -> StatusOut:
     row, state, filed = await submitted(session, application_id, user.id)
-    timeline = await portal_of(request).status(filed, clock())
+    timeline = await timeline_of(request, filed, clock())
     return StatusOut(
         application_id=row.id,
         reference=timeline.reference,
@@ -92,7 +101,7 @@ async def application_document(
     snapshot = flow.snapshot(state)
     when: datetime = filed.submitted_at
     if kind == "certificate":
-        timeline = await portal_of(request).status(filed, clock())
+        timeline = await timeline_of(request, filed, clock())
         if not timeline_ready(timeline, state.scheme_id):
             return JSONResponse({"code": "not_available"}, status_code=404)
         last = next(s for s in timeline.steps if s.key == "first_payment")

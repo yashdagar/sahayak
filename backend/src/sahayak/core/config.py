@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     apisetu_api_key: str | None = None
     apisetu_base_url: str = "https://apisetu.gov.in/edistrictup/v3"
     portal_mock_down: bool = False
+    portal_mode: str = "mock"
+    mockgov_enabled: bool | None = None
+    mockgov_client_id: str = "demo-client"
+    mockgov_api_key: str = "demo-key"
+    mockgov_otp: str = "123456"
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None
@@ -96,6 +101,12 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def mockgov_on(self) -> bool:
+        if self.mockgov_enabled is not None:
+            return self.mockgov_enabled
+        return self.environment != "production"
 
     @property
     def public_url(self) -> str:

@@ -31,6 +31,9 @@ class Submission(BaseModel):
     scheme_id: str
     form_hash: str
     values: dict[str, str]
+    reference: str | None = None
+    captcha_token: str | None = None
+    captcha_answer: str | None = None
 
 
 class Receipt(BaseModel):
@@ -46,8 +49,15 @@ class Filed(BaseModel):
 
 
 class Captcha(BaseModel):
+    token: str
     image_url: str
     length: int
+
+
+class CaptchaRejected(RuntimeError):
+    def __init__(self, fresh: Captcha) -> None:
+        super().__init__("The letters did not match.")
+        self.fresh = fresh
 
 
 class PortalAdapter(Protocol):
@@ -55,4 +65,4 @@ class PortalAdapter(Protocol):
 
     async def status(self, filed: Filed, now: datetime) -> Timeline: ...
 
-    async def captcha(self) -> Captcha | None: ...
+    async def captcha(self, scheme_id: str) -> Captcha | None: ...
