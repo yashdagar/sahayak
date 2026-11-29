@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
@@ -26,9 +26,16 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 NOT_STORED = frozenset({"agent.transition"})
 
 
+class TurnAction(BaseModel):
+    type: Literal["choose", "change"]
+    ordinal: int | None = Field(default=None, ge=0, le=20)
+    field: str | None = Field(default=None, max_length=40)
+
+
 class TurnRequest(BaseModel):
     text: str = Field(max_length=1000)
     stt_confidence: float | None = Field(default=None, ge=0, le=1)
+    action: TurnAction | None = None
 
 
 class EventOut(BaseModel):
@@ -165,6 +172,8 @@ async def take_turn(
     current = stored_state(conversation)
     checkpoint = ConversationCheckpoint(session, conversation)
     ctx = context_for(session, conversation, user.id, body.text)
+    if body.action is not None:
+        ctx.action = body.action.model_dump(exclude_none=True)
     if current.closed:
         await checkpoint.save(await machine.run(current.state, ctx), ctx)
     else:

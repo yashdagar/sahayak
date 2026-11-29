@@ -173,7 +173,9 @@ Anything else ("theek hai", "bas", "dhanyavaad") -> say(purpose="clarify")."""
 
     async def intercept(self, call: Tool, ctx: TurnContext) -> Transition | None:
         if isinstance(call, AnswerAboutScheme):
-            return await self.explain(ctx)
+            if call.topic in ("eligibility", "other"):
+                return await self.explain(ctx)
+            return await self.answer(call, ctx)
         if isinstance(call, Say) and call.purpose in ("clarify", "redirect"):
             return self.finish(ctx)
         return await super().intercept(call, ctx)

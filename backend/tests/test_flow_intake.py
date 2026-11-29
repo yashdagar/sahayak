@@ -125,9 +125,7 @@ async def test_an_unclear_reply_to_a_readback_asks_for_yes_or_no() -> None:
 
 
 async def test_a_young_married_man_gets_a_clear_no_without_needless_questions() -> None:
-    t = await talk(
-        facts(age=30, gender="male", marital_status="married", area_type="urban"), YES, YES
-    )
+    t = await talk(facts(age=30, gender="male", marital_status="married", area_type="urban"), YES)
 
     asked = [
         p for p in t.said(t.all_events) if p["kind"] == "question" and p["state"] == "intake.ask"
@@ -197,15 +195,15 @@ async def test_e_intake_01_extra_facts_share_one_readback() -> None:
     assert "64" in t.last()["hi"] and "गाँव" in t.last()["hi"]
 
 
-async def test_e_intake_01_never_more_than_three_facts_per_readback() -> None:
+async def test_e_intake_01_every_fact_said_together_is_read_back_and_confirmed_at_once() -> None:
     t = await talk(
         facts(age=64, gender="female", marital_status="widow", area_type="rural"),
     )
 
-    assert list(t.session.pending) == ["age", "gender", "marital_status"]
+    assert list(t.session.pending) == ["age", "gender", "marital_status", "area_type"]
     await t.turn(YES)
-    assert t.session.pending == {"area_type": "rural"}
-    assert t.last()["kind"] == "readback"
+    assert t.session.pending == {}
+    assert set(t.session.confirmed) >= {"age", "gender", "marital_status", "area_type"}
 
 
 async def test_e_intake_02_a_range_below_every_limit_is_unknown_not_guessed() -> None:

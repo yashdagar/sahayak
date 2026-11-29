@@ -104,6 +104,9 @@ class AnswerAboutScheme(Tool):
     tool: Literal["answer_about_scheme"]
     scheme_id: Text
     question: Text
+    topic: Literal[
+        "eligibility", "which_better", "both", "benefit", "documents", "office", "other"
+    ] = "other"
 
 
 class DraftGrievance(Tool):

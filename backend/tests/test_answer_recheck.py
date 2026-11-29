@@ -21,7 +21,7 @@ OKAY = tool_call("say", text_hi="ठीक है", purpose="clarify")
 async def not_eligible() -> Talk:
     t = await named()
     await t.talk(facts(age=30, gender="male", marital_status="married", area_type="urban"))
-    await t.talk(YES, YES)
+    await t.talk(YES)
     return t
 
 

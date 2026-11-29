@@ -27,7 +27,7 @@ from sahayak.agents.tools import (
 from sahayak.eligibility.engine import catalog_key
 from sahayak.forms.catalog.schema import FieldType
 
-MAX_READBACK = 3
+MAX_READBACK = 6
 YES_NO_QUESTIONS = frozenset({"marital_status"})
 HINTS = {
     "gender": (

@@ -136,9 +136,7 @@ async def test_e_elig_06_disagreeing_repeats_the_rule_its_source_and_the_seva_ke
 
 
 async def test_e_elig_07_kyun_gives_every_failed_reason_one_sentence_each() -> None:
-    t = await talk(
-        facts(age=30, gender="male", marital_status="married", area_type="urban"), YES, YES
-    )
+    t = await talk(facts(age=30, gender="male", marital_status="married", area_type="urban"), YES)
     await t.turn(why())
 
     result = t.of_type("eligibility.result")[-1].payload["results"]
@@ -184,9 +182,7 @@ async def test_the_age_limit_spoken_comes_from_the_rule() -> None:
 
 
 async def test_nothing_fitting_goes_back_to_the_welcome_after_the_reasons() -> None:
-    t = await talk(
-        facts(age=30, gender="male", marital_status="married", area_type="urban"), YES, YES
-    )
+    t = await talk(facts(age=30, gender="male", marital_status="married", area_type="urban"), YES)
     await t.turn(tool_call("say", text_hi="ठीक है", purpose="clarify"), text="theek hai")
 
     assert t.state == "welcome.greet"
@@ -197,9 +193,7 @@ async def test_nothing_fitting_goes_back_to_the_welcome_after_the_reasons() -> N
 
 
 async def test_an_unclear_reply_at_the_welcome_repeats_the_welcome_question() -> None:
-    t = await talk(
-        facts(age=30, gender="male", marital_status="married", area_type="urban"), YES, YES
-    )
+    t = await talk(facts(age=30, gender="male", marital_status="married", area_type="urban"), YES)
     await t.turn(tool_call("say", text_hi="ठीक है", purpose="clarify"), text="theek hai")
     await t.turn(UNCLEAR, text="hmm")
 
@@ -209,9 +203,7 @@ async def test_an_unclear_reply_at_the_welcome_repeats_the_welcome_question() ->
 
 
 async def test_kyun_still_explains_before_going_back_to_the_welcome() -> None:
-    t = await talk(
-        facts(age=30, gender="male", marital_status="married", area_type="urban"), YES, YES
-    )
+    t = await talk(facts(age=30, gender="male", marital_status="married", area_type="urban"), YES)
     await t.turn(why())
 
     assert t.state == "elig.result"

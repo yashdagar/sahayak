@@ -1,3 +1,5 @@
+from typing import Any
+
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.flow.result import results_for, why_not
@@ -91,14 +93,29 @@ A question about the schemes ("fark kya hai?") -> answer_about_scheme."""
     def question_line(self, ctx: TurnContext) -> Line:
         return pair("scheme.choose", options=options_line(ctx.session.scheme_options))
 
+    def after_answer_line(self, ctx: TurnContext) -> Line:
+        return pair("scheme.choose.short")
+
     def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
         options = options_line(ctx.session.scheme_options)
         return pair("scheme.fallback", options=options), Expects.choice
 
+    def action_call(self, action: dict[str, Any], ctx: TurnContext) -> Tool | None:
+        ordinal = action.get("ordinal")
+        if action.get("type") != "choose" or not isinstance(ordinal, int):
+            return None
+        if ordinal > len(ctx.session.scheme_options):
+            return None
+        return ChooseScheme(tool="choose_scheme", ordinal=ordinal)
+
     async def enter(self, ctx: TurnContext) -> Transition:
         ids = ctx.session.scheme_options
         note = pair("scheme.only_one") if exclusive(ids) else None
-        self.say(ctx, "question", cat(note, self.question_line(ctx)))
+        items = [
+            {"n": n, "hi": short_name(i)[0], "en": short_name(i)[1], "scheme_id": i}
+            for n, i in enumerate(ids, start=1)
+        ]
+        self.say(ctx, "question", cat(note, self.question_line(ctx)), options=items)
         return Transition.stay()
 
     def pick(self, ctx: TurnContext, scheme_id: str) -> Transition:

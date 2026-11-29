@@ -141,11 +141,13 @@ async def test_the_self_person_is_saved_with_both_scripts() -> None:
     assert (me.name_hi, me.name_en, me.used) == ("कमला देवी", "Kamla Devi", True)
 
 
-async def test_a_returning_self_person_goes_straight_to_the_welcome() -> None:
+async def test_a_returning_person_is_offered_in_the_list_with_someone_new() -> None:
     t = await started(people=[SELF])
 
-    assert t.state == "welcome.greet"
-    assert "रमेश" in t.last()["hi"]
+    assert t.state == "subject.choose"
+    options = t.last()["options"]
+    assert "रमेश" in options[0]["hi"]
+    assert options[-1].get("new") is True
 
 
 # SUBJECT edge cases

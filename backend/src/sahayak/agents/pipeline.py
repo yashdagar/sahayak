@@ -98,6 +98,9 @@ class ToolState(AgentState, ABC):
     async def reask(self, ctx: TurnContext, reason: str) -> None:
         return None
 
+    def action_call(self, action: dict[str, Any], ctx: TurnContext) -> Tool | None:
+        return None
+
     async def handle(self, ctx: TurnContext) -> Transition:
         call, ctx.tool_call = ctx.tool_call, None
         if call is None:
@@ -184,6 +187,8 @@ class TurnPipeline:
             ctx.emit("input.masked", state=name, kinds=[kind.value for kind in heard.masked])
         if listening is None:
             return await self.machine.run(current, ctx)
+        if ctx.action is not None:
+            return await self.act(listening, name, current, ctx)
         if heard.reask is not None:
             ctx.emit("agent.reask", state=name, reason=heard.reask.value)
             await listening.reask(ctx, heard.reask.value)
@@ -195,6 +200,24 @@ class TurnPipeline:
             await listening.not_understood(ctx)
             return TurnResult(state=name, trail=[name])
         ctx.tool_call = call
+        return await self.run_call(current, ctx)
+
+    async def act(
+        self, state: ToolState, name: str, current: str | None, ctx: TurnContext
+    ) -> TurnResult:
+        action = ctx.action or {}
+        ctx.emit("input.action", state=name, **action)
+        if action.get("type") == "change" and action.get("field"):
+            ctx.scratch["change"] = str(action["field"])
+            return await self.run_call(current, ctx)
+        call = state.action_call(action, ctx)
+        if call is None:
+            await state.not_understood(ctx)
+            return TurnResult(state=name, trail=[name])
+        ctx.tool_call = call
+        return await self.run_call(current, ctx)
+
+    async def run_call(self, current: str | None, ctx: TurnContext) -> TurnResult:
         spoken = sum(e.type == "agent.speaking" for e in ctx.events)
         result = await self.machine.run(current, ctx)
         if sum(e.type == "agent.speaking" for e in ctx.events) == spoken:
