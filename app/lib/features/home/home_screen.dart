@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/design/components/app_logo.dart';
+import '../../core/design/assets.dart';
+import '../../core/design/components/app_lottie.dart';
 import '../../core/design/theme.dart';
 import '../../core/design/tokens.dart';
 import '../auth/application/auth_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../conversation/presentation/conversation_view.dart';
 import '../language/language_screen.dart';
+import '../../core/design/components/app_icon.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -32,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      const AppLogo(),
+                      const AppLottie(AppAnimation.homeVoice, size: 44),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: Text(
@@ -43,9 +46,14 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       const LanguageButton(),
                       IconButton(
+                        tooltip: l.profileTitle,
+                        onPressed: () => context.push('/profile'),
+                        icon: const AppIcon(Glyph.person),
+                      ),
+                      IconButton(
                         tooltip: l.logOut,
                         onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-                        icon: const Icon(Icons.logout_rounded, color: AppColors.textSecondary),
+                        icon: const AppIcon(Glyph.logout),
                       ),
                     ],
                   ),

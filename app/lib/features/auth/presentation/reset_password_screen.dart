@@ -19,6 +19,7 @@ import '../data/password_keeper.dart';
 import '../data/validation.dart';
 import 'voice_question.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key, required this.token});
@@ -133,7 +134,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           const SizedBox(height: AppSpace.md),
           AppButton(
             label: l.signupMakePassword,
-            icon: Icons.auto_awesome_rounded,
+            icon: Glyph.sparkles,
             loading: _busy,
             onPressed: () => unawaited(_make()),
           ),

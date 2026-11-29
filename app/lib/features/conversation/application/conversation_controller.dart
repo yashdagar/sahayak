@@ -271,19 +271,12 @@ class ConversationController extends Notifier<ConversationState> {
   bool _isClosed(ConversationPage page) =>
       (page.phase == 'done' || page.phase == 'cancelled') && !page.hasOpenApplication;
 
-  Future<T> _authed<T>(Future<T> Function(String token) call) async {
-    final auth = ref.read(authControllerProvider.notifier);
-    final session =
-        ref.read(authControllerProvider).value ?? await ref.read(authControllerProvider.future);
-    if (session == null) throw const ApiException(ApiProblem.unknown, status: 401);
-    try {
-      return await call(session.accessToken);
-    } on ApiException catch (e) {
-      if (e.status != 401) rethrow;
-      final fresh = await auth.refreshSession();
-      if (fresh == null) rethrow;
-      return call(fresh.accessToken);
-    }
+  Future<T> _authed<T>(Future<T> Function(String token) call) => withSession(ref, call);
+
+  void absorb(List<ConversationEvent> events) {
+    final id = state.id;
+    if (id == null || events.isEmpty) return;
+    _apply(ConversationPage(id: id, phase: state.dialogPhase, events: events), speak: false);
   }
 
   void _apply(ConversationPage page, {required bool speak}) {
@@ -319,8 +312,10 @@ class ConversationController extends Notifier<ConversationState> {
             pending: (p['pending'] as Map<String, dynamic>?) ?? const {},
             unknown: (p['unknown'] as List<dynamic>? ?? const []).cast<String>(),
           );
-        case 'form.opened':
+        case 'form.opened' || 'form.ready_for_consent' || 'form.submitted':
           next = next.copyWith(form: () => OpenedForm.fromJson(p));
+        case 'form.cancelled':
+          next = next.copyWith(form: () => null);
         case 'form.field_filled':
           final form = next.form;
           if (form != null) {

@@ -20,6 +20,7 @@ import '../application/signup_flow.dart';
 import '../data/validation.dart';
 import 'voice_question.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -128,7 +129,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           if (step == SignupStep.password && !flow.confirming)
             AppButton(
               label: l.signupMakePassword,
-              icon: Icons.auto_awesome_rounded,
+              icon: Glyph.sparkles,
               onPressed: () => unawaited(control.makePassword()),
             ),
           if (typing) ...[
@@ -171,7 +172,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     const SizedBox(height: AppSpace.sm),
                     AppButton.secondary(
                       label: l.signupNext,
-                      icon: Icons.arrow_forward_rounded,
+                      icon: Glyph.arrowForward,
                       onPressed: _next,
                     ),
                   ],

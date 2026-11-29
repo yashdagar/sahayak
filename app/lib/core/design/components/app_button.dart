@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../tokens.dart';
+import 'app_icon.dart';
 
 enum AppButtonVariant { primary, secondary, ghost }
 
@@ -38,7 +39,7 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
   final bool loading;
-  final IconData? icon;
+  final Glyph? icon;
   final bool expand;
 
   @override
@@ -68,7 +69,7 @@ class AppButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20, color: fg),
+                  AppIcon(icon!, size: 20, tint: variant == AppButtonVariant.primary ? fg : null),
                   const SizedBox(width: AppSpace.xs),
                 ],
                 Flexible(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import 'app_icon.dart';
 
 class AppTextField extends StatefulWidget {
   const AppTextField({
@@ -74,10 +75,7 @@ class _AppTextFieldState extends State<AppTextField> {
                         ? AppLocalizations.of(context).showPassword
                         : AppLocalizations.of(context).hidePassword,
                     onPressed: () => setState(() => _hidden = !_hidden),
-                    icon: Icon(
-                      _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: AppColors.textSecondary,
-                    ),
+                    icon: AppIcon(_hidden ? Glyph.visibility : Glyph.visibilityOff),
                   )
                 : null,
           ),

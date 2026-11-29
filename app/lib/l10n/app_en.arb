@@ -228,12 +228,127 @@
   "signupNext": "Next",
   "signupPasswordSaved": "Made for you",
   "signupPasswordTyped": "Chosen by you",
-  "formDetailsLeft": "{count} more details to fill in.",
-  "@formDetailsLeft": {
+  "signupChange": "Change",
+  "signupTapToTalk": "Tap the mic and answer, or type below.",
+  "profileTitle": "Profile",
+  "profileLanguage": "Language",
+  "profileDetails": "Your details",
+  "profileDetailsEmpty": "Sahayak has not saved any details yet.",
+  "profileNewConversation": "Start a new conversation",
+  "openForm": "Open the form",
+  "seeReceipt": "See the receipt",
+  "seeSchemes": "See scheme details",
+  "applicationTitle": "Your application",
+  "applicationAsk": "Please tell me: {label}",
+  "@applicationAsk": {
     "placeholders": {
-      "count": {"type": "int"}
+      "label": {
+        "type": "String"
+      }
     }
   },
-  "signupChange": "Change",
-  "signupTapToTalk": "Tap the mic and answer, or type below."
+  "applicationProgress": "{done} of {total} filled in",
+  "@applicationProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "applicationSave": "Save and continue",
+  "applicationTypeHere": "Type here",
+  "applicationPickDate": "Pick a date",
+  "applicationAtPortal": "Given at the office or on the portal",
+  "applicationAtPortalNote": "Sahayak never asks for your Aadhaar. You give it at the office or on the portal.",
+  "applicationReviewTitle": "Everything is filled in",
+  "applicationReviewAsk": "Please check the details. Shall I submit the application?",
+  "applicationSubmit": "Agree and submit",
+  "applicationNotNow": "Not now",
+  "applicationConsentNote": "By submitting, you agree that these details are correct and can be shared with the government office for this scheme.",
+  "applicationCancel": "Cancel application",
+  "applicationCancelAsk": "Cancel this application? What is filled in so far will be lost.",
+  "applicationCancelYes": "Yes, cancel",
+  "applicationKeep": "Keep it",
+  "applicationNone": "There is no open form right now.",
+  "applicationNoneHint": "Talk to Sahayak to find a scheme and open its form.",
+  "backToHome": "Back to home",
+  "sectionApplicant": "About you",
+  "sectionFamily": "Family",
+  "sectionAddress": "Address",
+  "sectionBank": "Bank",
+  "sectionLand": "Land",
+  "sectionContact": "Contact",
+  "choiceOther": "Other",
+  "choiceGeneral": "General",
+  "choiceObc": "OBC",
+  "choiceSc": "SC",
+  "choiceSt": "ST",
+  "choiceSmallFarmer": "Small or marginal farmer",
+  "choiceOtherFarmer": "Other farmer",
+  "receiptTitle": "Application submitted",
+  "receiptNumberLabel": "Your application number",
+  "receiptSpoken": "Your {name} application is submitted. Your application number is {number}. Please keep it safe.",
+  "@receiptSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptReadAgain": "Hear the number again",
+  "receiptCopy": "Copy number",
+  "receiptCopied": "Number copied",
+  "receiptPrint": "Print or save",
+  "receiptNext": "What happens next",
+  "receiptNextBody": "Take this number and your Aadhaar to the office or the portal to finish. You will get updates there.",
+  "receiptPortal": "Open the official portal",
+  "receiptPending": "This application is not submitted yet.",
+  "receiptContinue": "Continue filling",
+  "receiptCancelled": "This application was cancelled.",
+  "applicationsTitle": "My applications",
+  "applicationsEmpty": "No applications yet.",
+  "applicationsEmptyHint": "When you fill in a form with Sahayak, it shows up here.",
+  "applicationsStarted": "Started {date}",
+  "@applicationsStarted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statusCollecting": "Being filled in",
+  "statusReview": "Ready to submit",
+  "statusSubmitted": "Submitted",
+  "statusCancelled": "Cancelled",
+  "schemesTitle": "Schemes for you",
+  "schemesEmpty": "Answer a few questions first, and the schemes you can get will show up here.",
+  "schemeWhyNot": "Why not",
+  "schemeDocuments": "Documents needed",
+  "schemeSource": "Official scheme page",
+  "schemeApply": "Fill the form",
+  "knowsTitle": "What Sahayak knows about you",
+  "detailsSummary": "{count} details",
+  "@detailsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filledCount": "{count} filled",
+  "@filledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seeWhatWasSent": "What was sent",
+  "detailsChangeHint": "Tap a detail to change it. Sahayak will ask you again."
 }

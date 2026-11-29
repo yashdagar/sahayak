@@ -18,6 +18,7 @@ import '../application/auth_controller.dart';
 import '../../voice/data/speaker.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../language/language_screen.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
@@ -167,7 +168,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         IconButton(
                           tooltip: l.replay,
                           onPressed: () => unawaited(_greet()),
-                          icon: const Icon(Icons.volume_up_rounded, color: AppColors.textPrimary),
+                          icon: const AppIcon(Glyph.volumeUp),
                         ),
                       ],
                     ),
@@ -189,11 +190,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.lock_outline_rounded,
-                          size: 16,
-                          color: AppColors.textTertiary,
-                        ),
+                        const AppIcon(Glyph.lock, size: 16),
                         const SizedBox(width: AppSpace.xxs),
                         Flexible(child: Text(l.welcomePrivacy, style: AppText.caption)),
                       ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../tokens.dart';
+import 'app_icon.dart';
 
 class DoneRow extends StatelessWidget {
   const DoneRow({
@@ -10,7 +11,7 @@ class DoneRow extends StatelessWidget {
     required this.value,
     required this.changeLabel,
     this.onChange,
-    this.icon = Icons.check_circle_rounded,
+    this.icon = Glyph.checkCircle,
     this.iconColor = AppColors.success,
   });
 
@@ -18,7 +19,7 @@ class DoneRow extends StatelessWidget {
   final String value;
   final String changeLabel;
   final VoidCallback? onChange;
-  final IconData icon;
+  final Glyph icon;
   final Color iconColor;
 
   @override
@@ -32,7 +33,7 @@ class DoneRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: iconColor),
+          AppIcon(icon),
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Column(
