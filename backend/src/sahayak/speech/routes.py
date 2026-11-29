@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import logging
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -18,6 +19,7 @@ NO_SARVAM_KEY = "Speech is off: SARVAM_API_KEY is not set."
 BUSY = "Speech is busy for today."
 CACHE_SECONDS = DAY_SECONDS
 ANONYMOUS_MAX_CHARS = 300
+PERSONAL_NUMBER = re.compile(r"\d{4,}")
 LIMIT = Depends(rate_limit("speech", "speech_rate_limit"))
 SignedIn = Annotated[bool, Depends(anonymous_budget("speech", lambda: SpeechUnavailable(BUSY)))]
 
@@ -79,6 +81,8 @@ async def speak(body: SpeakRequest, request: Request, signed_in: SignedIn) -> Re
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Without signing in, speak at most {ANONYMOUS_MAX_CHARS} characters at a time.",
         )
+    if PERSONAL_NUMBER.search(body.text):
+        return Response(await speech.speak(body.text, body.language), media_type="audio/wav")
     redis = request.app.state.redis
     key = cache_key(request, body)
     try:

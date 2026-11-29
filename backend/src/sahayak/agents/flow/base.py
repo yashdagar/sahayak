@@ -1,9 +1,9 @@
 import logging
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from sahayak.agents.affirm import bare_yes, said_yes
 from sahayak.agents.context import TurnContext
-from sahayak.agents.facts import key_problems
+from sahayak.agents.facts import key_problems, spoken_facts
 from sahayak.agents.guards import say_en_guard, say_guard
 from sahayak.agents.pipeline import Expects, PromptView, ToolState
 from sahayak.agents.session import Spoken
@@ -30,8 +30,6 @@ OVERLAYS = {"pause": "paused", "help": "help", "cancel": "cancel.confirm"}
 
 
 class FlowState(ToolState):
-    """A user-facing state: speaks when it is entered, and shares the global edge cases."""
-
     overlay: ClassVar[bool] = False
     own_intents: ClassVar[frozenset[str]] = frozenset()
     reserved_keys: ClassVar[frozenset[str]] = frozenset()
@@ -44,6 +42,9 @@ class FlowState(ToolState):
         return f'the answer to "{ctx.session.last.en or ctx.session.last.hi}"'
 
     async def without_call(self, ctx: TurnContext) -> Transition:
+        return await self.enter(ctx)
+
+    async def typed(self, ctx: TurnContext, value: Any) -> Transition:
         return await self.enter(ctx)
 
     async def enter(self, ctx: TurnContext) -> Transition:
@@ -60,6 +61,8 @@ class FlowState(ToolState):
         changed = ctx.scratch.pop("change", None)
         if changed:
             return await self.change(ctx, str(changed))
+        if "typed" in ctx.scratch:
+            return await self.typed(ctx, ctx.scratch.pop("typed"))
         call = ctx.tool_call
         if call is not None and type(call) in self.tools(ctx):
             ctx.tool_call = None
@@ -84,8 +87,6 @@ class FlowState(ToolState):
             return transition
         return await super().handle(ctx)
 
-    # the commit guard
-
     def is_readback(self, ctx: TurnContext) -> bool:
         return False
 
@@ -99,7 +100,6 @@ class FlowState(ToolState):
         return waiting and heard and bare_yes(ctx.user_text)
 
     def refuses(self, call: Tool, ctx: TurnContext) -> bool:
-        """A `confirm(yes)` acts only when the user's own words were a yes."""
         spoken = ctx.user_text
         return (
             isinstance(call, Confirm)
@@ -122,8 +122,6 @@ class FlowState(ToolState):
             field=self.question(ctx).field,
         )
         return Transition.stay("not a clear yes")
-
-    # what the state says
 
     def say(
         self,
@@ -184,8 +182,6 @@ class FlowState(ToolState):
         self.say(ctx, "clarify", cat(line(ctx, "greet.back"), self.question_line(ctx)))
         return Transition.stay("greeted")
 
-    # what the model sees
-
     def prompt_view(self, ctx: TurnContext) -> PromptView:
         person = ctx.session.subject
         if person is None:
@@ -193,17 +189,21 @@ class FlowState(ToolState):
         return PromptView(
             subject_name=person.name_en or person.name_hi,
             relation=person.relation,
-            facts=dict(ctx.session.confirmed),
+            facts=spoken_facts(ctx.session.confirmed),
         )
 
     def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
         if isinstance(call, RecordFacts):
             return key_problems(list(call.facts), reserved=self.reserved_keys)
         if isinstance(call, Confirm):
+            empty = [k for k, v in call.corrections.items() if v == ""]
+            if empty and not self.may_reask(empty, ctx):
+                return [f"corrections.{k}: give the corrected value." for k in empty]
             return key_problems(list(call.corrections))
         return []
 
-    # global edge cases, handled before the state applies a call
+    def may_reask(self, keys: list[str], ctx: TurnContext) -> bool:
+        return False
 
     async def intercept(self, call: Tool, ctx: TurnContext) -> Transition | None:
         s = ctx.session

@@ -1,0 +1,114 @@
+from sahayak.agents.context import TurnContext
+from sahayak.agents.flow.base import FlowState
+from sahayak.agents.flow.form import emit_all
+from sahayak.agents.pipeline import Expects
+from sahayak.agents.schemes import office, short_name
+from sahayak.agents.speech import cat, line
+from sahayak.agents.states import Transition
+from sahayak.agents.templates import Line, has
+from sahayak.agents.tools import Confirm, Say, SwitchIntent, Tool
+from sahayak.forms.flow import FlowError
+
+
+def spoken_reference(reference: str) -> str:
+    digits = "".join(ch for ch in reference if ch.isdigit())
+    prefix = reference.split("-")[0]
+    return " ".join([prefix, *(digits[i : i + 4] for i in range(0, len(digits), 4))])
+
+
+class SubmitConsent(FlowState):
+    name = "submit.consent"
+    allowed_tools = (Confirm, SwitchIntent, Say)
+    expects = Expects.yes_no
+    own_intents = frozenset({"repeat"})
+
+    def state_card(self, ctx: TurnContext) -> str:
+        return f"""You asked: "{ctx.session.last.hi}". This sends the form.
+haan / bhej do -> confirm(answer="yes"). nahi / abhi nahi -> confirm(answer="no").
+"Ek baar aur sunao", "phir se padho" -> switch_intent(intent="repeat").
+Unclear -> say(purpose="clarify"). Never confirm(yes) unless they clearly said yes."""
+
+    def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
+        return line(ctx, "fallback.yes_no"), Expects.yes_no
+
+    async def enter(self, ctx: TurnContext) -> Transition:
+        app = await ctx.applications.current()
+        if app is None:
+            return Transition.go("form.start", reason="no open application")
+        self.say(ctx, "question", line(ctx, "submit.ask", name=short_name(app.scheme_id)))
+        return Transition.stay()
+
+    async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
+        s = ctx.session
+        if isinstance(call, SwitchIntent) and call.intent == "repeat":
+            s.review_group = 0
+            return Transition.go("form.review", reason="read it again")
+        if not isinstance(call, Confirm):
+            return await self.enter(ctx)
+        if call.answer == "no":
+            s.return_to = self.name
+            self.say(ctx, "paused", line(ctx, "submit.saved"), expects=Expects.open)
+            return Transition.wait_for_user("paused", reason="not now")
+        try:
+            state, events = await ctx.applications.submit("relative" if s.other else "self")
+        except FlowError:
+            ctx.scratch["prefix"] = line(ctx, "submit.incomplete")
+            return Transition.go("form.ask", reason="the form is not complete")
+        await emit_all(ctx, events)
+        s.reference = state.reference
+        for task in s.tasks:
+            if task.scheme_id == state.scheme_id:
+                task.status = "done"
+        s.clear_form()
+        self.say(ctx, "result", receipt(ctx, state.scheme_id), expects=Expects.open)
+        return Transition.wait_for_user("submit.done", reason="submitted")
+
+
+def receipt(ctx: TurnContext, scheme_id: str) -> Line:
+    s = ctx.session
+    done = line(
+        ctx, "submit.done", ref=spoken_reference(s.reference or ""), office=office(scheme_id)
+    )
+    nxt = f"submit.next.{scheme_id}" if has(f"submit.next.{scheme_id}") else "submit.next"
+    waiting = [
+        line(
+            ctx,
+            "submit.waiting",
+            name=short_name(t.scheme_id),
+            doc=short_name(scheme_id),
+        )
+        for t in s.tasks
+        if t.status == "waiting" and t.waiting_for == scheme_id
+    ]
+    return cat(done, line(ctx, nxt), *waiting)
+
+
+class SubmitDone(FlowState):
+    name = "submit.done"
+    allowed_tools = (SwitchIntent, Say)
+    own_intents = frozenset({"repeat"})
+
+    def state_card(self, ctx: TurnContext) -> str:
+        return """The form was sent and you read the application number.
+"Number phir se bolo", "dobara batao" -> switch_intent(intent="repeat").
+Anything else (thank you, bas, theek hai) -> say(purpose="clarify")."""
+
+    async def enter(self, ctx: TurnContext) -> Transition:
+        ref = spoken_reference(ctx.session.reference or "")
+        self.say(ctx, "result", line(ctx, "submit.number", ref=ref), expects=Expects.open)
+        return Transition.stay()
+
+    async def on_say(self, call: Say, ctx: TurnContext) -> Transition:
+        return self.finish(ctx)
+
+    def finish(self, ctx: TurnContext) -> Transition:
+        self.say(ctx, "result", line(ctx, "end"), expects=Expects.open)
+        return Transition.wait_for_user("done", reason="finished")
+
+    async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
+        if isinstance(call, SwitchIntent) and call.intent == "repeat":
+            return await self.enter(ctx)
+        return self.finish(ctx)
+
+
+STATES = (SubmitConsent(), SubmitDone())

@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from sahayak.dialog.models import Conversation
+from sahayak.eligibility.engine import catalog_key
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError, Status
 from tests.conftest import (
@@ -28,21 +29,23 @@ KAMLA = {
     "government_employee": False,
 }
 DETAILS = {
-    "category": "obc",
-    "husband_name": "Ram Prasad",
+    "social_category": "obc",
+    "husband_name_hi": "राम प्रसाद",
     "husband_death_date": "2024-06-01",
     "district": "Barabanki",
     "tehsil": "Fatehpur",
     "village": "Rampur",
     "bank_name": "State Bank of India",
-    "account_number": "123456789012",
+    "bank_account_number": "123456789012",
     "ifsc": "sbin0001234",
     "mobile": "+91 98765 43210",
 }
+NAMES = {"full_name_hi": "कमला देवी", "full_name_en": "Kamla Devi"}
 
 
 def opened() -> ApplicationState:
-    state, _ = flow.open_application("up_widow_pension", KAMLA, "Kamla Devi")
+    facts = {catalog_key(k): v for k, v in KAMLA.items()} | NAMES
+    state, _ = flow.open_application("up_widow_pension", facts)
     return state
 
 
@@ -54,17 +57,17 @@ def ready() -> ApplicationState:
 def test_aadhaar_is_never_collected_and_is_left_for_the_portal() -> None:
     state = opened()
 
-    aadhaar = next(f for f in flow.snapshot(state)["fields"] if f["id"] == "aadhaar")
+    aadhaar = next(f for f in flow.snapshot(state)["fields"] if f["id"] == "aadhaar_number")
     assert aadhaar["at_portal"] is True
-    assert "aadhaar" not in flow.missing(state)
+    assert "aadhaar_number" not in flow.missing(state)
     with pytest.raises(FlowError):
-        flow.set_values(state, {"aadhaar": "123412341234"}, TODAY)
+        flow.set_values(state, {"aadhaar_number": "123412341234"}, TODAY)
 
 
 def test_sensitive_values_are_masked_everywhere_they_are_shown() -> None:
     fields = {f["id"]: f for f in flow.snapshot(ready())["fields"]}
 
-    assert fields["account_number"]["value"] == "XXXXXXXX9012"
+    assert fields["bank_account_number"]["value"] == "XXXXXXXX9012"
     assert fields["mobile"]["value"] == "XXXXXX3210"
 
 

@@ -23,7 +23,7 @@ async def test_with_a_certificate_the_pension_application_opens() -> None:
 
     assert t.applications.started == [OLD_AGE]
     assert t.of_type("form.opened")[0].payload["scheme_id"] == OLD_AGE
-    assert t.state == "done"
+    assert t.state == "form.ask"
     assert "फ़ॉर्म खुल गया है" in t.last()["hi"]
 
 
@@ -41,13 +41,13 @@ async def test_kamla_without_a_certificate_reaches_the_plan_and_the_certificate_
     await t.turn(AAP_BATAO, text="aap hi batao")
     await t.talk(YES, NO, YES)
 
-    assert t.state == "done"
+    assert t.state == "form.ask"
     assert t.session.chosen_scheme == OLD_AGE
     assert [x.status for x in t.session.tasks] == ["active", "waiting"]
     assert t.applications.started == [CERTIFICATE]
     assert all("expects" in p for p in t.said(t.all_events))
     trail = [p["state"] for p in t.said(t.all_events)]
-    for state in ("scheme.choose", "scheme.confirm", "plan.prerequisites", "form.start"):
+    for state in ("scheme.choose", "scheme.confirm", "plan.prerequisites", "form.ask"):
         assert state in trail
     events = json.dumps([e.payload for e in t.all_events], ensure_ascii=False)
     sent = json.dumps([[m.content for m in call] for call in t.model.calls], ensure_ascii=False)
@@ -69,5 +69,5 @@ async def test_a_certificate_in_hand_with_the_income_unknown_asks_its_value_then
     await t.talk(facts(annual_income=40_000), YES)
 
     assert t.applications.started == [OLD_AGE]
-    assert t.state == "done"
+    assert t.state == "form.ask"
     assert "फ़ॉर्म नहीं खुल पाया" not in spoken(t)

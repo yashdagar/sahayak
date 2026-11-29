@@ -93,6 +93,13 @@ class Talk:
             result = await TurnPipeline(self.machine, self.model).run(self.stored.state, ctx, **kw)
         return self.keep(result.state, ctx)
 
+    async def tap(self, **action: Any) -> list[Event]:
+        """A button on the screen: the tap channel, never the model."""
+        ctx = self.context("")
+        ctx.action = action
+        result = await TurnPipeline(self.machine, self.model).run(self.stored.state, ctx)
+        return self.keep(result.state, ctx)
+
     async def talk(self, *replies: str) -> list[Event]:
         for reply in replies:
             await self.turn(reply)

@@ -1,13 +1,6 @@
-"""Hindi number words read by code ("chausath" = 64, "dhai hazaar" = 2500).
-
-The user's text is never rewritten: "do" (give), "ek" (a) and "saath" (with) are everyday words.
-The values found are handed to the model as a hint next to what the user said.
-"""
-
 import re
 import unicodedata
 
-# 1 to 100: (romanised spellings, Devanagari spellings)
 WORDS: dict[int, tuple[str, str]] = {
     1: ("ek", "एक"),
     2: ("do", "दो"),
@@ -132,7 +125,6 @@ ADJUSTS = {
     **dict.fromkeys(PLUS_QUARTER, 0.25),
     **dict.fromkeys(LESS_QUARTER, -0.25),
 }
-# Everyday words that are also numbers: the hint says so.
 AMBIGUOUS = frozenset({"saath", "sath", "das", "so"})
 MAX_VALUE = 1_000_000_000
 TOKEN = re.compile(r"[^\s.,!?।;:'\"()\[\]{}<>/-]+")
@@ -150,7 +142,6 @@ NUMBERS = _table()
 
 
 def number_words(text: str | None) -> list[tuple[str, int]]:
-    """Each run of number words with its value. A lone word below 11 is skipped: too ambiguous."""
     tokens = TOKEN.findall(unicodedata.normalize("NFC", (text or "").casefold()))
     found: list[tuple[str, int]] = []
     run: list[str] = []
@@ -207,3 +198,93 @@ def hint(text: str | None) -> str | None:
         for words, value in found
     ]
     return "Number words heard: " + ", ".join(shown)
+
+
+ZERO = frozenset({"shunya", "sunya", "shoonya", "zero", "sifar", "शून्य", "ज़ीरो", "जीरो"})
+IFSC = re.compile(r"[A-Z]{4}0[A-Z0-9]{6}")
+ENGLISH_DIGITS = {
+    w: str(i)
+    for i, w in enumerate(
+        ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    )
+}
+
+
+def _digit_token(token: str) -> str | None:
+    if token.isascii() and token.isdigit():
+        return token
+    if token in ZERO:
+        return "0"
+    if token in ENGLISH_DIGITS:
+        return ENGLISH_DIGITS[token]
+    value = NUMBERS.get(token)
+    if value is not None and float(value).is_integer() and token not in FRACTIONS:
+        return str(int(value))
+    return None
+
+
+def digits_from(text: str | None) -> tuple[str, bool]:
+    tokens = TOKEN.findall(unicodedata.normalize("NFC", (text or "").casefold()))
+    parts = [d for t in tokens if (d := _digit_token(t)) is not None]
+    typed = any(ch.isascii() and ch.isdigit() for ch in text or "")
+    return "".join(parts), typed or len(parts) >= 3
+
+
+def ifsc_from(text: str | None) -> str | None:
+    raw = (text or "").upper()
+    for token in TOKEN.findall(raw):
+        if IFSC.fullmatch(token):
+            return str(token)
+    run: list[str] = []
+    for token in TOKEN.findall(unicodedata.normalize("NFC", raw.casefold())):
+        digit = _digit_token(token)
+        if digit is not None and len(digit) <= 2:
+            run.append(digit)
+        elif (token.isascii() and token.isalnum() and (len(token) == 1 or len(token) == 4)) or (
+            token.isascii() and token.isalnum() and any(ch.isdigit() for ch in token)
+        ):
+            run.append(token.upper())
+        else:
+            run.append(" ")
+    for chunk in "".join(run).split(" "):
+        match = IFSC.search(chunk)
+        if match:
+            return match.group(0)
+    return None
+
+
+VERHOEFF_D = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+VERHOEFF_P = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+
+def verhoeff_ok(digits: str) -> bool:
+    if not digits.isdigit():
+        return False
+    check = 0
+    for i, ch in enumerate(reversed(digits)):
+        check = VERHOEFF_D[check][VERHOEFF_P[i % 8][int(ch)]]
+    return check == 0
+
+
+def looks_like_aadhaar(digits: str) -> bool:
+    return len(digits) == 12 and digits[0] not in "01" and verhoeff_ok(digits)

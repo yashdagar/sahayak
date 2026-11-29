@@ -1,6 +1,4 @@
-"""The live conversation: SUBJECT, WELCOME, INTAKE, ELIG, SCHEME and PLAN states, and overlays."""
-
-from sahayak.agents.flow import intake, overlays, plan, scheme, subject, welcome
+from sahayak.agents.flow import form, intake, overlays, plan, scheme, subject, submit, welcome
 from sahayak.agents.flow.result import Result
 from sahayak.agents.machine import StateMachine
 from sahayak.agents.states import StateRegistry
@@ -17,6 +15,8 @@ def build_registry() -> StateRegistry:
         Result(),
         *scheme.STATES,
         *plan.STATES,
+        *form.STATES,
+        *submit.STATES,
         *overlays.states(registry),
     ):
         registry.register(state)
