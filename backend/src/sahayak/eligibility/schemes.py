@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Literal
 
+from sahayak.core.config import get_settings
+
 Field = Literal[
     "age",
     "gender",
@@ -62,51 +64,69 @@ PROOF_DOCUMENTS: dict[str, tuple[str, str]] = {
     ),
 }
 
-WIDOW_PENSION = Scheme(
-    id="up_widow_pension",
-    name_en="UP Widow Pension",
-    name_hi="विधवा पेंशन (उत्तर प्रदेश)",
-    source_url="https://www.myscheme.gov.in/schemes/wpup",
-    exclusive_group="up_state_pension",
-    benefit_en="Monthly pension paid to the bank account",
-    benefit_hi="हर महीने पेंशन, सीधे बैंक खाते में",
-    conditions=(
-        Condition(
-            "gender",
-            "eq",
-            "female",
-            reason_hi="यह पेंशन महिलाओं के लिए है",
-            reason_en="This pension is for women",
-        ),
-        Condition(
-            "marital_status",
-            "eq",
-            "widow",
-            reason_hi="यह पेंशन उन महिलाओं के लिए है जिनके पति नहीं रहे",
-            reason_en="This pension is for women whose husband has died",
-        ),
+
+def age_ceiling(age_max: int | None) -> tuple[Condition, ...]:
+    if age_max is None:
+        return ()
+    return (
         Condition(
             "age",
-            "gte",
-            18,
-            reason_hi="उम्र कम से कम 18 साल होनी चाहिए",
-            reason_en="You must be at least 18",
-        ),
-        Condition(
-            "annual_income",
             "lte",
-            200_000,
-            reason_hi="परिवार की सालाना आय 2 लाख रुपये से ज़्यादा नहीं होनी चाहिए",
-            reason_en="Family income must be at most Rs 2,00,000 a year",
+            age_max,
+            reason_hi=f"उम्र {age_max} साल से ज़्यादा नहीं होनी चाहिए",
+            reason_en=f"You must be at most {age_max}",
         ),
-        Condition(
-            "other_pension",
-            "is_false",
-            reason_hi="कोई दूसरी सरकारी पेंशन नहीं मिलनी चाहिए",
-            reason_en="You must not get another government pension",
+    )
+
+
+def widow_pension(age_max: int | None = None) -> Scheme:
+    return Scheme(
+        id="up_widow_pension",
+        name_en="UP Widow Pension",
+        name_hi="विधवा पेंशन (उत्तर प्रदेश)",
+        source_url="https://www.myscheme.gov.in/schemes/wpup",
+        exclusive_group="up_state_pension",
+        benefit_en="Monthly pension paid to the bank account",
+        benefit_hi="हर महीने पेंशन, सीधे बैंक खाते में",
+        conditions=(
+            *age_ceiling(age_max),
+            Condition(
+                "gender",
+                "eq",
+                "female",
+                reason_hi="यह पेंशन महिलाओं के लिए है",
+                reason_en="This pension is for women",
+            ),
+            Condition(
+                "marital_status",
+                "eq",
+                "widow",
+                reason_hi="यह पेंशन उन महिलाओं के लिए है जिनके पति नहीं रहे",
+                reason_en="This pension is for women whose husband has died",
+            ),
+            Condition(
+                "age",
+                "gte",
+                18,
+                reason_hi="उम्र कम से कम 18 साल होनी चाहिए",
+                reason_en="You must be at least 18",
+            ),
+            Condition(
+                "annual_income",
+                "lte",
+                200_000,
+                reason_hi="परिवार की सालाना आय 2 लाख रुपये से ज़्यादा नहीं होनी चाहिए",
+                reason_en="Family income must be at most Rs 2,00,000 a year",
+            ),
+            Condition(
+                "other_pension",
+                "is_false",
+                reason_hi="कोई दूसरी सरकारी पेंशन नहीं मिलनी चाहिए",
+                reason_en="You must not get another government pension",
+            ),
         ),
-    ),
-)
+    )
+
 
 OLD_AGE_PENSION = Scheme(
     id="up_old_age_pension",
@@ -178,4 +198,5 @@ PM_KISAN = Scheme(
     ),
 )
 
+WIDOW_PENSION = widow_pension(get_settings().widow_age_max)
 SCHEMES: tuple[Scheme, ...] = (WIDOW_PENSION, OLD_AGE_PENSION, PM_KISAN)
