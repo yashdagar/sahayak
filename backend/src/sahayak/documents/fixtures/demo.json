@@ -1,0 +1,10 @@
+{
+  "label": "demo",
+  "records": [
+    {"doc": "aadhaar", "source": "demo", "name": "Kamla Devi", "year_of_birth": 1962, "gender": "female", "last4": "4321"},
+    {"doc": "bank_passbook", "source": "demo", "name": "Kamla Devi", "last4": "9012", "ifsc": "SBIN0001234"},
+    {"doc": "income_certificate", "source": "demo", "name": "Kamla Devi", "annual_income": 36000, "issue_date": "2026-09-01"},
+    {"doc": "ration_card", "source": "demo", "name": "Kamla Devi"},
+    {"doc": "death_certificate", "source": "demo", "name": "Ram Prasad", "issue_date": "2024-06-15"}
+  ]
+}

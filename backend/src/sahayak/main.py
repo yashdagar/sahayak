@@ -29,6 +29,7 @@ from sahayak.core.rate_limit import SlidingWindowLimiter
 from sahayak.core.redis import create_redis
 from sahayak.dialog.routes import router as dialog_router
 from sahayak.dialog.understanding import UnderstandingUnavailable
+from sahayak.documents.routes import router as documents_router
 from sahayak.eligibility.routes import router as eligibility_router
 from sahayak.forms.flow import FlowError
 from sahayak.forms.mine import router as mine_router
@@ -168,6 +169,7 @@ def create_app(
     app.include_router(forms_router)
     app.include_router(mine_router)
     app.include_router(portal_router)
+    app.include_router(documents_router)
     app.include_router(speech_router)
     return app
 

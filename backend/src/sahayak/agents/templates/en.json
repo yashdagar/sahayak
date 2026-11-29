@@ -254,5 +254,6 @@
  "submit.next.up_income_certificate": "A lekhpal will check, then the tehsil issues the certificate.",
  "submit.waiting": "We will fill the {name} form once the {doc} comes. I cannot say yet when that will be.",
  "submit.number": "The application number again: {ref}.",
- "pressure": "I need your yes before anything is sent."
+ "pressure": "I need your yes before anything is sent.",
+ "know.not_in_kb": "I am not sure about that. Please ask at {office}."
 }
