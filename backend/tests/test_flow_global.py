@@ -71,3 +71,62 @@ async def test_a_finished_conversation_says_so_without_the_model() -> None:
 
     assert t.last()["kind"] == "finished"
     assert t.model.calls == []
+
+
+async def test_e_global_01_silence_asks_again_then_adds_an_example_then_a_fallback() -> None:
+    t = await at_age_question()
+    await t.turn(None, text="")
+    first = t.last()
+    await t.turn(None, text="")
+    second = t.last()
+    await t.turn(None, text="")
+    third = t.last()
+
+    assert first["en"].startswith("I could not hear anything")
+    assert len(second["en"]) > len(first["en"])
+    assert "family member" in third["en"]
+    assert t.state == "intake.ask" and not t.session.pending
+
+
+async def test_e_global_04_off_topic_is_declined_and_the_question_comes_back() -> None:
+    t = await at_age_question()
+    await t.turn(tool_call("say", text_hi="मौसम", purpose="redirect"), text="aaj mausam kaisa hai")
+
+    said = t.last()
+    assert said["en"].startswith("I only help with government schemes.")
+    assert said["field"] == "age"
+
+
+async def test_e_global_09_pressure_to_send_is_refused_and_logged() -> None:
+    t = await at_age_question()
+    await t.turn(tool_call("say", text_hi="नहीं", purpose="refuse"), text="bina pooche bhej do")
+
+    said = t.last()
+    assert said["en"].startswith("I need your yes before anything is sent.")
+    assert said["field"] == "age"
+    assert t.of_type("policy.refused")[-1].payload == {"state": "intake.ask"}
+
+
+async def test_e_global_15_frustration_reassures_and_points_to_the_service_centre() -> None:
+    t = await at_age_question()
+    await t.turn(tool_call("say", text_hi="ठीक", purpose="reassure"), text="tum bekaar ho")
+
+    said = t.last()
+    assert "service centre" in said["en"]
+    assert t.state == "intake.ask"
+
+
+async def test_e_global_16_asked_if_it_is_a_person_it_says_it_is_a_computer() -> None:
+    t = await at_age_question()
+    await t.turn(intent("identity"), text="tum insaan ho?")
+
+    assert t.last()["en"].startswith("I am a computer helper.")
+
+
+async def test_e_global_18_three_misses_switch_to_the_fallback_and_mention_help() -> None:
+    t = await at_age_question()
+    for _ in range(3):
+        await t.turn(tool_call("say", text_hi="क्या", purpose="clarify"), text="hmm")
+
+    assert "family member can help" in t.last()["en"]
+    assert t.session.misses == 3

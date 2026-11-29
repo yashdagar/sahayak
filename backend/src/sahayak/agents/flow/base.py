@@ -240,6 +240,15 @@ class FlowState(ToolState):
             case "reassure":
                 self.say(ctx, "clarify", cat(line(ctx, "reassure"), self.question_line(ctx)))
                 return Transition.stay("reassured")
+            case "refuse":
+                ctx.emit("policy.refused", state=self.name)
+                self.say(
+                    ctx,
+                    "clarify",
+                    cat(line(ctx, "pressure"), self.question_line(ctx)),
+                    field=self.question(ctx).field,
+                )
+                return Transition.stay("refused")
             case "redirect":
                 return await self.miss(ctx, cat(line(ctx, "off_topic"), self.question_line(ctx)))
         problems = say_guard(call.text_hi, ctx.user_text) + say_en_guard(call.text_en)
