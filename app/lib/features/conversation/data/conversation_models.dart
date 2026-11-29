@@ -74,7 +74,10 @@ class InputSpec {
     labelHi: json['label_hi'] as String? ?? '',
     labelEn: json['label_en'] as String? ?? '',
     type: json['type'] as String? ?? 'text',
-    maxLength: json['max_length'] as int?,
+    maxLength: switch (json['max_length']) {
+      final int n when n > 0 => n,
+      _ => null,
+    },
     masked: json['masked'] == true,
   );
 
@@ -87,7 +90,8 @@ class InputSpec {
 
   bool get numeric => type == 'number';
 
-  String label(String languageCode) => languageCode == 'en' && labelEn.isNotEmpty ? labelEn : labelHi;
+  String label(String languageCode) =>
+      languageCode == 'en' && labelEn.isNotEmpty ? labelEn : labelHi;
 }
 
 class FormEntry {

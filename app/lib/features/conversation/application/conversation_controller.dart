@@ -193,20 +193,20 @@ class ConversationController extends Notifier<ConversationState> {
     }
   }
 
-  Future<void> send(String text) async {
+  Future<void> send(String text, {bool masked = false}) async {
     final words = text.trim();
     if (words.isEmpty) return;
-    await _send(words);
+    await _send(words, shown: masked ? '•' * words.length : null);
   }
 
   Future<void> choose(ChoiceOption option) async {
     final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
-    await _send(option.inLanguage(language.name), {'type': 'choose', 'ordinal': option.n});
+    await _send(option.inLanguage(language.name), action: {'type': 'choose', 'ordinal': option.n});
   }
 
-  Future<void> change(String field) => _send('', {'type': 'change', 'field': field});
+  Future<void> change(String field) => _send('', action: {'type': 'change', 'field': field});
 
-  Future<void> _send(String words, [Map<String, Object>? action]) async {
+  Future<void> _send(String words, {Map<String, Object>? action, String? shown}) async {
     if (state.id == null) return;
     if (state.status == ChatStatus.sending || state.status == ChatStatus.waiting) return;
     await _stopSpeaking();
@@ -217,7 +217,7 @@ class ConversationController extends Notifier<ConversationState> {
       nudges: 0,
       lines: [
         ...state.lines,
-        if (words.isNotEmpty) ChatLine(who: Who.user, text: words),
+        if (words.isNotEmpty) ChatLine(who: Who.user, text: shown ?? words),
       ],
       unsent: () => turn,
       problem: () => null,

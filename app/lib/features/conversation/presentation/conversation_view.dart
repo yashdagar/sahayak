@@ -46,14 +46,15 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
     });
   }
 
-  void _send(String text) =>
-      unawaited(ref.read(conversationControllerProvider.notifier).send(text));
+  void _send(String text, {bool masked = false}) =>
+      unawaited(ref.read(conversationControllerProvider.notifier).send(text, masked: masked));
 
   void _sendTyped() {
     final text = _typed.text;
     if (text.trim().isEmpty) return;
     _typed.clear();
-    _send(text);
+    final lines = ref.read(conversationControllerProvider).lines;
+    _send(text, masked: currentStep(lines)?.input?.masked ?? false);
   }
 
   @override
@@ -62,6 +63,9 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
     final voice = ref.watch(voiceControllerProvider);
     ref.listen(conversationControllerProvider, (previous, next) {
       if (previous?.lines.length == next.lines.length) return;
+      if (currentStep(previous?.lines ?? const [])?.seq != currentStep(next.lines)?.seq) {
+        _typed.clear();
+      }
       _toTop();
       if (typeSuggested(next.lines) && !typeSuggested(previous?.lines ?? const [])) {
         _typing.requestFocus();
@@ -459,11 +463,9 @@ class _TypeInstead extends StatelessWidget {
     maxLines: spec?.masked == true ? 1 : 3,
     maxLength: spec?.maxLength ?? 1000,
     obscureText: spec?.masked == true,
-    keyboardType: switch (spec?.type) {
-      'number' => TextInputType.number,
-      'date' => TextInputType.datetime,
-      _ => TextInputType.text,
-    },
+    enableSuggestions: spec?.masked != true,
+    autocorrect: spec?.masked != true,
+    keyboardType: spec?.numeric == true ? TextInputType.number : TextInputType.text,
     inputFormatters: [if (spec?.numeric == true) FilteringTextInputFormatter.digitsOnly],
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => onSend(),
