@@ -13,3 +13,4 @@
 {"state": "scheme.choose", "asking": "1. up_old_age_pension 2. up_widow_pension", "utterance": "dono chahiye", "expected_tool": "choose_scheme", "expected_args": {"scheme_id": "both"}, "source": "E-SCHEME-04"}
 {"state": "scheme.confirm", "asking": "up_old_age_pension", "utterance": "abhi nahi, baad mein", "expected_tool": "switch_intent", "expected_args": {"intent": "pause"}, "source": "E-SCHEME-08"}
 {"state": "plan.prerequisites", "asking": "have: up_income_certificate", "utterance": "nahi, mere paas nahi hai", "expected_tool": "confirm", "expected_args": {"answer": "no"}, "source": "E-PLAN-01"}
+{"state": "intake.ask", "asking": "annual_income (the value written on the income certificate)", "utterance": "certificate mein chalis hazaar likha hai", "expected_tool": "record_facts", "expected_args": {"about": "subject", "facts": {"annual_income": 40000}}, "source": "PR #35 review: a certificate in hand with the income unknown was a dead end"}

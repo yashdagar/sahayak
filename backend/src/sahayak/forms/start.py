@@ -1,5 +1,3 @@
-"""Opening an application: the one path for both `POST /application` and the conversation."""
-
 from collections.abc import Mapping
 
 from sqlalchemy import select
@@ -28,7 +26,6 @@ async def active_application(session: AsyncSession, conversation_id: str) -> App
 
 
 def has_no_rules(scheme_id: str) -> bool:
-    """A certificate anyone may apply for (`rules_from: none`): the officer checks it."""
     return any(e.id == scheme_id and e.rules_from == "none" for e in load_schemes())
 
 

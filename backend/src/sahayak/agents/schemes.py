@@ -1,5 +1,3 @@
-"""What the dialog says about a scheme, read from schemes.json: never written in code."""
-
 from collections.abc import Iterable
 from functools import cache
 from urllib.parse import urlparse
@@ -26,7 +24,6 @@ def scheme_name(scheme_id: str) -> Line:
 
 
 def short_name(scheme_id: str) -> Line:
-    """The name without the bracketed detail, in both languages: for lines that name it twice."""
     hi, en = scheme_name(scheme_id)
     return hi, en.split(" (")[0]
 
@@ -63,7 +60,6 @@ def rules_from(scheme_id: str) -> str:
 
 
 def documents(scheme_id: str) -> list[tuple[str, Line]]:
-    """The required documents a person brings (Sahayak's own declarations are left out)."""
     found = entry(scheme_id)
     if found is None:
         return []
@@ -79,7 +75,6 @@ def has_form(scheme_id: str) -> bool:
 
 
 def proven_by(fields: Iterable[str]) -> str | None:
-    """A scheme Sahayak can apply for whose certificate settles every one of these facts."""
     wanted = set(fields)
     if not wanted:
         return None

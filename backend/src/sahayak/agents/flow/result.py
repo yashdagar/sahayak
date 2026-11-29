@@ -1,9 +1,3 @@
-"""ELIG.RESULT: run the rules on confirmed facts only, say the outcome from templates, and route.
-
-Every sentence here is a template, because each one is a claim about money or rights. The
-reasons are the rules' own (`scheme_rules` hi/en), never the model's words.
-"""
-
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.intake import candidates, rule_schemes, scheme_ids
@@ -32,18 +26,12 @@ def results_for(ctx: TurnContext) -> list[SchemeResult]:
 
 
 def prover_of(result: SchemeResult) -> str | None:
-    """The certificate Sahayak can apply for that settles every fact this result is missing."""
     if result.status != Status.missing_proof:
         return None
     return proven_by(catalog_key(m.field) for m in result.missing)
 
 
 def options_for(ctx: TurnContext, results: list[SchemeResult]) -> list[str]:
-    """Schemes the user can apply for now: eligible, or missing only a fact Sahayak can prove.
-
-    A scheme without engine rules (the ration card, the income certificate) is an option only
-    when the user asked for it, so nobody lands on a form we cannot fill by accident.
-    """
     ids = [r.scheme_id for r in results if r.status == Status.eligible or prover_of(r)]
     engine = rule_schemes()
     asked = [i for i in ctx.session.scheme_focus if i in scheme_ids() and i not in engine]
@@ -51,7 +39,6 @@ def options_for(ctx: TurnContext, results: list[SchemeResult]) -> list[str]:
 
 
 def why_not(result: SchemeResult) -> list[Line]:
-    """Every failed condition's reason, one sentence each."""
     name = scheme_name(result.scheme_id)
     lines = [pair("result.why", name=name, reason=(r.hi, r.en)) for r in result.failed]
     if not result.failed and result.missing:
@@ -61,7 +48,6 @@ def why_not(result: SchemeResult) -> list[Line]:
 
 
 def not_yet(ctx: TurnContext, result: SchemeResult) -> Line | None:
-    """E-ELIG-04: only too young for an age rule, so say at which age it opens."""
     age = ctx.session.confirmed.get(AGE)
     if not isinstance(age, int) or [r.field for r in result.failed] != [AGE]:
         return None
@@ -79,7 +65,6 @@ def not_yet(ctx: TurnContext, result: SchemeResult) -> Line | None:
 
 
 def income_estimate(results: list[SchemeResult]) -> Line | None:
-    """E-ELIG-05: a spoken income is an estimate; the certificate decides."""
     if not any(r.field == INCOME for result in results for r in result.failed):
         return None
     prover = proven_by([INCOME])
@@ -99,6 +84,7 @@ Anything else ("theek hai", "bas", "dhanyavaad") -> say(purpose="clarify")."""
 
     async def enter(self, ctx: TurnContext) -> Transition:
         s = ctx.session
+        from_certificate = s.plan_step == "certificate"
         s.scheme_options, s.scheme_candidate, s.plan_step = [], None, None
         results = results_for(ctx)
         if results:
@@ -108,13 +94,19 @@ Anything else ("theek hai", "bas", "dhanyavaad") -> say(purpose="clarify")."""
                 results=[r.model_dump(mode="json") for r in results],
                 closest_scheme_id=closest.scheme_id if closest else None,
             )
+        chosen = next((r for r in results if r.scheme_id == s.chosen_scheme), None)
+        if from_certificate and chosen is not None and chosen.status == Status.eligible:
+            return Transition.go("form.start", reason="the certificate settles it")
+        s.chosen_scheme = None
+        s.tasks = [t for t in s.tasks if t.status != "active"] if from_certificate else s.tasks
         options = options_for(ctx, results)
         if options:
+            if from_certificate and chosen is not None:
+                add_prefix(ctx, *why_not(chosen))
             return self.offer(ctx, results, options)
         if any(r.status == Status.missing_proof for r in results):
             needs = [said for r in results if not r.failed for said in why_not(r)]
-            self.say(ctx, "result", cat(*needs, line(ctx, "end")), expects=Expects.open)
-            return Transition.wait_for_user("done", reason="documents needed first")
+            return self.to_welcome(ctx, cat(*needs))
         self.say(ctx, "result", self.none_line(ctx, results), expects=Expects.open)
         return Transition.stay("nothing to apply for")
 
@@ -128,10 +120,11 @@ Anything else ("theek hai", "bas", "dhanyavaad") -> say(purpose="clarify")."""
         if len(options) > 1 and eligible:
             names = join_pairs([short_name(r.scheme_id) for r in eligible])
             parts.append(line(ctx, "result.eligible", names=names))
+        named = set(ctx.scratch.pop("named_unknown", []))
         provable: dict[str, list[Line]] = {}
         for r in results:
             prover = prover_of(r)
-            if prover is not None:
+            if prover is not None and not {catalog_key(m.field) for m in r.missing} <= named:
                 provable.setdefault(prover, []).append(short_name(r.scheme_id))
         for prover, waiting in provable.items():
             parts.append(
@@ -157,7 +150,6 @@ Anything else ("theek hai", "bas", "dhanyavaad") -> say(purpose="clarify")."""
         return cat(*parts)
 
     async def explain(self, ctx: TurnContext) -> Transition:
-        """E-ELIG-06/07: every reason, the rule's source and the seva kendra. No override."""
         results = [r for r in results_for(ctx) if r.status != Status.eligible]
         reasons = [said for r in results for said in why_not(r)]
         closest = closest_scheme(results) or (results[0] if results else None)
@@ -167,9 +159,17 @@ Anything else ("theek hai", "bas", "dhanyavaad") -> say(purpose="clarify")."""
         )
         return Transition.stay("reasons repeated")
 
+    def to_welcome(self, ctx: TurnContext, said: Line | None = None) -> Transition:
+        self.say(
+            ctx,
+            "question",
+            cat(said, line(ctx, "result.someone_else")),
+            expects=Expects.open,
+        )
+        return Transition.wait_for_user("welcome.greet", reason="back to the welcome")
+
     def finish(self, ctx: TurnContext) -> Transition:
-        self.say(ctx, "result", line(ctx, "end"), expects=Expects.open)
-        return Transition.wait_for_user("done", reason="nothing more")
+        return self.to_welcome(ctx)
 
     async def intercept(self, call: Tool, ctx: TurnContext) -> Transition | None:
         if isinstance(call, AnswerAboutScheme):

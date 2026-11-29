@@ -1,24 +1,18 @@
-"""PLAN.PREREQUISITES and the hand-off to the application start.
-
-When the chosen scheme needs a certificate Sahayak can apply for itself (the pension needs the
-income certificate), ask whether the user has one; if not, plan the certificate first and park
-the scheme until it is issued. The order lives in `session.tasks`.
-"""
-
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
+from sahayak.agents.flow.result import results_for
 from sahayak.agents.pipeline import Expects
 from sahayak.agents.schemes import has_form, office, requires, short_name
 from sahayak.agents.session import Session, Task
-from sahayak.agents.speech import cat, line, speak
+from sahayak.agents.speech import add_prefix, cat, line, speak
 from sahayak.agents.states import AgentState, Transition
 from sahayak.agents.templates import Line, pair
 from sahayak.agents.tools import AnswerAboutScheme, Confirm, Say, Tool
+from sahayak.eligibility.engine import Status, catalog_key
 from sahayak.forms.flow import FlowError
 
 
 def needed(s: Session) -> str | None:
-    """The first scheme the chosen one requires that Sahayak can apply for."""
     if s.chosen_scheme is None:
         return None
     return next((r for r in requires(s.chosen_scheme) if has_form(r)), None)
@@ -72,8 +66,7 @@ haan / hai / ban chuka hai -> confirm(answer="yes"). nahi / nahi hai -> confirm(
             return Transition.go("form.start", reason="nothing needed first")
         if s.plan_step != "plan":
             if call.answer == "yes":
-                s.plan_step = None
-                return Transition.go("form.start", reason="has the certificate")
+                return self.has_certificate(ctx, need)
             s.plan_step = "plan"
             return await self.enter(ctx)
         chosen = s.chosen_scheme
@@ -95,13 +88,21 @@ haan / hai / ban chuka hai -> confirm(answer="yes"). nahi / nahi hai -> confirm(
         )
         return Transition.wait_for_user("paused", reason="the user gets the certificate")
 
+    def has_certificate(self, ctx: TurnContext, need: str) -> Transition:
+        s = ctx.session
+        s.plan_step = None
+        result = next((r for r in results_for(ctx) if r.scheme_id == s.chosen_scheme), None)
+        if result is None or result.status != Status.missing_proof:
+            return Transition.go("form.start", reason="has the certificate")
+        key = catalog_key(result.missing[0].field)
+        s.plan_step = "certificate"
+        s.unknown = [k for k in s.unknown if k != key]
+        add_prefix(ctx, pair("plan.read_certificate", doc=short_name(need)))
+        ctx.scratch["ask"] = key
+        return Transition.go("intake.ask", reason="read the value on the certificate")
+
 
 class FormStart(AgentState):
-    """Hands the active task to the application start (`POST /application`'s path).
-
-    Interim: the FORM states take over from here in the next PR.
-    """
-
     name = "form.start"
 
     async def handle(self, ctx: TurnContext) -> Transition:

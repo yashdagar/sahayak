@@ -19,7 +19,6 @@ from sahayak.schemes.models import (
 )
 
 SCHEMES_FILE = Path(__file__).with_name("schemes.json")
-# Read by the dialog from the file; not columns of the schemes table.
 DIALOG_ONLY = {"rules_from", "documents", "nicknames", "proves", "office_en", "office_hi"}
 
 

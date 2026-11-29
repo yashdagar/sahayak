@@ -1,5 +1,3 @@
-"""SCHEME.CHOOSE and SCHEME.CONFIRM: the user picks among the schemes the rules allow."""
-
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.flow.result import results_for, why_not
@@ -39,13 +37,11 @@ def options_line(ids: list[str]) -> Line:
 
 
 def exclusive(ids: list[str]) -> bool:
-    """Two of these options share a group of which only one can be paid."""
     groups = [g for i in ids if (g := exclusive_group(i)) is not None]
     return len(groups) != len(set(groups))
 
 
 def recommend(ctx: TurnContext, ids: list[str]) -> tuple[str, Line]:
-    """The tie-break: no missing proof, then fewer documents, then the order in schemes.json."""
     proof = {r.scheme_id for r in results_for(ctx) if r.status == Status.missing_proof}
     best = min(ids, key=lambda i: (i in proof, len(documents(i)), ids.index(i)))
     name = short_name(best)
@@ -136,13 +132,11 @@ A question about the schemes ("fark kya hai?") -> answer_about_scheme."""
             self.say(ctx, "clarify", said)
             return Transition.stay("only one of these")
         first, rest = ids[0], ids[1:]
-        s.tasks = [t for t in s.tasks if t.scheme_id not in rest]
-        s.tasks += [Task(scheme_id=i, status="queued") for i in rest]
-        add_prefix(ctx, pair("scheme.queued", names=join_pairs([short_name(i) for i in rest])))
+        names = join_pairs([short_name(i) for i in rest])
+        add_prefix(ctx, pair("scheme.one_at_a_time", first=short_name(first), rest=names))
         return self.pick(ctx, first)
 
     async def not_an_option(self, ctx: TurnContext, scheme_id: str) -> Transition:
-        """E-SCHEME-07: say why not from the rules, then offer the options again."""
         result = next((r for r in results_for(ctx) if r.scheme_id == scheme_id), None)
         reasons = why_not(result) if result is not None else []
         if not reasons:

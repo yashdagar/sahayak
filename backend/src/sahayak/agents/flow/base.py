@@ -1,3 +1,4 @@
+import logging
 from typing import ClassVar
 
 from sahayak.agents.affirm import bare_yes, said_yes
@@ -17,6 +18,8 @@ from sahayak.agents.tools import (
     SwitchIntent,
     Tool,
 )
+
+logger = logging.getLogger("sahayak.agents")
 
 GLOBAL_INTENTS = frozenset(
     {"pause", "help", "cancel", "repeat", "resume", "identity", "undo", "switch_person"}
@@ -50,7 +53,11 @@ class FlowState(ToolState):
         if call is not None and type(call) in self.tools(ctx):
             ctx.tool_call = None
             if self.infers_yes(call, ctx):
-                ctx.emit("confirm.inferred", state=self.name, reason="bare yes")
+                fields = {"state": self.name, "reason": "bare yes", "tool": call.name}
+                if isinstance(call, Say):
+                    fields["purpose"] = call.purpose
+                ctx.emit("confirm.inferred", **fields)
+                logger.info("confirm.inferred", extra={"fields": fields})
                 call = Confirm(tool="confirm", answer="yes")
             handled = await self.intercept(call, ctx)
             if handled is not None:
@@ -72,7 +79,6 @@ class FlowState(ToolState):
         return False
 
     def infers_yes(self, call: Tool, ctx: TurnContext) -> bool:
-        """A bare "haan" to a yes/no question is a yes, even when the model chose another tool."""
         waiting = self.is_readback(ctx) or (
             Confirm in self.tools(ctx) and self.expecting(ctx) == Expects.yes_no
         )

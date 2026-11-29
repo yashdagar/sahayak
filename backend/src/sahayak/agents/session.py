@@ -30,8 +30,6 @@ class Spoken(BaseModel):
 
 
 class Task(BaseModel):
-    """One scheme to apply for. `waiting` means it waits for another task's certificate."""
-
     scheme_id: str
     status: Literal["active", "waiting", "queued", "parked"]
     waiting_for: str | None = None
@@ -61,7 +59,7 @@ class Session(BaseModel):
     scheme_options: list[str] = Field(default_factory=list)
     scheme_candidate: str | None = None
     chosen_scheme: str | None = None
-    plan_step: Literal["have", "plan"] | None = None
+    plan_step: Literal["have", "plan", "certificate"] | None = None
     tasks: list[Task] = Field(default_factory=list)
     asking: str | None = None
     which_wrong: bool = False

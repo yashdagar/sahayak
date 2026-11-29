@@ -154,6 +154,7 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
         docs = join_pairs([p for k in new_unknown if (p := proof_of(k)) is not None])
         if docs[0]:
             ctx.scratch["prefix"] = line(ctx, "unknown.proof", docs=docs)
+            ctx.scratch["named_unknown"] = new_unknown
     if merge and (facts or new_unknown):
         hold(ctx, facts, checked.approx)
         return await state.goto(ctx, "intake.readback", reason="facts heard mid-readback")

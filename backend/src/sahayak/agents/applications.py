@@ -1,5 +1,3 @@
-"""Opening an application from the conversation, on the same path as `POST /application`."""
-
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -21,8 +19,6 @@ class Applications(Protocol):
 
 @dataclass
 class DbApplications:
-    """The turn's database session: the checkpoint commits the application with the turn."""
-
     session: AsyncSession
     conversation_id: str
     user_id: str
@@ -43,8 +39,6 @@ class DbApplications:
 
 @dataclass
 class MemoryApplications:
-    """Applications held in memory: the default for a context, and the fake in tests."""
-
     started: list[str] = field(default_factory=list)
 
     async def start(
