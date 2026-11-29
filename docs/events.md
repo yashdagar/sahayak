@@ -1,0 +1,218 @@
+# Events and endpoints
+
+The contract between the backend and the app. Everything marked **built** exists on `main` today. Everything marked **planned** is the shape the backend will ship, so the app can be built against it now. Every planned field is optional for the app: ignoring it must never break a screen.
+
+## Conversation envelope
+
+Every call that changes a conversation returns:
+
+```json
+{
+  "conversation": {
+    "id": "uuid",
+    "phase": "string",
+    "state": "welcome.greet",
+    "profile": {"age": 67, "state": "UP"},
+    "unknown": ["annual_income"],
+    "last_seq": 41
+  },
+  "events": [{"seq": 40, "type": "agent.speaking", "at": "2026-11-29T10:00:00Z", "payload": {}}]
+}
+```
+
+- `seq` grows by one per stored event. The app keeps the highest `seq` it has seen and asks for the rest with `GET /api/conversations/{id}/events?after=<seq>`.
+- `agent.transition` is internal and never stored or sent on replay.
+- No event, log or payload ever contains a full Aadhaar number, a full account number or a full mobile number. Masked values only.
+
+## Conversation endpoints (built)
+
+- `POST /api/conversations` creates a conversation and runs the first turn. Returns the envelope, status 201.
+- `GET /api/conversations/current` returns the person's open conversation, or 404.
+- `POST /api/conversations/{id}/turns` takes one turn. Body: `{"text": "...", "stt_confidence": 0.9, "action": {"type": "choose", "ordinal": 2}}`. `action` is optional. `action.type` is `choose` (with `ordinal`) or `change` (with `field`). A turn without a model key answers `503 understanding_unavailable`.
+- `GET /api/conversations/{id}/events?after=<seq>` replays events.
+- Writes need an `Idempotency-Key` header. The same key returns the first answer.
+
+## Events the app listens to
+
+### agent.speaking (built)
+
+What Sahayak says and what it wants back. The app speaks `hi` or `en` by the chosen language and switches its input by `expects`.
+
+```json
+{
+  "kind": "question",
+  "hi": "...",
+  "en": "...",
+  "expects": "yes_no",
+  "state": "intake.ask",
+  "field": "annual_income",
+  "input": {},
+  "options": []
+}
+```
+
+- `kind` is one of `greeting`, `question`, `readback`, `clarify`, `result`, `paused`, `cancelled`, `finished`, `form`, and (planned) `answer`.
+- `expects` is one of:
+  - `open`: free speech or typing. The text box is always visible anyway.
+  - `yes_no`: show two large buttons, हाँ and नहीं. A tap sends a normal turn with that text.
+  - `number`: show a number keypad. When `input.masked` is true, show dots, never the value.
+  - `choice`: show `options` as numbered cards. A tap sends `{"type": "choose", "ordinal": n}`.
+  - `document`: show the camera and gallery picker (see Documents).
+  - `tap`: show only the big tap button named in `input.label_*` (for example "Haan, bhejo").
+- `field` is the catalog key being asked, when there is one.
+- `input` (built on form questions, [PR #38](https://github.com/yashdagar/sahayak/pull/38)): `{field, label_hi, label_en, type, max_length, masked}`. `type` is `text`, `number`, `date`, `choice` or `yes_no`.
+- `options` (built on choice questions): list of `{n, hi, en, value}`.
+
+### agent.reask (built)
+
+`{state, reason}`. The last answer could not be used and the same question is asked again. The app should not clear the screen.
+
+### turn.silent (built)
+
+`{state}`. The mic heard nothing. The reply is a normal `agent.speaking`.
+
+### profile.updated (built)
+
+`{profile, pending, unknown}`. `profile` is the confirmed facts by catalog key. `pending` is facts heard but not yet confirmed. `unknown` is facts the person said they do not know.
+
+### subject.selected (built)
+
+`{person_id, relation}`. Who the application is for.
+
+### plan.updated (built)
+
+`{tasks: [{scheme_id, status, waiting_for}]}`. `status` is `active`, `waiting` or `parked`. The home screen lists the tasks.
+
+### eligibility.result (built)
+
+`{results: [{scheme_id, status, missing, reasons}], closest_scheme_id}`. `status` is `eligible`, `not_eligible` or `missing_proof`.
+
+### scheme.* (built)
+
+- `scheme.chosen`: `{scheme_id}`.
+- `scheme.answered`: `{state, topic, scheme_id}`. The reply follows as `agent.speaking` (see Scheme questions).
+
+### form.* (built)
+
+- `form.opened`: the application snapshot (below).
+- `form.field_filled`: `{field, label_en, label_hi, value, index, source}`. `value` is masked for masked fields. `source` is `profile`, `answer` or `tap`. The app animates the field filling in.
+- `form.field_changed`, `form.field_cleared` (planned): same shape as `form.field_filled`, with `value` null on clear.
+- `form.ready_for_consent`: the snapshot, status `review`.
+- `form.consented`: `{at, form_hash, speaker}`. `speaker` is `self` or `relative`.
+- `form.consent_declined`: the snapshot, back to collecting.
+- `form.submitted`: `{reference, simulated, ...snapshot}`. `simulated` is true until a real portal adapter is on.
+- `form.cancelled`: `{}`.
+
+### input.masked (built)
+
+`{state, kinds}`. Something the person said was masked before the model saw it. The app shows nothing.
+
+### Internal events
+
+`tool.accepted`, `tool.rejected`, `guard.rejected`, `confirm.*`, `answer.rechecked`, `llm.provider_switched`, `agent.intent`, `agent.evaluated`. For logs and evals only. The app ignores them.
+
+## Application snapshot (built)
+
+```json
+{
+  "scheme_id": "up_old_age_pension",
+  "title_en": "...",
+  "title_hi": "...",
+  "portal_url": "https://...",
+  "status": "collecting",
+  "reference": null,
+  "fields": [
+    {
+      "id": "applicant_name",
+      "label_en": "...",
+      "label_hi": "...",
+      "section": "applicant",
+      "kind": "text",
+      "choices": [],
+      "at_portal": false,
+      "filled": true,
+      "value": "Kamla Devi"
+    }
+  ],
+  "missing": ["bank_account_number"]
+}
+```
+
+- `status` is `collecting`, `review`, `submitted` or `cancelled`.
+- Field ids are catalog keys from `forms/catalog/fields.json`.
+- `at_portal` fields are done by the person on the portal and are never filled here.
+
+## Application endpoints
+
+Built:
+
+- `GET /api/applications` lists the person's applications: `{id, conversation_id, scheme_id, title_en, title_hi, status, reference, created_at, updated_at}`.
+- `GET /api/applications/{id}` returns `{id, conversation_id, created_at, updated_at, application: snapshot}`. Owner only.
+- `POST /api/conversations/{id}/application` opens one. Body `{scheme_id}`.
+- `GET /api/conversations/{id}/application` returns the snapshot.
+- `PUT /api/conversations/{id}/application/values` sets typed values: `{values: {field: value}}`. Returns `{id, application, events}`. A bad value is `422` with `{field, en, hi}`.
+- `POST /api/conversations/{id}/application/consent` takes `{agree: bool}`.
+- `POST /api/conversations/{id}/application/cancel`.
+
+Planned:
+
+- `GET /api/applications/{id}/status`: the timeline.
+
+```json
+{
+  "application_id": "uuid",
+  "reference": "SHY-261129-465369",
+  "simulated": true,
+  "current": "block_verification",
+  "document_ready": true,
+  "steps": [
+    {"key": "submitted", "label_en": "Submitted", "label_hi": "जमा हुआ", "at": "2026-11-29T10:00:00Z", "done": true},
+    {"key": "block_verification", "label_en": "...", "label_hi": "...", "at": null, "done": false},
+    {"key": "approved", "label_en": "...", "label_hi": "...", "at": null, "done": false},
+    {"key": "first_payment", "label_en": "...", "label_hi": "...", "at": null, "done": false}
+  ]
+}
+```
+
+  Owner only, 404 otherwise. Steps are always the same four, in this order. `at` is null until reached.
+
+- `GET /api/applications/{id}/document`: the acknowledgement once submitted, the certificate once issued.
+  - `200` with `Content-Type: application/pdf` and `Content-Disposition: attachment`.
+  - `?kind=acknowledgement` (default) or `?kind=certificate`.
+  - `404 {"code": "not_available"}` until it exists. The app shows the button only when the status body says `document_ready: true`.
+  - Owner only.
+
+## Scheme questions (planned)
+
+After a person is told they are eligible, they can ask about a scheme in any state, including while giving form details. There is no new screen and no new endpoint: the question is a normal turn.
+
+- The turn goes to the `know` overlay. The answer is an `agent.speaking` with `kind: "answer"` and `expects` copied from the question that was pending, so the app's input does not change.
+- The answer event carries `{scheme_id, topic, source}` where `source` is `knowledge` or `not_in_kb`.
+- When `source` is `not_in_kb`, the spoken text says it does not know and points to the office. It never guesses.
+- Right after the answer, the pending question is asked again as a second `agent.speaking` with the same `field` and `expects`. The app treats the pair as one exchange.
+
+## Documents (planned)
+
+- `agent.speaking` with `expects: "document"` carries `input: {doc: "aadhaar|bank_passbook|income_certificate|ration_card|...", label_hi, label_en, outline: "card|page"}`.
+- `POST /api/conversations/{id}/documents` takes a multipart `file` and `doc`. Returns `{events, conversation}`. Nothing in the response holds a full number.
+- Events: `docs.received` `{doc}`, `docs.checked` `{doc, ok, matched: [field], mismatched: [{field, found_masked}]}`, `docs.mismatch` `{doc, field}`.
+- A demo document is labelled `source: "demo"` in `docs.checked`.
+
+## Submission (planned)
+
+- `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The person types or taps the characters. Sahayak never solves it.
+- `submit.fallback`: `form.fallback` `{reason_en, reason_hi, printable_url}` when the portal cannot be reached. `printable_url` serves the filled form as a PDF with the missing-items checklist.
+
+## Speech (built)
+
+- `POST /api/speech/transcribe?language=hi-IN|en-IN&mode=transcribe`: the raw audio is the request body. Returns `{transcript, language}`. An empty `transcript` means nothing was heard.
+- `POST /api/speech/speak`: `{text, language}` returns `audio/wav`. Lines with four or more digits in a row are never cached. Signed-out callers are limited to 300 characters.
+- With no Sarvam key, or when Sarvam is unreachable, both answer `503` and the app keeps the conversation and falls back to typing for that turn.
+
+## Errors
+
+- `401`: sign in again.
+- `404`: not found or not yours.
+- `409`: the conversation changed under the call, or the application cannot do that now. Try again.
+- `422`: `{field, en, hi}` for a form value, or the usual validation list.
+- `503 understanding_unavailable`: no text model reachable. The app speaks and shows a plain apology and keeps the text box.
