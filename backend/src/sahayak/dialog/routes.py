@@ -4,6 +4,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahayak.agents.applications import DbApplications
@@ -76,9 +77,12 @@ def summary(conversation: Conversation) -> ConversationOut:
 
 
 async def owned_conversation(
-    session: AsyncSession, conversation_id: str, user_id: str
+    session: AsyncSession, conversation_id: str, user_id: str, *, lock: bool = False
 ) -> Conversation:
-    conversation = await session.get(Conversation, conversation_id)
+    query = select(Conversation).where(Conversation.id == conversation_id)
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    conversation = await session.scalar(query)
     if conversation is None or conversation.user_id != user_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.")
     return conversation
@@ -105,7 +109,13 @@ async def record_events(
         conversation.state = stored.model_dump(mode="json")
         person = stored.session.subject
         conversation.subject_person_id = person.person_id if person else None
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Another turn changed this conversation. Try again."
+        ) from exc
     return [EventOut(seq=r.seq, type=r.type, at=r.created_at, payload=r.payload) for r in rows]
 
 
@@ -167,7 +177,7 @@ async def take_turn(
     user: CurrentUser,
     session: SessionDep,
 ) -> EventsOut:
-    conversation = await owned_conversation(session, conversation_id, user.id)
+    conversation = await owned_conversation(session, conversation_id, user.id, lock=True)
     machine = machine_of(request)
     current = stored_state(conversation)
     checkpoint = ConversationCheckpoint(session, conversation)

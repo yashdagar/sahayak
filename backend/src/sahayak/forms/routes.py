@@ -120,7 +120,7 @@ async def start_application(
     user: CurrentUser,
     session: SessionDep,
 ) -> ApplicationOut:
-    conversation = await owned_conversation(session, conversation_id, user.id)
+    conversation = await owned_conversation(session, conversation_id, user.id, lock=True)
     application, state, events = await open_application_for(
         session,
         conversation_id=conversation_id,
@@ -150,7 +150,7 @@ async def put_values(
     session: SessionDep,
     clock: ClockDep,
 ) -> ApplicationOut:
-    await owned_conversation(session, conversation_id, user.id)
+    await owned_conversation(session, conversation_id, user.id, lock=True)
     application = await _require_active(session, conversation_id)
     today: date = clock().date()
     state, events = flow.set_values(
@@ -168,7 +168,7 @@ async def give_consent(
     session: SessionDep,
     clock: ClockDep,
 ) -> ApplicationOut:
-    await owned_conversation(session, conversation_id, user.id)
+    await owned_conversation(session, conversation_id, user.id, lock=True)
     application = await _require_active(session, conversation_id)
     state, events = flow.consent(
         ApplicationState.model_validate(application.state), body.agree, clock()
@@ -180,7 +180,7 @@ async def give_consent(
 async def resend_code(
     conversation_id: str, request: Request, user: CurrentUser, session: SessionDep, clock: ClockDep
 ) -> ApplicationOut:
-    await owned_conversation(session, conversation_id, user.id)
+    await owned_conversation(session, conversation_id, user.id, lock=True)
     application = await _require_active(session, conversation_id)
     state, events = flow.resend_otp(ApplicationState.model_validate(application.state), clock())
     return await _save(request, session, conversation_id, user.id, application, state, events)
@@ -195,7 +195,7 @@ async def check_code(
     session: SessionDep,
     clock: ClockDep,
 ) -> ApplicationOut:
-    await owned_conversation(session, conversation_id, user.id)
+    await owned_conversation(session, conversation_id, user.id, lock=True)
     application = await _require_active(session, conversation_id)
     state, events = flow.verify_otp(
         ApplicationState.model_validate(application.state), body.code, clock()
@@ -207,7 +207,7 @@ async def check_code(
 async def cancel_application(
     conversation_id: str, request: Request, user: CurrentUser, session: SessionDep
 ) -> ApplicationOut:
-    await owned_conversation(session, conversation_id, user.id)
+    await owned_conversation(session, conversation_id, user.id, lock=True)
     application = await _require_active(session, conversation_id)
     state, events = flow.cancel(ApplicationState.model_validate(application.state))
     return await _save(request, session, conversation_id, user.id, application, state, events)
