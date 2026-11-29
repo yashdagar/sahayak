@@ -376,6 +376,8 @@
   "complaintDownload": "Download the letter",
   "complaintChange": "Change the problem",
   "complaintTakeIt": "This is a demo letter. Take it to the block or tehsil office.",
+  "documentCamera": "Take a photo",
+  "documentFiles": "Choose a file",
   "documentSample": "Use a sample",
   "documentNone": "I do not have it",
   "documentFrameCard": "Card goes here",

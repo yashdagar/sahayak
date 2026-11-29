@@ -8,6 +8,7 @@ enum Glyph {
   badge('badge'),
   block('block'),
   calendar('calendar'),
+  camera('camera'),
   check('check'),
   checkCircle('check_circle'),
   checkCircleOutline('check_circle_outline'),
