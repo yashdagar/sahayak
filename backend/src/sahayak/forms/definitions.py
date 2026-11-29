@@ -57,7 +57,6 @@ class FormSpec:
 
 
 def from_catalog(form: FormDefinition) -> FormSpec:
-    """A person's form read from the catalog JSON: its sections and fields, in order."""
     catalog = load_catalog().fields
     fields = []
     for section in form.sections:

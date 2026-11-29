@@ -30,8 +30,6 @@ OVERLAYS = {"pause": "paused", "help": "help", "cancel": "cancel.confirm"}
 
 
 class FlowState(ToolState):
-    """A user-facing state: speaks when it is entered, and shares the global edge cases."""
-
     overlay: ClassVar[bool] = False
     own_intents: ClassVar[frozenset[str]] = frozenset()
     reserved_keys: ClassVar[frozenset[str]] = frozenset()
@@ -47,7 +45,6 @@ class FlowState(ToolState):
         return await self.enter(ctx)
 
     async def typed(self, ctx: TurnContext, value: Any) -> Transition:
-        """A value `read_by_code` took from the reply, without the model."""
         return await self.enter(ctx)
 
     async def enter(self, ctx: TurnContext) -> Transition:
@@ -90,8 +87,6 @@ class FlowState(ToolState):
             return transition
         return await super().handle(ctx)
 
-    # the commit guard
-
     def is_readback(self, ctx: TurnContext) -> bool:
         return False
 
@@ -105,7 +100,6 @@ class FlowState(ToolState):
         return waiting and heard and bare_yes(ctx.user_text)
 
     def refuses(self, call: Tool, ctx: TurnContext) -> bool:
-        """A `confirm(yes)` acts only when the user's own words were a yes."""
         spoken = ctx.user_text
         return (
             isinstance(call, Confirm)
@@ -128,8 +122,6 @@ class FlowState(ToolState):
             field=self.question(ctx).field,
         )
         return Transition.stay("not a clear yes")
-
-    # what the state says
 
     def say(
         self,
@@ -190,8 +182,6 @@ class FlowState(ToolState):
         self.say(ctx, "clarify", cat(line(ctx, "greet.back"), self.question_line(ctx)))
         return Transition.stay("greeted")
 
-    # what the model sees
-
     def prompt_view(self, ctx: TurnContext) -> PromptView:
         person = ctx.session.subject
         if person is None:
@@ -213,10 +203,7 @@ class FlowState(ToolState):
         return []
 
     def may_reask(self, keys: list[str], ctx: TurnContext) -> bool:
-        """An empty correction means "this one is wrong, ask it again": only on a form review."""
         return False
-
-    # global edge cases, handled before the state applies a call
 
     async def intercept(self, call: Tool, ctx: TurnContext) -> Transition | None:
         s = ctx.session

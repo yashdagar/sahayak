@@ -22,7 +22,6 @@ class Checked:
 
 
 def _bases(token: str) -> int:
-    """Devanagari consonants and independent vowels: one per akshara, ignoring vowel signs."""
     return sum(1 for ch in token if "\u0904" <= ch <= "\u0939" or "\u0958" <= ch <= "\u0961")
 
 
@@ -33,7 +32,6 @@ def _is_letter(token: str) -> bool:
 
 
 def join_spelled(name: str) -> str:
-    """'क म ला देवी' -> 'कमला देवी', 'K A M L A Devi' -> 'Kamla Devi'. Initials ('R K') stay."""
     words: list[str] = []
     run: list[str] = []
 
@@ -130,7 +128,6 @@ def _engine_ok(key: str, value: object) -> bool:
 
 
 def check_facts(raw: dict[str, Any], *, today: date | None = None) -> Checked:
-    """Keep the values the catalog allows. Keys must already have passed `key_problems`."""
     checked = Checked()
     for key, value in raw.items():
         if key in RESERVED:
@@ -157,7 +154,6 @@ def check_facts(raw: dict[str, Any], *, today: date | None = None) -> Checked:
 
 
 def spoken_facts(facts: dict[str, Any]) -> dict[str, Any]:
-    """The facts a model may see: never a number kept encrypted (mobile, bank account)."""
     out = {}
     for key, value in facts.items():
         spec = catalog_field(key)

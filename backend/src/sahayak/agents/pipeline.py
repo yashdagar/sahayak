@@ -75,15 +75,12 @@ class ToolState(AgentState, ABC):
         return PromptView()
 
     def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
-        """Problems with an allowed call (for example a fact key outside the catalog)."""
         return []
 
     def answer_tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
-        """The tools that carry an answer. A state with none is never rechecked."""
         return ()
 
     def goal(self, ctx: TurnContext) -> str:
-        """What this state is trying to learn, in a sentence, for the recheck."""
         return ""
 
     async def not_understood(self, ctx: TurnContext) -> None:
@@ -103,11 +100,6 @@ class ToolState(AgentState, ABC):
         return None
 
     def read_by_code(self, ctx: TurnContext) -> str | None:
-        """A value code reads from the raw reply before anything else sees it (a bank account).
-
-        Returns the kind of value read, after replacing `ctx.user_text` with a mask; None leaves
-        the reply to the model.
-        """
         return None
 
     async def handle(self, ctx: TurnContext) -> Transition:
@@ -225,7 +217,6 @@ class TurnPipeline:
         )
 
     async def affirms(self, ctx: TurnContext) -> bool:
-        """The model said yes but the words hold no yes word: a second, narrow reading."""
         asked = ctx.session.last.en or ctx.session.last.hi
         prompt = (
             f'We asked a yes or no question: "{asked}"\n'
@@ -277,8 +268,6 @@ class TurnPipeline:
         speak(ctx, state, last.kind, (last.hi, last.en), last.expects, field=last.field)
 
     async def recheck(self, state: ToolState, ctx: TurnContext, first: Tool | None) -> Tool | None:
-        """A second look when the first pass found no answer: does the user's reply answer
-        what this state is trying to learn? The answer is used in the flow; otherwise `first`."""
         allowed: tuple[type[Tool], ...] = (*state.answer_tools(ctx), NoAnswer)
         said = ctx.session.last.en or ctx.session.last.hi
         preface = f"""A first reading found no answer in the user's reply. Read it again.

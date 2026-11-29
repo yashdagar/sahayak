@@ -1,13 +1,6 @@
-"""Hindi number words read by code ("chausath" = 64, "dhai hazaar" = 2500).
-
-The user's text is never rewritten: "do" (give), "ek" (a) and "saath" (with) are everyday words.
-The values found are handed to the model as a hint next to what the user said.
-"""
-
 import re
 import unicodedata
 
-# 1 to 100: (romanised spellings, Devanagari spellings)
 WORDS: dict[int, tuple[str, str]] = {
     1: ("ek", "एक"),
     2: ("do", "दो"),
@@ -132,7 +125,6 @@ ADJUSTS = {
     **dict.fromkeys(PLUS_QUARTER, 0.25),
     **dict.fromkeys(LESS_QUARTER, -0.25),
 }
-# Everyday words that are also numbers: the hint says so.
 AMBIGUOUS = frozenset({"saath", "sath", "das", "so"})
 MAX_VALUE = 1_000_000_000
 TOKEN = re.compile(r"[^\s.,!?।;:'\"()\[\]{}<>/-]+")
@@ -150,7 +142,6 @@ NUMBERS = _table()
 
 
 def number_words(text: str | None) -> list[tuple[str, int]]:
-    """Each run of number words with its value. A lone word below 11 is skipped: too ambiguous."""
     tokens = TOKEN.findall(unicodedata.normalize("NFC", (text or "").casefold()))
     found: list[tuple[str, int]] = []
     run: list[str] = []
@@ -233,11 +224,6 @@ def _digit_token(token: str) -> str | None:
 
 
 def digits_from(text: str | None) -> tuple[str, bool]:
-    """Every digit said or typed, in order: "nau aath untees" -> "9829".
-
-    The second value says whether the reply looks like a number at all: a typed digit, or
-    three or more number words (a lone "do" is usually "give").
-    """
     tokens = TOKEN.findall(unicodedata.normalize("NFC", (text or "").casefold()))
     parts = [d for t in tokens if (d := _digit_token(t)) is not None]
     typed = any(ch.isascii() and ch.isdigit() for ch in text or "")
@@ -245,7 +231,6 @@ def digits_from(text: str | None) -> tuple[str, bool]:
 
 
 def ifsc_from(text: str | None) -> str | None:
-    """An IFSC code typed whole or spelled out ("S B I N zero zero zero one two three four")."""
     raw = (text or "").upper()
     for token in TOKEN.findall(raw):
         if IFSC.fullmatch(token):

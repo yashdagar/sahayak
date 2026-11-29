@@ -74,7 +74,6 @@ async def consent_to(
     now: datetime,
     speaker: str = "self",
 ) -> tuple[Application, ApplicationState, list[Event]]:
-    """The one submit path: the consent route and the spoken "haan, bhejo" both end here."""
     application = await require_active(session, conversation_id)
     state, events = flow.consent(
         ApplicationState.model_validate(application.state), agree, now, speaker=speaker

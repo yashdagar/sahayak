@@ -1,10 +1,5 @@
-"""FORM.ASK, FORM.READBACK, FORM.REVIEW and FORM.DECLARE: the form comes from the catalog JSON.
-
-Code picks the next field and reads every number that must not reach a model (mobile, bank
-account, IFSC) itself; the model only understands the other answers.
-"""
-
 import contextlib
+import re
 from datetime import date
 from typing import Any
 
@@ -34,6 +29,7 @@ from sahayak.forms.definitions import FORMS, FormField, FormSpec
 from sahayak.forms.flow import ApplicationState, FlowError
 from sahayak.forms.validation import FieldError, clean, mask_text
 
+MAX_NUMBER_MISSES = 4
 MAX_READBACK = 3
 CODE_READ = frozenset({FieldType.phone, FieldType.account, FieldType.ifsc})
 INPUT_TYPES = {
@@ -46,9 +42,6 @@ INPUT_TYPES = {
 }
 MAX_LENGTH = {FieldType.phone: 10, FieldType.account: 18, FieldType.ifsc: 11}
 TEXT_MAX = 120
-
-
-# the form, from the catalog
 
 
 def spec_of(app: ApplicationState) -> FormSpec:
@@ -82,7 +75,6 @@ def uses_rules(key: str) -> bool:
 
 
 def script_problems(values: dict[str, Any]) -> list[str]:
-    """A field kept in Hindi (`..._hi`) is written in Devanagari, never in Latin letters."""
     return [
         f"facts.{k}: write it in Devanagari (Hindi script), for example Ramlal -> रामलाल."
         for k, v in values.items()
@@ -108,7 +100,6 @@ def expects_of(key: str | None) -> Expects:
 
 
 def input_meta(key: str) -> dict[str, Any]:
-    """What the app needs to show this question as a field to type or tap."""
     spec = catalog_field(key)
     kind = spec.type if spec else FieldType.text
     max_length = MAX_LENGTH.get(kind, TEXT_MAX if INPUT_TYPES.get(kind) is None else None)
@@ -137,7 +128,6 @@ def next_field(app: ApplicationState) -> str | None:
 
 
 def groups(app: ApplicationState) -> list[tuple[Line, list[str]]]:
-    """The review, one JSON section at a time: only what is filled, one name per person."""
     form = next(f for f in load_catalog().forms.values() if f.scheme_id == app.scheme_id)
     out: list[tuple[Line, list[str]]] = []
     for section in form.sections:
@@ -164,7 +154,6 @@ def mobile_groups(digits: str) -> str:
 
 
 def show(ctx: TurnContext, key: str, value: Any, *, review: bool = False) -> Line:
-    """One value said aloud. A bank account is only ever its last 4 digits."""
     kind = type_of(key)
     if kind == FieldType.account:
         return line(ctx, "fact.bank_account_number", last4=str(value)[-4:])
@@ -187,7 +176,6 @@ async def emit_all(ctx: TurnContext, events: list[Any]) -> None:
 
 
 async def rules_change(state: FlowState, ctx: TurnContext, key: str, value: Any) -> Transition:
-    """A fact the rules use changed on the form: the application closes and the rules run again."""
     s = ctx.session
     with contextlib.suppress(FlowError):
         await emit_all(ctx, await ctx.applications.cancel())
@@ -215,8 +203,6 @@ async def write(ctx: TurnContext, values: dict[str, Any], source: str) -> None:
 
 
 class FormStart(AgentState):
-    """System state: opens the application (or picks up the open one), then asks."""
-
     name = "form.start"
 
     async def handle(self, ctx: TurnContext) -> Transition:
@@ -387,8 +373,6 @@ unknown=["{key}"]). If the answer is unclear, use say(purpose="clarify")."""
             field = field or key
         super().say(ctx, kind, said, expects=expects, field=field, **extra)
 
-    # numbers code reads itself
-
     def read_by_code(self, ctx: TurnContext) -> str | None:
         key = ctx.session.form_field
         if not code_reads(key):
@@ -434,7 +418,10 @@ unknown=["{key}"]). If the answer is unclear, use say(purpose="clarify")."""
                 )
                 return Transition.stay("looks like an Aadhaar number")
             s.account_check, s.account_ok = False, False
-            await write(ctx, {key: got}, "answer")
+            try:
+                await write(ctx, {key: got}, "answer")
+            except FlowError:
+                return await self.bad_number(ctx, key, got)
             s.form_pending = {key: mask_text(got)}
         else:
             s.form_pending = {key: got}
@@ -442,6 +429,8 @@ unknown=["{key}"]). If the answer is unclear, use say(purpose="clarify")."""
 
     async def bad_number(self, ctx: TurnContext, key: str, raw: Any) -> Transition:
         ctx.session.misses += 1
+        if ctx.session.misses >= MAX_NUMBER_MISSES:
+            return await self.cannot_answer(ctx, key)
         kind = type_of(key)
         if kind == FieldType.ifsc:
             said = line(ctx, "form.ifsc.bad")
@@ -450,8 +439,6 @@ unknown=["{key}"]). If the answer is unclear, use say(purpose="clarify")."""
             said = line(ctx, f"form.digits.{which}", n=str(len(str(raw or ""))))
         self.say(ctx, "clarify", said, field=key)
         return Transition.stay("not a valid number")
-
-    # answers through the model
 
     def action_call(self, action: dict[str, Any], ctx: TurnContext) -> Tool | None:
         key = ctx.session.form_field
@@ -525,7 +512,6 @@ unknown=["{key}"]). If the answer is unclear, use say(purpose="clarify")."""
         return await self.enter(ctx)
 
     async def cannot_answer(self, ctx: TurnContext, key: str) -> Transition:
-        """A required field the user cannot give: offer help once, then hold the form."""
         s = ctx.session
         s.form_tries += 1
         if s.form_tries == 1:
@@ -551,7 +537,8 @@ class FormReadback(FlowState):
 
     def state_card(self, ctx: TurnContext) -> str:
         keys = [k for k in ctx.session.form_pending if not code_reads(k)]
-        return f"""You read back: "{ctx.session.last.hi}". The user is confirming or correcting.
+        heard = re.sub(r"\d[\d ]{5,}\d", "[number]", ctx.session.last.hi)
+        return f"""You read back: "{heard}". The user is confirming or correcting.
 haan / sahi / theek -> confirm(answer="yes"). nahi / galat -> confirm(answer="no").
 A corrected value said in THIS message -> confirm(answer="no", corrections={{<key>: <value>}}),
 only for these keys: {", ".join(keys) or "none"}. Never put a number typed on the keypad in

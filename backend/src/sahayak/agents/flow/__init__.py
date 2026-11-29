@@ -1,5 +1,3 @@
-"""The live conversation: from SUBJECT to SUBMIT, and the overlays."""
-
 from sahayak.agents.flow import form, intake, overlays, plan, scheme, subject, submit, welcome
 from sahayak.agents.flow.result import Result
 from sahayak.agents.machine import StateMachine

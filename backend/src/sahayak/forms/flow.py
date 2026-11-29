@@ -76,7 +76,6 @@ def missing(state: ApplicationState) -> list[str]:
 
 
 def is_legacy(state: ApplicationState) -> bool:
-    """Saved before the forms were read from the catalog: its values use other field ids."""
     if state.scheme_id not in FORMS:
         return True
     ids = {f.id for f in spec_of(state).fields}
@@ -160,7 +159,6 @@ def prefill(facts: Mapping[str, Any], key: str) -> Any:
 def open_application(
     scheme_id: str, facts: Mapping[str, Any]
 ) -> tuple[ApplicationState, list[Event]]:
-    """A new application, filled from facts already confirmed (catalog keys)."""
     if scheme_id not in FORMS:
         raise FlowError(404, "There is no form for this scheme yet.", "इस योजना का फ़ॉर्म अभी नहीं है।")
     state = ApplicationState(scheme_id=scheme_id)

@@ -1,6 +1,3 @@
-"""SUBMIT.CONSENT and SUBMIT.DONE: a spoken yes sends the form on the same path as the
-consent route, and the receipt is read from templates."""
-
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.flow.form import emit_all
@@ -14,7 +11,6 @@ from sahayak.forms.flow import FlowError
 
 
 def spoken_reference(reference: str) -> str:
-    """SHY-261129-482913 -> "SHY 2611 2948 2913": the digits in groups of 4."""
     digits = "".join(ch for ch in reference if ch.isdigit())
     prefix = reference.split("-")[0]
     return " ".join([prefix, *(digits[i : i + 4] for i in range(0, len(digits), 4))])
