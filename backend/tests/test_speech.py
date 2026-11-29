@@ -3,7 +3,7 @@ import json
 
 import httpx
 
-from sahayak.speech.sarvam import Language, SarvamSpeech
+from sahayak.speech.sarvam import Heard, Language, Mode, SarvamSpeech
 from tests.conftest import MakeClient
 
 WAV = b"RIFF0000WAVEfmt "
@@ -11,11 +11,11 @@ WAV = b"RIFF0000WAVEfmt "
 
 class FakeSpeech:
     def __init__(self) -> None:
-        self.heard: list[tuple[bytes, str]] = []
+        self.heard: list[tuple[bytes, str, str]] = []
         self.spoken: list[tuple[str, str]] = []
 
-    async def transcribe(self, audio: bytes, language: Language) -> str:
-        self.heard.append((audio, language))
+    async def transcribe(self, audio: bytes, language: Heard, mode: Mode = "transcribe") -> str:
+        self.heard.append((audio, language, mode))
         return "मेरा नाम कमला है"
 
     async def speak(self, text: str, language: Language) -> bytes:
@@ -34,6 +34,22 @@ async def test_a_line_spoken_twice_is_made_by_sarvam_once(make_client: MakeClien
             assert response.headers["content-type"] == "audio/wav"
 
     assert speech.spoken == [("नमस्ते", "hi-IN")]
+
+
+async def test_audio_can_be_heard_in_an_unknown_language_and_written_in_latin(
+    make_client: MakeClient,
+) -> None:
+    speech = FakeSpeech()
+    async with make_client(speech=speech) as client:
+        response = await client.post(
+            "/api/speech/transcribe",
+            params={"language": "unknown", "mode": "translit"},
+            content=WAV,
+            headers={"content-type": "audio/wav"},
+        )
+
+    assert response.json() == {"transcript": "मेरा नाम कमला है", "language": "unknown"}
+    assert speech.heard == [(WAV, "unknown", "translit")]
 
 
 async def test_without_a_sarvam_key_speech_is_unavailable(make_client: MakeClient) -> None:

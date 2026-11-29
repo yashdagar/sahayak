@@ -7,7 +7,17 @@ from pydantic import BaseModel, Field
 from sahayak.agents.llm import LanguageModel, LanguageModelUnavailable, Message
 from sahayak.dialog.understanding import NO_LLM_KEY, UnderstandingUnavailable
 
-Ask = Literal["name", "email", "confirm_name", "confirm_email", "yes_no"]
+Ask = Literal[
+    "name",
+    "email",
+    "confirm_name",
+    "confirm_email",
+    "confirm_details",
+    "yes_no",
+    "start",
+    "language",
+    "login_email",
+]
 Kind = Literal["result", "yes", "no", "repeat", "unclear", "off_topic"]
 Key = Literal["name", "email"]
 
@@ -19,8 +29,18 @@ ASKED: dict[Ask, Key | None] = {
     "email": "email",
     "confirm_name": "name",
     "confirm_email": "email",
+    "confirm_details": None,
     "yes_no": None,
+    "start": None,
+    "language": None,
+    "login_email": "email",
 }
+
+CHOICES: dict[Ask, tuple[str, ...]] = {
+    "start": ("signup", "login"),
+    "language": ("hi", "en"),
+}
+TAKES_FIELDS = frozenset({"name", "email", "confirm_name", "confirm_email", "confirm_details"})
 
 GOALS: dict[Ask, str] = {
     "name": "the person's full name.",
@@ -33,7 +53,21 @@ GOALS: dict[Ask, str] = {
         "whether the email we read back is right. If they say it is wrong and give the right "
         "email, the type is result with the right email."
     ),
+    "confirm_details": (
+        "whether the name and email we read back are both right. If they say one is wrong and "
+        "give the right value, the type is result with that value in fields."
+    ),
     "yes_no": "a yes or a no to the question.",
+    "start": (
+        "whether they want to make a new account (result signup: 'naya khata', 'account "
+        "banana hai', 'create') or log in to an account they already have (result login: "
+        "'login', 'mera khata hai', 'pehle se account hai')."
+    ),
+    "language": (
+        "which language they want: result hi for Hindi ('hindi', 'हिन्दी') or result en for "
+        "English ('english', 'angrezi')."
+    ),
+    "login_email": "the email address of the account they want to log in to.",
 }
 
 FIELDS = """fields holds every one of these the reply gives, even ones we did not ask for:
@@ -47,7 +81,11 @@ TYPES: dict[Ask, tuple[Kind, ...]] = {
     "email": ("result", "repeat", "unclear", "off_topic"),
     "confirm_name": ("result", "yes", "no", "repeat", "unclear", "off_topic"),
     "confirm_email": ("result", "yes", "no", "repeat", "unclear", "off_topic"),
+    "confirm_details": ("result", "yes", "no", "repeat", "unclear", "off_topic"),
     "yes_no": ("yes", "no", "repeat", "unclear", "off_topic"),
+    "start": ("result", "repeat", "unclear", "off_topic"),
+    "language": ("result", "repeat", "unclear", "off_topic"),
+    "login_email": ("result", "repeat", "unclear", "off_topic"),
 }
 
 MEANINGS: dict[Kind, str] = {
@@ -75,7 +113,13 @@ class Understood(BaseModel):
 
 def prompt(body: UnderstandRequest) -> str:
     types = "\n".join(f"- {t}: {MEANINGS[t]}" for t in TYPES[body.ask])
-    fields = FIELDS if ASKED[body.ask] else "fields is always {}."
+    choices = CHOICES.get(body.ask)
+    if choices:
+        fields = f"result is one of: {', '.join(choices)}. fields is always {{}}."
+    elif body.ask in TAKES_FIELDS:
+        fields = FIELDS
+    else:
+        fields = "fields is always {}."
     return (
         "You read one spoken reply while a person creates an account in Sahayak, a voice app "
         "for people in rural India. The words come from speech to text and may be Hindi, "
@@ -91,12 +135,18 @@ def prompt(body: UnderstandRequest) -> str:
 
 
 def schema(ask: Ask) -> dict[str, object]:
-    keys = ["name", "email"] if ASKED[ask] else []
+    keys = ["name", "email"] if ask in TAKES_FIELDS else []
+    choices = CHOICES.get(ask)
+    result: dict[str, object] = (
+        {"type": ["string", "null"], "enum": [*choices, None]}
+        if choices
+        else {"type": ["string", "null"]}
+    )
     return {
         "type": "object",
         "properties": {
             "type": {"type": "string", "enum": list(TYPES[ask])},
-            "result": {"type": ["string", "null"]},
+            "result": result,
             "fields": {
                 "type": "object",
                 "properties": {k: {"type": "string"} for k in keys},
@@ -129,6 +179,14 @@ def judged(ask: Ask, raw: str) -> Understood:
         return Understood(type="unclear")
     if kind != "result":
         return Understood(type=kind)
+    choices = CHOICES.get(ask)
+    if choices:
+        picked = data.get("result")
+        return (
+            Understood(type="result", result=picked)
+            if picked in choices
+            else Understood(type="unclear")
+        )
     asked = ASKED[ask]
     given = data.get("fields")
     raw_fields = dict(given) if isinstance(given, dict) else {}

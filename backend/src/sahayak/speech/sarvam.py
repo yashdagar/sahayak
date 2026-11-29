@@ -8,6 +8,8 @@ logger = logging.getLogger("sahayak.speech")
 
 BASE_URL = "https://api.sarvam.ai"
 Language = Literal["hi-IN", "en-IN"]
+Heard = Literal["hi-IN", "en-IN", "unknown"]
+Mode = Literal["transcribe", "translit"]
 
 
 class SpeechUnavailable(RuntimeError):
@@ -18,7 +20,7 @@ class SpeechUnavailable(RuntimeError):
 
 
 class Speech(Protocol):
-    async def transcribe(self, audio: bytes, language: Language) -> str: ...
+    async def transcribe(self, audio: bytes, language: Heard, mode: Mode = "transcribe") -> str: ...
 
     async def speak(self, text: str, language: Language) -> bytes: ...
 
@@ -77,11 +79,11 @@ class SarvamSpeech:
             raise SpeechUnavailable("sarvam: response was not an object")
         return body
 
-    async def transcribe(self, audio: bytes, language: Language) -> str:
+    async def transcribe(self, audio: bytes, language: Heard, mode: Mode = "transcribe") -> str:
         data = await self._post(
             "/speech-to-text",
             files={"file": ("speech.wav", audio, "audio/wav")},
-            data={"model": self.stt_model, "mode": "transcribe", "language_code": language},
+            data={"model": self.stt_model, "mode": mode, "language_code": language},
         )
         transcript = data.get("transcript")
         return transcript.strip() if isinstance(transcript, str) else ""

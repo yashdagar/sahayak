@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
 from sahayak.core.rate_limit import rate_limit
-from sahayak.speech.sarvam import Language, Speech, SpeechUnavailable
+from sahayak.speech.sarvam import Heard, Language, Mode, Speech, SpeechUnavailable
 
 logger = logging.getLogger("sahayak.speech")
 router = APIRouter(prefix="/api/speech", tags=["speech"])
@@ -19,7 +19,7 @@ LIMIT = Depends(rate_limit("speech", "speech_rate_limit"))
 
 class Transcript(BaseModel):
     transcript: str
-    language: Language
+    language: Heard
 
 
 class SpeakRequest(BaseModel):
@@ -42,12 +42,15 @@ def cache_key(request: Request, body: SpeakRequest) -> str:
 
 
 @router.post("/transcribe", dependencies=[LIMIT])
-async def transcribe(request: Request, language: Language = "hi-IN") -> Transcript:
+async def transcribe(
+    request: Request, language: Heard = "hi-IN", mode: Mode = "transcribe"
+) -> Transcript:
     speech = speech_of(request)
     audio = await request.body()
     if not audio:
         return Transcript(transcript="", language=language)
-    return Transcript(transcript=await speech.transcribe(audio, language), language=language)
+    text = await speech.transcribe(audio, language, mode)
+    return Transcript(transcript=text, language=language)
 
 
 @router.post("/speak", dependencies=[LIMIT])

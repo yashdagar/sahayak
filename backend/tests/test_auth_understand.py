@@ -42,3 +42,37 @@ async def test_no_model_says_understanding_is_unavailable(make_client: MakeClien
     got = await ask(make_client, None, ask="yes_no", question="Shall I?", heard="haan")
 
     assert got["status"] == 503 and got["code"] == "understanding_unavailable"
+
+
+async def test_a_choice_question_returns_the_option_picked(make_client: MakeClient) -> None:
+    model = ScriptedModel(reply("result", "login"))
+    got = await ask(
+        make_client, model, ask="start", question="New account or log in?", heard="mera khata hai"
+    )
+
+    assert got["type"] == "result" and got["result"] == "login" and got["fields"] == {}
+
+
+async def test_a_choice_outside_the_options_is_unclear(make_client: MakeClient) -> None:
+    model = ScriptedModel(reply("result", "marathi"))
+    got = await ask(
+        make_client, model, ask="language", question="Hindi or English?", heard="marathi"
+    )
+
+    assert got["type"] == "unclear" and got["result"] is None
+
+
+async def test_a_correction_while_checking_name_and_email_returns_the_new_email(
+    make_client: MakeClient,
+) -> None:
+    model = ScriptedModel(reply("result", "kamla.devi@gmail.com", email="kamla.devi@gmail.com"))
+    got = await ask(
+        make_client,
+        model,
+        ask="confirm_details",
+        question="Your name is Kamla Devi and your email is kamla@gmail.com. Is that right?",
+        heard="nahi, email kamla dot devi at gmail dot com hai",
+    )
+
+    assert got["type"] == "result"
+    assert got["fields"] == {"email": "kamla.devi@gmail.com"}
