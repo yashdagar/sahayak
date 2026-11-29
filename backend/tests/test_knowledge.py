@@ -46,6 +46,17 @@ async def test_e_global_05_a_scheme_question_is_answered_then_the_question_comes
     assert said["field"] == pending
 
 
+async def test_the_answer_and_the_question_that_follows_are_separate_paragraphs() -> None:
+    t = await at_form()
+    pending = asked(t)
+    await t.turn(question("kagaz kaun se chahiye"), text="kagaz kaun se chahiye")
+
+    answer_part, question_part = t.last()["en"].split("\n\n")
+    assert "Aadhaar" in answer_part
+    assert asked(t) == pending
+    assert question_part
+
+
 async def test_a_question_the_pack_cannot_answer_points_to_the_office() -> None:
     t = await at_choice()
     await t.turn(question("xyzzy plugh"), text="xyzzy plugh")
