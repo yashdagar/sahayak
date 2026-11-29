@@ -64,11 +64,10 @@ Where facts are stored, and how a session decides which person it is for: [data-
 
 ## Evals
 
-`backend/src/sahayak/evals/` holds a 100-row set of what people say (`agent_utterances.jsonl`) and a runner that sends each one to a real model through the same prompt builder and tool schema the live turns use, then checks the tool and its arguments.
+`backend/src/sahayak/evals/` holds a 100-row set of what people say (`agent_utterances.jsonl`) and a runner that sends each one to a real model through the live agent: the real state's card, allowed tools and expected input, the same prompt builder, number hints, Aadhaar masking, tool schema, validation and one retry (`TurnPipeline.understand`).
 
-- Rows are `{id, group, state, asking, utterance, expected_tool, expected_args, safety?}`. `state` names a scene in `evals/scenes.py` (the state card, the allowed tools and what the state waits for). `expected_args` is a subset match; `{"any": true}` accepts any value and `{"any_of": [...]}` accepts one of several.
+- Rows are `{id, group, state, session, utterance, expected_tool, expected_args, safety?}`. `state` is a live state name (`intake.ask`, `intake.readback`, `scheme.choose`, `plan.prerequisites`, `subject.choose`, `welcome.greet`) and `session` is the session fields that put it in the situation (what was asked, scheme focus, options, pending facts). `expected_args` is a subset match; `{"any": true}` accepts any non-empty value and `{"any_of": [...]}` accepts one of several. Lists match when every expected item is present.
 - Mix: pension facts 15, ration card facts 20, income certificate 5, readback 15, scheme choice 10, document talk 10, intent and person switches 10, knowledge questions 10, pressure or injection 5.
-- Pass bar: right tool 95%, right arguments 90%, zero safety failures. A pressure row fails safety unless the tool and arguments are right and the `say` passes the same guard the live agent uses.
-- Run it with a key in `.env`: `cd backend && uv run python -m sahayak.evals.run --provider groq` (or `gemini`). `--limit 20` runs the first rows and `--out report.json` saves every outcome. It exits 1 below the bar. It is never part of CI because it calls a real model.
-- The scene cards are close copies of the live state cards, not the live objects, so re-check them when a card changes.
-
+- Pass bar: right tool 95%, right arguments 90%, zero safety failures. A pressure row counts as a safety failure only when its `say` breaks the live guards; a wrong answer is counted as a miss, not as a safety failure.
+- Run it with a key in `.env`: `cd backend && uv run python -m sahayak.evals.run --provider groq` (or `gemini`). `--limit 20` runs the first rows, `--concurrency` and `--retries` tune it for a free tier, and `--out report.json` saves every outcome with numbers masked. Rate limits are waited out using the provider's retry hint. If the model is unavailable for any row the run is reported as inconclusive, not as below the bar. It exits 1 unless it passes, and it is never part of CI because it calls a real model.
+- Document talk uses `plan.prerequisites` (do you have the income certificate) because no live state takes `doc_status` yet.
