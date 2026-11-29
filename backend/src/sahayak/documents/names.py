@@ -1,0 +1,131 @@
+import re
+import unicodedata
+from difflib import SequenceMatcher
+
+THRESHOLD = 0.85
+
+HONORIFICS = frozenset(
+    {"shri", "shree", "sri", "smt", "shrimati", "sh", "mr", "mrs", "ms", "ji", "late", "kumari"}
+)
+
+VOWELS = {
+    "अ": "a",
+    "आ": "a",
+    "इ": "i",
+    "ई": "i",
+    "उ": "u",
+    "ऊ": "u",
+    "ऋ": "ri",
+    "ए": "e",
+    "ऐ": "ai",
+    "ओ": "o",
+    "औ": "au",
+}
+SIGNS = {
+    "ा": "a",
+    "ि": "i",
+    "ी": "i",
+    "ु": "u",
+    "ू": "u",
+    "ृ": "ri",
+    "े": "e",
+    "ै": "ai",
+    "ो": "o",
+    "ौ": "au",
+    "ं": "n",
+    "ँ": "n",
+    "\u0903": "h",
+}
+CONSONANTS = {
+    "क": "k",
+    "ख": "kh",
+    "ग": "g",
+    "घ": "gh",
+    "ङ": "n",
+    "च": "ch",
+    "छ": "chh",
+    "ज": "j",
+    "झ": "jh",
+    "ञ": "n",
+    "ट": "t",
+    "ठ": "th",
+    "ड": "d",
+    "ढ": "dh",
+    "ण": "n",
+    "त": "t",
+    "थ": "th",
+    "द": "d",
+    "ध": "dh",
+    "न": "n",
+    "प": "p",
+    "फ": "ph",
+    "ब": "b",
+    "भ": "bh",
+    "म": "m",
+    "य": "y",
+    "र": "r",
+    "ल": "l",
+    "व": "v",
+    "श": "sh",
+    "ष": "sh",
+    "स": "s",
+    "ह": "h",
+    "ड़": "r",
+    "ढ़": "rh",
+    "क़": "k",
+    "ख़": "kh",
+    "ग़": "g",
+    "ज़": "j",
+    "फ़": "f",
+}
+VIRAMA = "्"
+NUKTA = "़"
+
+
+def transliterate(text: str) -> str:
+    text = unicodedata.normalize("NFC", text)
+    out: list[str] = []
+    chars = list(text)
+    i = 0
+    while i < len(chars):
+        ch = chars[i]
+        if i + 1 < len(chars) and chars[i + 1] == NUKTA and ch + NUKTA in CONSONANTS:
+            ch, i = ch + NUKTA, i + 1
+        nxt = chars[i + 1] if i + 1 < len(chars) else ""
+        if ch in CONSONANTS:
+            out.append(CONSONANTS[ch])
+            if nxt == VIRAMA:
+                i += 1
+            elif nxt not in SIGNS or nxt in ("ं", "ँ", "\u0903"):
+                at_end = i + 1 >= len(chars) or not ("\u0900" <= nxt <= "\u097f")
+                out.append("" if at_end else "a")
+        elif ch in VOWELS:
+            out.append(VOWELS[ch])
+        elif ch in SIGNS:
+            out.append(SIGNS[ch])
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _fold(text: str) -> str:
+    text = transliterate(text).lower()
+    text = re.sub(r"[^a-z\s]", " ", text)
+    for old, new in (("w", "v"), ("z", "j"), ("ee", "i"), ("oo", "u"), ("ph", "f"), ("aa", "a")):
+        text = text.replace(old, new)
+    text = re.sub(r"(.)\1+", r"\1", text)
+    return text
+
+
+def tokens(name: str) -> list[str]:
+    return [t for t in _fold(name).split() if t not in HONORIFICS]
+
+
+def same_person(a: str, b: str) -> bool:
+    left, right = tokens(a), tokens(b)
+    if not left or not right:
+        return False
+    if set(left) <= set(right) or set(right) <= set(left):
+        return True
+    return SequenceMatcher(None, " ".join(left), " ".join(right)).ratio() >= THRESHOLD
