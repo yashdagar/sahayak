@@ -99,6 +99,7 @@ async def send(ctx: TurnContext, current: str, answer: str | None = None) -> Tra
         return Transition.go("form.ask", reason="the form is not complete")
     await emit_all(ctx, events)
     s.reference, s.captcha = state.reference, None
+    await remember_filing(ctx, state.scheme_id)
     for task in s.tasks:
         if task.scheme_id == state.scheme_id:
             task.status = "done"
@@ -193,6 +194,19 @@ Unclear -> say(purpose="clarify")."""
             self.say(ctx, "paused", line(ctx, "submit.saved"), expects=Expects.open)
             return Transition.wait_for_user("paused", reason="not now")
         return await self.enter(ctx)
+
+
+async def remember_filing(ctx: TurnContext, scheme_id: str) -> None:
+    store = ctx.memory_store
+    if store is None:
+        return
+    area = ctx.session.confirmed.get("area_type")
+    text = f"Applied for {scheme_id} on {datetime.now(UTC):%Y-%m-%d}."
+    if area:
+        text += f" Lives in a {area} area."
+    await store.remember(
+        ctx.user_id, text, {"kind": "applied", "scheme_id": scheme_id, "area": area or ""}
+    )
 
 
 CAPTCHA_CODE = re.compile(r"^[A-Za-z0-9]{4,8}$")

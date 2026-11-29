@@ -37,6 +37,7 @@ from sahayak.forms.mine import router as mine_router
 from sahayak.forms.resume import router as resume_router
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
+from sahayak.memory.mem0 import Mem0
 from sahayak.mockgov import apisetu as mock_apisetu
 from sahayak.mockgov import edistrict as mock_edistrict
 from sahayak.mockgov import index as mock_index
@@ -102,6 +103,11 @@ def create_app(
     app.state.speech = speech or default_speech(settings)
     app.state.mailer = mailer or default_mailer(settings)
     app.state.machine = build_machine()
+    app.state.memory = (
+        Mem0(settings.mem0_api_key, settings.mem0_base_url, httpx.AsyncClient())
+        if settings.mem0_api_key
+        else None
+    )
     app.state.portal = MockPortal(settings.portal_mock_step_seconds, settings.portal_mock_down)
     if settings.portal_mode == "mockgov" and settings.mockgov_on:
         app.state.portal = HttpPortal(

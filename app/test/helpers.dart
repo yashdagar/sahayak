@@ -12,6 +12,7 @@ import 'package:sahayak/features/auth/data/auth_api.dart';
 import 'package:sahayak/features/auth/data/auth_models.dart';
 import 'package:sahayak/features/auth/data/password_keeper.dart';
 import 'package:sahayak/features/conversation/application/conversation_controller.dart';
+import 'package:sahayak/features/conversation/data/document_picker.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 
 import 'fake_conversation.dart';
@@ -32,6 +33,19 @@ class FakeHealthProbe implements HealthProbe {
   Future<Duration?> ping() async {
     calls++;
     return result;
+  }
+}
+
+class FakeDocumentPicker implements DocumentPicker {
+  FakeDocumentPicker([this.file]);
+
+  PickedDocument? file;
+  final asked = <PickSource>[];
+
+  @override
+  Future<PickedDocument?> pick(PickSource source) async {
+    asked.add(source);
+    return file;
   }
 }
 
@@ -167,6 +181,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   FakeConversationApi? conversations,
   FakeSpeaker? speaker,
   FakePasswordKeeper? keeper,
+  DocumentPicker? picker,
   ServerFeatures features = const ServerFeatures(passwordReset: true),
 }) async {
   AppText.useGoogleFonts = false;
@@ -193,6 +208,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         conversationApiProvider.overrideWithValue(conversations ?? FakeConversationApi()),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         passwordKeeperProvider.overrideWithValue(keeper ?? FakePasswordKeeper()),
+        documentPickerProvider.overrideWithValue(picker ?? FakeDocumentPicker()),
         serverFeaturesProvider.overrideWith((ref) async => features),
       ],
       child: const SahayakApp(),

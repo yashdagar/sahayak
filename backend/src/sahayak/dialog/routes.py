@@ -18,6 +18,7 @@ from sahayak.core.db import get_session
 from sahayak.dialog.events import Event
 from sahayak.dialog.models import Conversation, ConversationEvent
 from sahayak.dialog.understanding import NO_LLM_KEY, UnderstandingUnavailable
+from sahayak.memory.store import MemoryStore
 from sahayak.people.directory import DbPeople
 from sahayak.portal.adapter import PortalAdapter
 
@@ -151,6 +152,8 @@ def context_for(
     text: str | None,
     clock: Clock = system_clock,
     portal: PortalAdapter | None = None,
+    collect_documents: bool = False,
+    memory_store: MemoryStore | None = None,
 ) -> TurnContext:
     stored = stored_state(conversation)
     return TurnContext(
@@ -162,6 +165,8 @@ def context_for(
         people=DbPeople(session, user_id),
         applications=DbApplications(session, conversation.id, user_id, clock),
         portal=portal,
+        collect_documents=collect_documents,
+        memory_store=memory_store,
     )
 
 
@@ -177,7 +182,14 @@ async def create_conversation(
     await session.flush()
     checkpoint = ConversationCheckpoint(session, conversation)
     ctx = context_for(
-        session, conversation, user.id, None, clock_of(request), request.app.state.portal
+        session,
+        conversation,
+        user.id,
+        None,
+        clock_of(request),
+        request.app.state.portal,
+        request.app.state.settings.collect_documents,
+        request.app.state.memory,
     )
     await checkpoint.save(await machine.run(None, ctx), ctx)
     return EventsOut(conversation=summary(conversation), events=checkpoint.saved)
@@ -196,7 +208,14 @@ async def take_turn(
     current = stored_state(conversation)
     checkpoint = ConversationCheckpoint(session, conversation)
     ctx = context_for(
-        session, conversation, user.id, body.text, clock_of(request), request.app.state.portal
+        session,
+        conversation,
+        user.id,
+        body.text,
+        clock_of(request),
+        request.app.state.portal,
+        request.app.state.settings.collect_documents,
+        request.app.state.memory,
     )
     if body.action is not None:
         ctx.action = body.action.model_dump(exclude_none=True)
