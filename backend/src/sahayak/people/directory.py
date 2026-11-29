@@ -1,12 +1,17 @@
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahayak.agents.session import Person
 from sahayak.auth.models import utcnow
-from sahayak.people.models import PersonRow
+from sahayak.people.models import (
+    HouseholdMemberRow,
+    HouseholdRow,
+    PersonRow,
+    UserDetailsRow,
+)
 
 CLOSED_APPLICATIONS = ("submitted", "cancelled")
 
@@ -24,6 +29,8 @@ class PeopleDirectory(Protocol):
     async def save(self, person: Person) -> Person: ...
 
     async def open_work(self) -> OpenWork | None: ...
+
+    async def erase(self, keep_conversation_id: str) -> None: ...
 
 
 def person_of(row: PersonRow) -> Person:
@@ -60,8 +67,50 @@ class MemoryPeople:
     async def open_work(self) -> OpenWork | None:
         return self.work
 
+    async def erase(self, keep_conversation_id: str) -> None:
+        self.known = [p for p in self.known if p.is_self]
+        self.work = None
+
 
 class DbPeople:
+    async def erase(self, keep_conversation_id: str) -> None:
+        from sqlalchemy import delete
+
+        from sahayak.dialog.models import Conversation, ConversationEvent
+        from sahayak.forms.models import Application
+
+        s, account = self.session, self.account_id
+        people = select(PersonRow.id).where(PersonRow.account_id == account)
+        households = select(HouseholdRow.id).where(HouseholdRow.account_id == account)
+        mine = select(Conversation.id).where(Conversation.user_id == account)
+        await s.execute(delete(Application).where(Application.user_id == account))
+        await s.execute(
+            delete(ConversationEvent).where(ConversationEvent.conversation_id.in_(mine))
+        )
+        await s.execute(
+            delete(Conversation).where(
+                Conversation.user_id == account, Conversation.id != keep_conversation_id
+            )
+        )
+        await s.execute(
+            delete(HouseholdMemberRow).where(HouseholdMemberRow.household_id.in_(households))
+        )
+        await s.execute(delete(HouseholdRow).where(HouseholdRow.account_id == account))
+        await s.execute(delete(UserDetailsRow).where(UserDetailsRow.person_id.in_(people)))
+        await s.execute(
+            delete(PersonRow).where(PersonRow.account_id == account, PersonRow.is_self.is_(False))
+        )
+        await s.execute(
+            update(Conversation)
+            .where(Conversation.id == keep_conversation_id)
+            .values(subject_person_id=None)
+        )
+        for row in await s.scalars(
+            select(PersonRow).where(PersonRow.account_id == account, PersonRow.is_self.is_(True))
+        ):
+            row.last_used_at = None
+        await s.flush()
+
     def __init__(self, session: AsyncSession, account_id: str) -> None:
         self.session = session
         self.account_id = account_id
