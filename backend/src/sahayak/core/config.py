@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     sarvam_pace: float = 0.9
     speech_rate_limit: int = 60
     speech_cache_daily_bytes: int = 64 * 1024 * 1024
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    mail_from: str | None = None
+    app_url: str | None = None
+    reset_token_minutes: int = 30
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"
@@ -75,6 +82,13 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def public_url(self) -> str:
+        if self.app_url:
+            return self.app_url.rstrip("/")
+        origins = self.cors_origin_list
+        return origins[0].rstrip("/") if origins else "http://localhost:3000"
+
+    @property
     def has_llm(self) -> bool:
         return bool(self.groq_api_key or self.gemini_api_key)
 
@@ -84,6 +98,7 @@ class Settings(BaseSettings):
             "sarvam": bool(self.sarvam_api_key),
             "llm": self.has_llm,
             "memory": self.has_llm,
+            "password_reset": bool(self.smtp_host and self.mail_from),
         }
 
 

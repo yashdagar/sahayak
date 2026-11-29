@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sahayak.agents.flow import build_machine
 from sahayak.agents.llm import LanguageModel
 from sahayak.agents.providers.select import language_model
+from sahayak.auth.mailer import Mailer, default_mailer
 from sahayak.auth.routes import router as auth_router
 from sahayak.auth.service import AuthError
 from sahayak.core.config import Settings, get_settings
@@ -60,6 +61,7 @@ def create_app(
     model: LanguageModel | None = None,
     redis: Redis | None = None,
     speech: Speech | None = None,
+    mailer: Mailer | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging()
@@ -86,6 +88,7 @@ def create_app(
     app.state.limiter = SlidingWindowLimiter(redis_client)
     app.state.model = model or default_model(settings)
     app.state.speech = speech or default_speech(settings)
+    app.state.mailer = mailer or default_mailer(settings)
     app.state.machine = build_machine()
 
     app.add_middleware(IdempotencyMiddleware)

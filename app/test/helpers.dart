@@ -114,6 +114,27 @@ class FakeAuthApi implements AuthApi {
   @override
   Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
 
+  final resetRequests = <String>[];
+  final resetTokens = <String, String>{};
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    calls++;
+    _maybeFail();
+    resetRequests.add(email);
+  }
+
+  @override
+  Future<Session> resetPassword({required String token, required String password}) async {
+    calls++;
+    _maybeFail();
+    final email = resetTokens.remove(token);
+    final entry = email == null ? null : accounts[email];
+    if (entry == null) throw const ApiException(ApiProblem.linkExpired, status: 400);
+    addAccount(entry.$1, password);
+    return _issue(entry.$1);
+  }
+
   final readings = <Understood>[];
   final understood = <String>[];
 

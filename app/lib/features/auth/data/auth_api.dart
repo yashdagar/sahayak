@@ -14,6 +14,8 @@ abstract interface class AuthApi {
     required String language,
     List<String> options = const [],
   });
+  Future<void> forgotPassword(String email);
+  Future<Session> resetPassword({required String token, required String password});
 }
 
 class HttpAuthApi implements AuthApi {
@@ -75,6 +77,19 @@ class HttpAuthApi implements AuthApi {
     }
   }
 
+  @override
+  Future<void> forgotPassword(String email) async {
+    try {
+      await _dio.post<void>('/api/auth/forgot', data: {'email': email});
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+
+  @override
+  Future<Session> resetPassword({required String token, required String password}) =>
+      _session('/api/auth/reset', {'token': token, 'password': password});
+
   Future<Session> _session(String path, Map<String, String> body) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(path, data: body);
@@ -92,6 +107,7 @@ ApiException toApiException(DioException error) {
   final data = response.data;
   final fields = <String, FieldProblem>{};
   var problem = switch (status) {
+    400 => ApiProblem.linkExpired,
     429 => ApiProblem.tooManyRequests,
     423 => ApiProblem.locked,
     401 => ApiProblem.wrongLogin,

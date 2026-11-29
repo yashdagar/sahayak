@@ -33,6 +33,13 @@
   "forgotTitle": "Reset your password",
   "forgotSubtitle": "Enter the email you signed up with.",
   "forgotNotSetUp": "We could not send a reset link right now. Please try again later.",
+  "resetLinkExpired": "This link has expired. Ask for a new one.",
+  "forgotVoiceAsk": "Say the email of your account, and I will send a link to set a new password.",
+  "forgotSent": "If that email has an account, a link is on its way. Open it on this phone to set a new password.",
+  "resetTitle": "Set a new password",
+  "resetSubtitle": "Choose a new password for your account.",
+  "resetAsk": "Shall I make a new password for you? You can also type your own below.",
+  "resetSave": "Save password",
   "sendResetLink": "Send reset link",
   "homeGreeting": "Namaste, {name}",
   "@homeGreeting": {

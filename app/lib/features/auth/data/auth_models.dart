@@ -40,6 +40,7 @@ enum ApiProblem {
   invalidFields,
   understandingUnavailable,
   notFound,
+  linkExpired,
   unknown,
 }
 
@@ -64,6 +65,7 @@ class ApiException implements Exception {
     ApiProblem.invalidFields => l.errorFixFields,
     ApiProblem.understandingUnavailable => l.errorUnderstanding,
     ApiProblem.notFound => l.errorGeneric,
+    ApiProblem.linkExpired => l.resetLinkExpired,
     ApiProblem.unknown => l.errorGeneric,
   };
 
