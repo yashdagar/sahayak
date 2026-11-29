@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -29,11 +29,18 @@ class Spoken(BaseModel):
     field: str | None = None
 
 
+class Task(BaseModel):
+    scheme_id: str
+    status: Literal["active", "waiting", "queued", "parked"]
+    waiting_for: str | None = None
+
+
 class Saved(BaseModel):
     confirmed: dict[str, Any] = Field(default_factory=dict)
     unknown: list[str] = Field(default_factory=list)
     committed: list[str] = Field(default_factory=list)
     scheme_focus: list[str] = Field(default_factory=list)
+    tasks: list[Task] = Field(default_factory=list)
 
 
 class Session(BaseModel):
@@ -49,6 +56,11 @@ class Session(BaseModel):
     committed: list[str] = Field(default_factory=list)
     scheme_focus: list[str] = Field(default_factory=list)
     saved: dict[str, Saved] = Field(default_factory=dict)
+    scheme_options: list[str] = Field(default_factory=list)
+    scheme_candidate: str | None = None
+    chosen_scheme: str | None = None
+    plan_step: Literal["have", "plan", "certificate"] | None = None
+    tasks: list[Task] = Field(default_factory=list)
     asking: str | None = None
     which_wrong: bool = False
     offer: str | None = None
@@ -63,6 +75,10 @@ class Session(BaseModel):
         return person is not None and not person.is_self
 
     @property
+    def active_task(self) -> Task | None:
+        return next((t for t in self.tasks if t.status == "active"), None)
+
+    @property
     def female(self) -> bool:
         return (self.pending.get("gender") or self.confirmed.get("gender")) == "female"
 
@@ -74,10 +90,13 @@ class Session(BaseModel):
             unknown=self.unknown,
             committed=self.committed,
             scheme_focus=self.scheme_focus,
+            tasks=self.tasks,
         )
         self.confirmed, self.unknown, self.committed, self.scheme_focus = {}, [], [], []
         self.pending, self.queued, self.approx = {}, {}, []
         self.asking, self.which_wrong, self.offer = None, False, None
+        self.tasks, self.scheme_options = [], []
+        self.scheme_candidate, self.chosen_scheme, self.plan_step = None, None, None
 
     def restore(self, person_id: str) -> bool:
         saved = self.saved.pop(person_id, None)
@@ -85,6 +104,7 @@ class Session(BaseModel):
             return False
         self.confirmed, self.unknown = saved.confirmed, saved.unknown
         self.committed, self.scheme_focus = saved.committed, saved.scheme_focus
+        self.tasks = saved.tasks
         return bool(self.confirmed)
 
 

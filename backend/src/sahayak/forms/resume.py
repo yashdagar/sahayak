@@ -9,7 +9,7 @@ from sahayak.dialog.models import Conversation, ConversationEvent
 from sahayak.dialog.routes import ConversationOut, EventOut, SessionDep, stored_state, summary
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError
-from sahayak.forms.routes import active_application
+from sahayak.forms.start import active_application
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 

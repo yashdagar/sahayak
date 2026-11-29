@@ -4,6 +4,7 @@ from datetime import date
 
 from sahayak.agents.session import Stored
 from tests.flow import NO, UNCLEAR, YES, Talk, correct, facts, intent, named
+from tests.scripted import tool_call
 
 OPENING = facts(marital_status="widow", gender="female", other_pension=False)
 KAMLA = (
@@ -81,7 +82,7 @@ async def test_a_man_is_never_asked_about_a_husband() -> None:
 async def test_kamla_qualifies_for_both_pensions_and_is_asked_to_choose() -> None:
     t = await talk(*KAMLA)
 
-    assert t.state == "done"
+    assert t.state == "scheme.choose"
     assert results(t) == {"up_old_age_pension": "eligible", "up_widow_pension": "eligible"}
     assert "एक ही मिल सकती है" in t.last()["hi"]
 
@@ -141,7 +142,7 @@ async def test_only_questions_that_can_change_the_answer_are_asked() -> None:
 
     asked = [p.get("field") for p in t.said(t.all_events) if p["state"] == "intake.ask"]
     assert asked == []
-    assert t.state == "done"
+    assert t.state == "elig.result"
 
 
 async def test_repeating_the_confirmed_name_does_not_read_it_back_again() -> None:
@@ -412,3 +413,11 @@ async def test_a_fresh_talk_has_no_facts() -> None:
     await t.start()
 
     assert t.session.confirmed == {}
+
+
+async def test_a_bare_haan_to_a_readback_answered_with_say_still_commits() -> None:
+    t = await talk(OPENING)
+    await t.turn(tool_call("say", text_hi="क्या यह सही है?", purpose="clarify"), text="haan")
+
+    assert t.of_type("confirm.inferred")
+    assert t.session.confirmed["marital_status"] == "widow"

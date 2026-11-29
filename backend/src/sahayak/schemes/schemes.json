@@ -63,7 +63,14 @@
     "required": true,
     "made_by_sahayak": true
    }
-  ]
+  ],
+  "nicknames": [
+   "ration card",
+   "rashan card",
+   "kotedar card",
+   "राशन कार्ड"
+  ],
+  "proves": []
  },
  {
   "id": "up_income_certificate",
@@ -119,7 +126,17 @@
     "when_en": "Only for a pensioner",
     "when_hi": "केवल पेंशनभोगी के लिए"
    }
-  ]
+  ],
+  "nicknames": [
+   "aay praman",
+   "income certificate",
+   "आय प्रमाण"
+  ],
+  "proves": [
+   "annual_income"
+  ],
+  "office_en": "tehsil",
+  "office_hi": "तहसील"
  },
  {
   "id": "up_old_age_pension",
@@ -180,7 +197,17 @@
     "required": true,
     "made_by_sahayak": true
    }
-  ]
+  ],
+  "nicknames": [
+   "budhapa pension",
+   "budhape wali",
+   "vriddha pension",
+   "vridhavastha",
+   "old age pension",
+   "बुढ़ापा पेंशन",
+   "वृद्धावस्था"
+  ],
+  "proves": []
  },
  {
   "id": "up_widow_pension",
@@ -248,6 +275,12 @@
     "required": true,
     "made_by_sahayak": true
    }
-  ]
+  ],
+  "nicknames": [
+   "vidhwa pension",
+   "widow pension",
+   "विधवा पेंशन"
+  ],
+  "proves": []
  }
 ]

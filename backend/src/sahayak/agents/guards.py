@@ -16,25 +16,6 @@ ELIGIBILITY_WORDS = (
     "पात्र",
     "योग्य",
 )
-SCHEME_NICKNAMES = (
-    "budhapa pension",
-    "budhape wali",
-    "vriddha pension",
-    "vridhavastha",
-    "old age pension",
-    "vidhwa pension",
-    "widow pension",
-    "ration card",
-    "rashan card",
-    "kotedar card",
-    "aay praman",
-    "income certificate",
-    "बुढ़ापा पेंशन",
-    "वृद्धावस्था",
-    "विधवा पेंशन",
-    "राशन कार्ड",
-    "आय प्रमाण",
-)
 ENGLISH_WORDS = frozenset(
     [
         "the",
@@ -77,8 +58,9 @@ NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 @cache
 def scheme_names() -> tuple[str, ...]:
-    names: list[str] = list(SCHEME_NICKNAMES)
+    names: list[str] = []
     for entry in load_schemes():
+        names += entry.nicknames
         for name in (entry.name_hi, entry.name_en):
             names.append(name)
             names.append(name.split(" (")[0])

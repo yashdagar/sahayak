@@ -54,9 +54,9 @@ async def test_e_welcome_03_the_income_certificate_has_no_eligibility_questions(
     t = await named()
     await t.turn(intent("apply", scheme_focus=["up_income_certificate"]))
 
-    assert t.state == "done"
+    assert t.state == "scheme.confirm"
+    assert t.session.scheme_candidate == "up_income_certificate"
     assert not t.of_type("eligibility.result")
-    assert "फ़ॉर्म भरते समय" in t.last()["hi"]
 
 
 async def test_e_welcome_03_the_ration_cards_21_questions_are_not_asked_in_intake() -> None:
@@ -175,3 +175,14 @@ async def test_complaints_are_sent_to_the_seva_kendra_for_now() -> None:
 
     assert "सेवा केंद्र" in t.last()["hi"]
     assert t.state == "welcome.greet"
+
+
+async def test_the_welcome_card_lists_only_catalog_keys_with_their_choices() -> None:
+    t = await named()
+    await t.turn(facts(marital_status="widow", gender="female", other_pension=False))
+
+    card = t.model.calls[-1][0].content
+    assert "Use ONLY these keys" in card
+    assert "- marital_status: choice (married | widow | widower | single | separated)" in card
+    assert '"Koi pension\n  milti" is a fact' not in card
+    assert "is a fact (other_pension false), not a request" in card

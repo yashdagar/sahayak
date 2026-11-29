@@ -7,7 +7,14 @@ import pytest
 from sahayak.dialog.models import Conversation
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError, Status
-from tests.conftest import ClientContext, MakeClient, finished_with, signup
+from tests.conftest import (
+    ClientContext,
+    MakeClient,
+    bearer,
+    finished_with,
+    new_conversation,
+    signup,
+)
 
 NOW = datetime(2026, 11, 28, 10, 0, tzinfo=UTC)
 TODAY = date(2026, 11, 28)
@@ -372,3 +379,21 @@ async def test_a_hosted_demo_can_show_the_code_without_an_sms_key(make_client: M
     assert consent.status_code == 200
     assert consent.json()["demo_code"]
     assert config.json()["features"]["demo_otp"] is True
+
+
+async def test_the_income_certificate_opens_without_an_eligibility_check(
+    make_client: MakeClient,
+) -> None:
+    async with make_client() as client:
+        headers = await bearer(client)
+        cid = await new_conversation(client, headers)
+        started = await client.post(
+            f"/api/conversations/{cid}/application",
+            json={"scheme_id": "up_income_certificate"},
+            headers=headers,
+        )
+
+    assert started.status_code == 201
+    application = started.json()["application"]
+    assert application["scheme_id"] == "up_income_certificate"
+    assert "certificate_purpose" in application["missing"]

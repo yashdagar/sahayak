@@ -3,6 +3,7 @@
 import json
 from typing import Any
 
+from sahayak.agents.applications import MemoryApplications
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow import build_machine
 from sahayak.agents.pipeline import TurnPipeline
@@ -52,6 +53,7 @@ class Talk:
             known=people if people is not None else [Person(person_id="me", name_en="Kamla Devi")],
             work=work,
         )
+        self.applications = MemoryApplications()
         self.stored = Stored(state=self.machine.initial)
         self.events: list[Event] = []
         self.all_events: list[Event] = []
@@ -65,6 +67,7 @@ class Talk:
             memory=restored.memory,
             session=restored.session,
             people=self.people,
+            applications=self.applications,
         )
 
     def keep(self, state: str, ctx: TurnContext) -> list[Event]:
