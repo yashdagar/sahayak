@@ -43,7 +43,8 @@ def spoken(reply: str | None) -> str:
         return "..."
     if call.get("tool") == "confirm":
         return "haan" if call.get("answer") == "yes" else "nahi"
-    return "..."
+    named = (call.get("facts") or {}).get("full_name_en")
+    return f"mera naam {named} hai" if named else "..."
 
 
 class Talk:
