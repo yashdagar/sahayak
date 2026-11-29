@@ -197,7 +197,7 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 
 ## Documents (built)
 
-- `agent.speaking` with `expects: "document"` (planned) carries `input: {doc, label_hi, label_en, outline: "card|page"}`.
+- `agent.speaking` with `expects: "document"` (planned on the server, built in the app) carries `input: {doc, label_hi, label_en, outline: "card|page"}`. The app shows a frame with the label, a "Use a sample" button that posts `{doc, demo: true}`, and "I do not have it", which is sent as the answer. It has no camera or scanner yet.
 - `POST /api/conversations/{id}/documents` takes JSON `{doc, qr?, text?, demo?}`. `doc` is `aadhaar`, `bank_passbook`, `income_certificate`, `ration_card`, `death_certificate` or `unknown`.
   - `qr`: the text of an Aadhaar secure QR. It is decoded on the server; only the name, year of birth, gender, address and the last four digits are kept, and no full number is ever returned.
   - `text`: the text read from the document on the device.
@@ -211,7 +211,7 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 - Built: when the portal cannot be reached, the spoken or tapped yes does not send the form. The application stays in `review`, and a `form.fallback` event `{reason_en, reason_hi, printable_url}` is sent before the question "shall I try again?" (`expects: "yes_no"`).
 - Built: `GET /api/conversations/{id}/application/printable` returns a PDF of the filled form, what is still missing, and the papers to bring with where to get each. Owner only.
 - Built: the reference of a submitted application comes from the form hash, so sending the same form again is the same filing.
-- Planned: `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The person types or taps the characters. Sahayak never solves it.
+- Planned on the server, built in the app: `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The app shows the picture above the text box and sends what the person types as a normal turn. `image_url` may be absolute or a path on the API host. Sahayak never solves it.
 
 ## Speech (built)
 
@@ -226,3 +226,12 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 - `409`: the conversation changed under the call, or the application cannot do that now. Try again.
 - `422`: `{field, en, hi}` for a form value, or the usual validation list.
 - `503 understanding_unavailable`: no text model reachable. The app speaks and shows a plain apology and keeps the text box.
+
+## Papers before the form (built, `COLLECT_DOCUMENTS=true`)
+
+- After the person picks a scheme, `docs.request` asks for each paper the form needs, one at a time. `agent.speaking` has `expects: "document"` and `input: {doc, kind, label_hi, label_en, outline, sample: true}`. `doc` is the paper's key (`aadhaar_copy`, `bank_passbook_first_page`, `income_certificate`, `applicant_photo`, `husband_death_certificate`, ...), `outline` is `card`, `page` or `face`.
+- The app opens the camera or a file picker, then `POST /api/conversations/{id}/documents/upload` as multipart with `doc` and `file` (a PNG, JPEG or PDF, at most 8 MB). The "Use a sample" button sends `POST /api/conversations/{id}/documents` with JSON `{doc, demo: true}`.
+- The answer is the usual `{conversation, events}`: `docs.received {doc, kind, source}`, `docs.checked {doc, ok, matched, mismatched, source}`, then either the next paper's `agent.speaking`, or `docs.mismatch {doc, field}` and a yes or no question ("is what you told me right?"), or the form opening.
+- "Not now" is spoken or typed, and the paper is left for later. The IFSC read from the passbook fills the form field.
+- Until a real OCR provider is set, any file is read by a demo reader as the person's own paper. A file name containing `wrong`, `mismatch` or `galat` is read with a different name and income, so the mismatch path can be shown.
+- `submit.captcha`: before the form is sent, `agent.speaking` has `input: {captcha: true, image_url, length, label_hi, label_en}`. The person types the letters as a normal turn; a wrong answer brings a new picture.

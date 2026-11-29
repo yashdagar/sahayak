@@ -76,6 +76,13 @@ class Session(BaseModel):
     name_tries: int = 0
     return_to: str | None = None
     queued_question: str | None = None
+    captcha: dict[str, Any] | None = None
+    docs_for: str | None = None
+    docs_left: list[str] = Field(default_factory=list)
+    docs_skipped: list[str] = Field(default_factory=list)
+    doc_facts: dict[str, Any] = Field(default_factory=dict)
+    doc_mismatch: dict[str, Any] | None = None
+    captcha_tries: int = 0
     lang: Literal["hi", "en"] | None = None
     consent: Consent | None = None
     last: Spoken = Field(default_factory=Spoken)

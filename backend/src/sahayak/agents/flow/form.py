@@ -6,6 +6,7 @@ from typing import Any
 from sahayak.agents.context import TurnContext
 from sahayak.agents.facts import NAME_KEYS, catalog_field, check_facts, key_problems
 from sahayak.agents.flow.base import FlowState
+from sahayak.agents.flow.docs import start_collecting
 from sahayak.agents.flow.intake import compact_specs, describe, field_spec
 from sahayak.agents.guards import has_devanagari
 from sahayak.agents.normalise import IFSC_MASK, NUMBER_MASK, ascii_digits
@@ -218,6 +219,8 @@ class FormStart(AgentState):
         open_now = await ctx.applications.current()
         if open_now is not None and open_now.scheme_id == scheme:
             return Transition.go("form.ask", reason="application already open")
+        if ctx.collect_documents and start_collecting(ctx, scheme):
+            return Transition.go("docs.request", reason="the papers come first")
         person = s.subject
         names = {
             k: v
@@ -226,7 +229,7 @@ class FormStart(AgentState):
                 ("full_name_en", person.name_en if person else None),
             )
             if v
-        }
+        } | s.doc_facts
         try:
             events = await ctx.applications.start(scheme, s.confirmed, names)
         except FlowError as exc:

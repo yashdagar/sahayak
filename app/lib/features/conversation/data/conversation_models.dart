@@ -67,6 +67,10 @@ class InputSpec {
     required this.type,
     this.maxLength,
     this.masked = false,
+    this.doc = '',
+    this.outline = 'card',
+    this.captcha = false,
+    this.imageUrl = '',
   });
 
   factory InputSpec.fromJson(Map<String, dynamic> json) => InputSpec(
@@ -79,6 +83,10 @@ class InputSpec {
       _ => null,
     },
     masked: json['masked'] == true,
+    doc: json['doc'] as String? ?? '',
+    outline: json['outline'] as String? ?? 'card',
+    captcha: json['captcha'] == true,
+    imageUrl: json['image_url'] as String? ?? '',
   );
 
   final String field;
@@ -87,7 +95,13 @@ class InputSpec {
   final String type;
   final int? maxLength;
   final bool masked;
+  final String doc;
+  final String outline;
+  final bool captcha;
+  final String imageUrl;
 
+  bool get isDocument => doc.isNotEmpty;
+  bool get isCaptcha => captcha && imageUrl.isNotEmpty;
   bool get numeric => type == 'number';
 
   String label(String languageCode) =>
