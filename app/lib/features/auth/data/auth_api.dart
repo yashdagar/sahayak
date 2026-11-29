@@ -106,6 +106,7 @@ ApiException toApiException(DioException error) {
   final status = response.statusCode;
   final data = response.data;
   final fields = <String, FieldProblem>{};
+  ({String en, String hi})? said;
   var problem = switch (status) {
     400 => ApiProblem.linkExpired,
     429 => ApiProblem.tooManyRequests,
@@ -118,6 +119,8 @@ ApiException toApiException(DioException error) {
   };
   if (data is Map<String, dynamic>) {
     if (data['code'] == 'understanding_unavailable') problem = ApiProblem.understandingUnavailable;
+    final (en, hi) = (data['detail'], data['detail_hi']);
+    if (en is String && hi is String) said = (en: en, hi: hi);
     if (data['detail'] is List) {
       problem = ApiProblem.weakPassword;
       fields['password'] = FieldProblem.password;
@@ -131,7 +134,7 @@ ApiException toApiException(DioException error) {
       if (fields.isNotEmpty) problem = ApiProblem.invalidFields;
     }
   }
-  return ApiException(problem, status: status, fieldErrors: fields);
+  return ApiException(problem, status: status, fieldErrors: fields, said: said);
 }
 
 FieldProblem _fieldProblem(String name) => switch (name) {

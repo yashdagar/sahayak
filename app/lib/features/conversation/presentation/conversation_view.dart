@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
+import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/app_lottie.dart';
 import '../../../core/design/components/done_row.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
+import '../../applications/presentation/application_parts.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/presentation/voice_panel.dart';
 import '../../voice/presentation/voice_wave.dart';
@@ -92,6 +95,11 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
               if (chat.form != null) FormCard(form: chat.form!),
               if (chat.results.isNotEmpty) ...[
                 for (final result in chat.results) SchemeCard(result: result),
+                AppButton.secondary(
+                  label: l.seeSchemes,
+                  icon: Icons.list_alt_rounded,
+                  onPressed: () => context.push('/schemes'),
+                ),
                 const SizedBox(height: AppSpace.sm),
               ],
               if (current != null)
@@ -719,10 +727,17 @@ class FormCard extends StatelessWidget {
             for (final field in filled)
               DoneRow(
                 label: hindi ? field.labelHi : field.labelEn,
-                value: field.value ?? '',
+                value: formValue(field.id, field.value ?? '', l, context),
                 changeLabel: l.signupChange,
               ),
-            if (form.left > 0) Text(l.formDetailsLeft(form.left), style: AppText.caption),
+            if (form.left > 0 && !form.submitted)
+              Text(l.formDetailsLeft(form.left), style: AppText.caption),
+            const SizedBox(height: AppSpace.sm),
+            AppButton.secondary(
+              label: form.submitted ? l.seeReceipt : l.openForm,
+              icon: form.submitted ? Icons.receipt_long_rounded : Icons.edit_note_rounded,
+              onPressed: () => context.push(form.submitted ? '/receipt' : '/application'),
+            ),
           ],
         ),
       ),

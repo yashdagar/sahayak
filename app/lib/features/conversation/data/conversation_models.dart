@@ -77,12 +77,16 @@ class OpenedForm {
     required this.titleHi,
     required this.titleEn,
     required this.fields,
+    this.status = 'collecting',
+    this.reference,
   });
 
   factory OpenedForm.fromJson(Map<String, dynamic> json) => OpenedForm(
     schemeId: json['scheme_id'] as String? ?? '',
     titleHi: json['title_hi'] as String? ?? '',
     titleEn: json['title_en'] as String? ?? '',
+    status: json['status'] as String? ?? 'collecting',
+    reference: json['reference'] as String?,
     fields: [
       for (final f in (json['fields'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
         if (f['at_portal'] != true)
@@ -99,6 +103,10 @@ class OpenedForm {
   final String titleHi;
   final String titleEn;
   final List<FormEntry> fields;
+  final String status;
+  final String? reference;
+
+  bool get submitted => status == 'submitted';
 
   int get left => fields.where((f) => f.value == null).length;
 
@@ -106,6 +114,8 @@ class OpenedForm {
     schemeId: schemeId,
     titleHi: titleHi,
     titleEn: titleEn,
+    status: status,
+    reference: reference,
     fields: [for (final f in fields) f.id == id ? f.filledWith(value ?? '') : f],
   );
 }

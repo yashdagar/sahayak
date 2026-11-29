@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/app.dart';
+import 'package:sahayak/core/config/features.dart';
 import 'package:sahayak/core/connectivity/connectivity_controller.dart';
 import 'package:sahayak/core/design/theme.dart';
 import 'package:sahayak/core/language/language.dart';
@@ -166,6 +167,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   FakeConversationApi? conversations,
   FakeSpeaker? speaker,
   FakePasswordKeeper? keeper,
+  ServerFeatures features = const ServerFeatures(passwordReset: true),
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -191,6 +193,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         conversationApiProvider.overrideWithValue(conversations ?? FakeConversationApi()),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         passwordKeeperProvider.overrideWithValue(keeper ?? FakePasswordKeeper()),
+        serverFeaturesProvider.overrideWith((ref) async => features),
       ],
       child: const SahayakApp(),
     ),
