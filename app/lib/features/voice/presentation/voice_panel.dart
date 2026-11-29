@@ -107,7 +107,7 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
             enabled: state.canListen || listening,
             level: state.level,
             onStart: () => unawaited(controller.startListening()),
-            onEnd: () => unawaited(controller.stopListening()),
+            onEnd: () => unawaited(controller.stopListening(byUser: true)),
           ),
         ),
       ],

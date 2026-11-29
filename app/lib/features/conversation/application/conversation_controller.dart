@@ -423,6 +423,7 @@ class ConversationController extends Notifier<ConversationState> {
       return;
     }
     if (next.phase == VoicePhase.noAnswer && previous?.phase != VoicePhase.noAnswer) {
+      ref.read(voiceControllerProvider.notifier).claim();
       unawaited(_nudge());
       return;
     }

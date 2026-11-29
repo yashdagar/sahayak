@@ -3,21 +3,34 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahayak/features/conversation/application/conversation_controller.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 import 'package:sahayak/features/voice/data/microphone.dart';
 
+import 'fake_conversation.dart';
 import 'fake_microphone.dart';
 
-typedef Voice = ({ProviderContainer container, FakeMicrophone mic, FakeAsync async});
+typedef Voice = ({
+  ProviderContainer container,
+  FakeMicrophone mic,
+  FakeAsync async,
+  FakeSpeaker speaker,
+});
 
 void main() {
   void withVoice(void Function(Voice v) body, {FakeMicrophone? mic}) {
     fakeAsync((async) {
       final fake = mic ?? FakeMicrophone();
-      final container = ProviderContainer(overrides: [microphoneProvider.overrideWithValue(fake)]);
+      final speaker = FakeSpeaker();
+      final container = ProviderContainer(
+        overrides: [
+          microphoneProvider.overrideWithValue(fake),
+          speakerProvider.overrideWithValue(speaker),
+        ],
+      );
       container.listen(voiceControllerProvider, (_, _) {});
       async.flushMicrotasks();
-      body((container: container, mic: fake, async: async));
+      body((container: container, mic: fake, async: async, speaker: speaker));
       container.dispose();
     });
   }
@@ -58,6 +71,31 @@ void main() {
         expect(stateOf(v).phase, VoicePhase.noAnswer);
         expect(v.mic.recording, isFalse);
         expect(v.mic.stops, 0);
+      });
+    });
+  });
+
+  group('when nothing is heard', () {
+    test('closing the mic without speaking says the mic is closed', () {
+      withVoice((v) {
+        press(v);
+        controllerOf(v).stopListening(byUser: true);
+        v.async.elapse(const Duration(seconds: 1));
+        expect(v.speaker.spoken, ['माइक बंद है। जब तैयार हों, उसे दबाकर बोलिए।']);
+      });
+    });
+
+    test('silence is answered aloud and listened for again, twice at most', () {
+      withVoice((v) {
+        press(v);
+        for (var i = 0; i < 3; i++) {
+          v.async.elapse(const Duration(seconds: 6));
+        }
+        expect(v.speaker.spoken, [
+          'मुझे कुछ सुनाई नहीं दिया। क्या आप फिर से बोल सकते हैं?',
+          'मुझे कुछ सुनाई नहीं दिया। क्या आप फिर से बोल सकते हैं?',
+        ]);
+        expect(stateOf(v).phase, VoicePhase.noAnswer);
       });
     });
   });

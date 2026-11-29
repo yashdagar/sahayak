@@ -96,6 +96,9 @@ class HandsFree extends Notifier<bool> {
   void off() => state = false;
 }
 
+const _maxMisses = 2;
+const _settle = Duration(milliseconds: 600);
+
 final voiceControllerProvider = NotifierProvider<VoiceController, VoiceState>(VoiceController.new);
 
 class VoiceController extends Notifier<VoiceState> {
@@ -107,6 +110,10 @@ class VoiceController extends Notifier<VoiceState> {
   StreamSubscription<double>? _levels;
   StreamSubscription<String>? _partials;
   StreamSubscription<CaptureEnd>? _endings;
+  int _misses = 0;
+  bool _claimed = false;
+
+  void claim() => _claimed = true;
 
   @override
   VoiceState build() {
@@ -160,7 +167,7 @@ class VoiceController extends Notifier<VoiceState> {
     _armSilence();
   }
 
-  Future<void> stopListening() async {
+  Future<void> stopListening({bool byUser = false}) async {
     if (state.phase != VoicePhase.listening) return;
     final heard = state.heardSpeech;
     _stopTimers();
@@ -168,6 +175,7 @@ class VoiceController extends Notifier<VoiceState> {
     if (!heard) {
       await _mic.cancel();
       _go(VoicePhase.noSpeech);
+      _missed(closed: byUser);
       return;
     }
     final Heard result;
@@ -180,8 +188,10 @@ class VoiceController extends Notifier<VoiceState> {
     if (!ref.mounted) return;
     if (result.isEmpty) {
       _go(VoicePhase.noSpeech);
+      _missed(closed: byUser);
       return;
     }
+    _misses = 0;
     final words = result.transcript?.trim() ?? '';
     final commands = ref.read(voiceCommandsProvider);
     if (words.isNotEmpty && await commands.tapNamed(words)) {
@@ -244,6 +254,28 @@ class VoiceController extends Notifier<VoiceState> {
     _unsubscribe();
     await _mic.cancel();
     _go(VoicePhase.noAnswer);
+    _missed(closed: false);
+  }
+
+  void _missed({required bool closed}) {
+    _claimed = false;
+    scheduleMicrotask(() => unawaited(_sayMissed(closed: closed)));
+  }
+
+  Future<void> _sayMissed({required bool closed}) async {
+    if (!ref.mounted || _claimed) return;
+    final commands = ref.read(voiceCommandsProvider);
+    if (closed) {
+      _misses = 0;
+      await commands.sayMicClosed();
+      return;
+    }
+    _misses++;
+    if (_misses > _maxMisses) return;
+    await commands.sayNotHeard();
+    await Future<void>.delayed(_settle);
+    if (!ref.mounted || !state.canListen || !ref.read(handsFreeProvider)) return;
+    await startListening();
   }
 
   Future<void> _interrupt(Interruption cause) async {
@@ -252,6 +284,9 @@ class VoiceController extends Notifier<VoiceState> {
     _stopTimers();
     _unsubscribe();
     await _mic.cancel();
+    if (cause == Interruption.failed || cause == Interruption.deviceChanged) {
+      _missed(closed: false);
+    }
   }
 
   Interruption _fromCapture(CaptureEnd end) => switch (end) {

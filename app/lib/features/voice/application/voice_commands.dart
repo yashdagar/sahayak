@@ -172,11 +172,17 @@ class VoiceCommands {
   Future<bool> tapNamed(String said) =>
       _ref.read(screenActionsProvider).tapWhere((labels) => namedAction(said, labels));
 
-  Future<void> sayNotFound() async {
+  Future<void> sayNotFound() => _say((l) => l.voiceNoAction);
+
+  Future<void> sayNotHeard() => _say((l) => l.voiceNotHeard);
+
+  Future<void> sayMicClosed() => _say((l) => l.voiceMicClosed);
+
+  Future<void> _say(String Function(AppLocalizations l) pick) async {
     final language = _ref.read(languageControllerProvider) ?? AppLanguage.hi;
     final l = lookupAppLocalizations(language.locale);
     try {
-      await _ref.read(speakerProvider).speak(l.voiceNoAction, language: language.speechLocale);
+      await _ref.read(speakerProvider).speak(pick(l), language: language.speechLocale);
     } on Object {
       return;
     }
