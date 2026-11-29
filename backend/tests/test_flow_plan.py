@@ -148,7 +148,9 @@ async def test_a_certificate_in_hand_with_the_income_unknown_asks_its_value_then
 
     assert t.state == "intake.ask"
     assert t.session.asking == "annual_income"
-    assert "आय प्रमाण पत्र पर साल की जो आय लिखी है, वह बताइए" in t.last()["hi"]
+    said = t.last()["hi"]
+    assert said.startswith("ठीक है। आय प्रमाण पत्र देखकर बताइए।")
+    assert said.count("?") == 1
     await t.talk(facts(annual_income=40_000), YES)
 
     assert t.applications.started == [OLD_AGE]

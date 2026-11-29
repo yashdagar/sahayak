@@ -177,7 +177,7 @@
  "plan.wait": "The {doc} comes from the {office} after a check. As soon as it comes, we will finish the {name} form.",
  "form.opened": "The {name} form is open. What you have told me is already filled in.",
  "form.not_opened": "The form could not be opened: {reason}",
- "plan.read_certificate": "All right. Please tell me the yearly income written on the {doc}.",
+ "plan.read_certificate": "All right. Please read it from the {doc}.",
  "result.someone_else": "If you want to fill in details for someone else, such as an elder at home, just say so. What else can I help with?",
  "scheme.one_at_a_time": "We fill in one form at a time. First {first}; the {rest} form can be done separately after this."
 }
