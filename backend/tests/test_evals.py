@@ -1,3 +1,4 @@
+import asyncio
 import json
 from collections import Counter
 from typing import Any
@@ -7,7 +8,6 @@ import pytest
 from sahayak.agents.llm import Message
 from sahayak.agents.tools import TOOL_CALL, parse_tool_call
 from sahayak.dialog.understanding import UnderstandingUnavailable
-from sahayak.evals import run
 from sahayak.evals.grade import Outcome, grade, matches, summarise
 from sahayak.evals.run import load, run_rows
 from sahayak.evals.setup import context_for, state_for
@@ -174,7 +174,7 @@ async def test_a_rate_limit_is_waited_out_and_retried(monkeypatch: pytest.Monkey
     async def no_sleep(seconds: float) -> None:
         waits.append(seconds)
 
-    monkeypatch.setattr(run.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
     row = ROWS[0]
 
     class Flaky:
@@ -186,7 +186,7 @@ async def test_a_rate_limit_is_waited_out_and_retried(monkeypatch: pytest.Monkey
         ) -> str:
             self.calls += 1
             if self.calls == 1:
-                raise run.UnderstandingUnavailable("limited", retry_after=3.0)
+                raise UnderstandingUnavailable("limited", retry_after=3.0)
             return completion(row)
 
     model = Flaky()
@@ -276,3 +276,19 @@ def test_matching_a_person_by_name_uses_the_alias() -> None:
     call = TOOL_CALL.validate_python({"tool": "pick_person", "name": "Ramesh"})
 
     assert grade(row, call).args_ok
+
+
+async def test_a_rejected_key_is_not_retried() -> None:
+    calls = 0
+
+    class Rejected:
+        async def complete(
+            self, messages: list[Message], *, json_schema: dict[str, object] | None = None
+        ) -> str:
+            nonlocal calls
+            calls += 1
+            raise UnderstandingUnavailable("groq: status 401")
+
+    outcomes = await run_rows(Rejected(), ROWS[:1], retries=3)
+
+    assert calls == 1 and outcomes[0].unavailable

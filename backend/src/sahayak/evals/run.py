@@ -27,7 +27,8 @@ def load(path: Path = DATA) -> list[dict[str, Any]]:
 
 
 def fatal(exc: UnderstandingUnavailable) -> bool:
-    return "was not found" in exc.detail or "rejected" in exc.detail
+    markers = ("was not found", "rejected", "status 400", "status 401", "status 403")
+    return any(marker in exc.detail for marker in markers)
 
 
 async def one(pipeline: TurnPipeline, row: dict[str, Any], retries: int, pause: float) -> Outcome:
@@ -115,6 +116,8 @@ async def main(argv: list[str]) -> int:
                 indent=2,
             )
         )
+    if report.inconclusive:
+        return 2
     return 0 if report.passed else 1
 
 
