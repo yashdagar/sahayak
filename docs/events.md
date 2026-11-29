@@ -183,7 +183,7 @@ Built:
 ## Complaints (built)
 
 - `POST /api/applications/{id}/grievance` takes `{category, note?}` and returns `{reference, category, simulated, letter_hi, letter_en}`. `category` is `payment_not_received`, `status_stuck`, `wrong_details`, `bribe_demanded` or `other`; `note` is at most 200 characters. The letter is a template; only the note is free text. Owner only, and only for a submitted application.
-- `GET /api/applications/{id}/grievance/letter?category=&note=` is the same letter as a PDF, labelled as a demo.
+- `POST /api/applications/{id}/grievance/letter` takes the same body and returns the letter as a PDF, labelled as a demo. It is a POST so the note stays out of URLs and logs.
 - The reference is `GRV-` plus the date and six digits from the application reference, category and note, so the same complaint gets the same number. Nothing is stored and nothing is filed with a real portal yet.
 
 ## Scheme questions (planned)

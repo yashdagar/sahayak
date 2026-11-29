@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sahayak/core/design/components/inline_message.dart';
 import 'package:sahayak/core/design/theme.dart';
 import 'package:sahayak/features/applications/application/application_controller.dart';
 import 'package:sahayak/features/applications/data/application_models.dart';
@@ -24,6 +25,7 @@ Future<Drafts> openComplaint(
   Locale locale = const Locale('en'),
   bool drafts = true,
   bool saves = true,
+  bool canSave = true,
 }) async {
   final seen = Drafts();
   tester.view.physicalSize = const Size(900, 3200);
@@ -32,7 +34,7 @@ Future<Drafts> openComplaint(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        canSaveFileProvider.overrideWithValue(true),
+        canSaveFileProvider.overrideWithValue(canSave),
         grievanceDrafterProvider.overrideWithValue((id, category, note) async {
           seen.asked.add((id, category, note));
           if (!drafts) throw const ApiException(ApiProblem.unreachable);
@@ -116,6 +118,7 @@ void main() {
 
     expect(find.text('Your letter is ready'), findsNothing);
     expect(find.text('What is the problem?'), findsOneWidget);
+    expect(find.byType(InlineMessage), findsOneWidget);
   });
 
   testWidgets('the person can go back and change the problem', (tester) async {
@@ -129,5 +132,38 @@ void main() {
     await tester.pump();
 
     expect(find.text('What is the problem?'), findsOneWidget);
+  });
+
+  testWidgets('a letter that cannot be saved says so', (tester) async {
+    await openComplaint(tester, saves: false);
+
+    await tester.tap(find.text('Something else'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.text('Download the letter'));
+    await tester.tap(find.text('Download the letter'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Could not save the file'), findsOneWidget);
+  });
+
+  testWidgets('the download button is hidden where files cannot be saved', (tester) async {
+    await openComplaint(tester, canSave: false);
+
+    await tester.tap(find.text('Something else'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Copy the letter'), findsOneWidget);
+    expect(find.text('Download the letter'), findsNothing);
+  });
+
+  testWidgets('the note is capped at two hundred characters', (tester) async {
+    await openComplaint(tester);
+
+    await tester.enterText(find.byType(TextField), 'a' * 250);
+
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text.length, 200);
   });
 }

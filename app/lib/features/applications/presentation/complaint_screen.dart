@@ -66,11 +66,11 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         _letter = letter;
         _busy = false;
       });
-    } on ApiException catch (e) {
+    } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _problem = e.message(l);
+        _problem = e is ApiException ? e.message(l) : l.errorGeneric;
       });
     }
   }
@@ -109,6 +109,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   List<Widget> _choose(AppLocalizations l) => [
     Text(l.complaintAsk, style: AppText.title),
     const SizedBox(height: AppSpace.md),
+    AppTextField(label: l.complaintNoteLabel, controller: _note, enabled: !_busy, maxLength: 200),
+    const SizedBox(height: AppSpace.md),
     for (final c in GrievanceCategory.values) ...[
       AppButton.secondary(
         label: _label(l, c),
@@ -117,8 +119,6 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
       ),
       const SizedBox(height: AppSpace.xs),
     ],
-    const SizedBox(height: AppSpace.sm),
-    AppTextField(label: l.complaintNoteLabel, controller: _note, enabled: !_busy),
     if (_problem != null) ...[
       const SizedBox(height: AppSpace.sm),
       InlineMessage(message: _problem!),
@@ -128,7 +128,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   List<Widget> _ready(AppLocalizations l, GrievanceLetter letter, bool canSave, bool hindi) {
     final text = letter.text(hindi: hindi);
     return [
-      Text(l.complaintReady, style: AppText.title),
+      Semantics(liveRegion: true, child: Text(l.complaintReady, style: AppText.title)),
       const SizedBox(height: AppSpace.md),
       Text(l.complaintNumber, style: AppText.caption),
       SelectableText(letter.reference, style: AppText.title.copyWith(letterSpacing: 1.5)),

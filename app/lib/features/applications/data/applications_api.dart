@@ -151,9 +151,9 @@ class HttpApplicationsApi implements ApplicationsApi {
     GrievanceCategory category,
     String note,
   ) => _call(() async {
-    final response = await _dio.get<List<int>>(
+    final response = await _dio.post<List<int>>(
       '/api/applications/$id/grievance/letter',
-      queryParameters: {'category': category.wire, 'note': note},
+      data: {'category': category.wire, 'note': note},
       options: _auth(token).copyWith(responseType: ResponseType.bytes),
     );
     final bytes = response.data;

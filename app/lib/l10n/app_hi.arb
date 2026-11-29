@@ -259,12 +259,11 @@
   "complaintBribeDemanded": "किसी ने रिश्वत माँगी",
   "complaintOther": "कुछ और",
   "complaintNoteLabel": "कुछ और जोड़ना है? (ज़रूरी नहीं)",
-  "complaintWrite": "पत्र लिखें",
   "complaintReady": "आपका पत्र तैयार है",
-  "complaintNumber": "शिकायत संख्या",
+  "complaintNumber": "पत्र संख्या",
   "complaintCopy": "पत्र कॉपी करें",
   "complaintCopied": "पत्र कॉपी हो गया",
   "complaintDownload": "पत्र डाउनलोड करें",
   "complaintChange": "समस्या बदलें",
-  "complaintTakeIt": "यह पत्र ब्लॉक या तहसील कार्यालय ले जाइए।"
+  "complaintTakeIt": "यह डेमो पत्र है। इसे ब्लॉक या तहसील कार्यालय ले जाइए।"
 }

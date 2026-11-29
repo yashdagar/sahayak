@@ -68,16 +68,16 @@ def draft(
         f"मेरा आवेदन ({title_hi}) {sent} को भरा गया था। {issue_hi}"
         f"{(' ' + extra) if extra else ''}\n"
         "कृपया इस पर कार्रवाई करें।\n\n"
-        f"आवेदक: {name}"
-    )
+        f"{('आवेदक: ' + name) if name else ''}"
+    ).rstrip()
     en = (
         "To,\nThe concerned office (Block / Tehsil)\n\n"
         f"Subject: Complaint about application {application_reference}\n\n"
         f"My application ({title_en}) was filled on {sent}. {issue_en}"
         f"{(' ' + extra) if extra else ''}\n"
         "Please take action on this.\n\n"
-        f"Applicant: {name}"
-    )
+        f"{('Applicant: ' + name) if name else ''}"
+    ).rstrip()
     return Letter(
         reference=reference_for(application_reference, category, extra, now),
         category=category,

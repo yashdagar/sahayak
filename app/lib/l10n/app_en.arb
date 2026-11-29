@@ -369,12 +369,11 @@
   "complaintBribeDemanded": "Someone asked for a bribe",
   "complaintOther": "Something else",
   "complaintNoteLabel": "Anything to add? (optional)",
-  "complaintWrite": "Write the letter",
   "complaintReady": "Your letter is ready",
-  "complaintNumber": "Complaint number",
+  "complaintNumber": "Letter number",
   "complaintCopy": "Copy the letter",
   "complaintCopied": "Letter copied",
   "complaintDownload": "Download the letter",
   "complaintChange": "Change the problem",
-  "complaintTakeIt": "Take this letter to the block or tehsil office."
+  "complaintTakeIt": "This is a demo letter. Take it to the block or tehsil office."
 }
