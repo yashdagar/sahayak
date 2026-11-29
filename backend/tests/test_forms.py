@@ -152,3 +152,25 @@ async def test_another_users_application_is_not_found(make_client: MakeClient) -
         await ctx.__aexit__()
 
     assert response.status_code == 404
+
+
+async def test_people_see_only_their_own_applications(make_client: MakeClient) -> None:
+    ctx, client, headers, cid = await started(make_client)
+    base = f"/api/conversations/{cid}/application"
+    try:
+        await client.post(base, json={"scheme_id": "up_widow_pension"}, headers=headers)
+        await client.put(f"{base}/values", json={"values": DETAILS}, headers=headers)
+        await client.post(f"{base}/consent", json={"agree": True}, headers=headers)
+        mine = (await client.get("/api/applications", headers=headers)).json()
+        other = (await signup(client, email="other@example.com")).json()["access_token"]
+        theirs = await client.get("/api/applications", headers={"Authorization": f"Bearer {other}"})
+        peek = await client.get(
+            f"/api/applications/{mine[0]['id']}", headers={"Authorization": f"Bearer {other}"}
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert [(a["scheme_id"], a["status"]) for a in mine] == [("up_widow_pension", "submitted")]
+    assert mine[0]["reference"]
+    assert theirs.json() == []
+    assert peek.status_code == 404
