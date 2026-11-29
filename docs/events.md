@@ -189,12 +189,16 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 - When `source` is `not_in_kb`, the spoken text says it does not know and points to the office. It never guesses.
 - Right after the answer, the pending question is asked again as a second `agent.speaking` with the same `field` and `expects`. The app treats the pair as one exchange.
 
-## Documents (planned)
+## Documents (built)
 
-- `agent.speaking` with `expects: "document"` carries `input: {doc: "aadhaar|bank_passbook|income_certificate|ration_card|...", label_hi, label_en, outline: "card|page"}`.
-- `POST /api/conversations/{id}/documents` takes a multipart `file` and `doc`. Returns `{events, conversation}`. Nothing in the response holds a full number.
-- Events: `docs.received` `{doc}`, `docs.checked` `{doc, ok, matched: [field], mismatched: [{field, found_masked}]}`, `docs.mismatch` `{doc, field}`.
-- A demo document is labelled `source: "demo"` in `docs.checked`.
+- `agent.speaking` with `expects: "document"` (planned) carries `input: {doc, label_hi, label_en, outline: "card|page"}`.
+- `POST /api/conversations/{id}/documents` takes JSON `{doc, qr?, text?, demo?}`. `doc` is `aadhaar`, `bank_passbook`, `income_certificate`, `ration_card`, `death_certificate` or `unknown`.
+  - `qr`: the text of an Aadhaar secure QR. It is decoded on the server; only the name, year of birth, gender, address and the last four digits are kept, and no full number is ever returned.
+  - `text`: the text read from the document on the device.
+  - `demo: true`: uses the labelled demo document for that `doc`. With none of the three the call is `422`.
+  - Returns `{conversation, events}`.
+- Events: `docs.received` `{doc, source}` (`source` is `qr`, `ocr`, `demo` or `typed`), `docs.checked` `{doc, ok, matched: [field], mismatched: [field], source}`, and one `docs.mismatch` `{doc, field}` per mismatched field. `field` is `name`, `age` or `annual_income`.
+- A name matches when it is the same name in Hindi or English, with honorifics ignored, at a similarity of 0.85 or when one name contains the other.
 
 ## Submission (planned)
 
