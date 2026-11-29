@@ -197,7 +197,7 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 
 ## Documents (built)
 
-- `agent.speaking` with `expects: "document"` (planned) carries `input: {doc, label_hi, label_en, outline: "card|page"}`.
+- `agent.speaking` with `expects: "document"` (planned on the server, built in the app) carries `input: {doc, label_hi, label_en, outline: "card|page"}`. The app shows a frame with the label, a "Use a sample" button that posts `{doc, demo: true}`, and "I do not have it", which is sent as the answer. It has no camera or scanner yet.
 - `POST /api/conversations/{id}/documents` takes JSON `{doc, qr?, text?, demo?}`. `doc` is `aadhaar`, `bank_passbook`, `income_certificate`, `ration_card`, `death_certificate` or `unknown`.
   - `qr`: the text of an Aadhaar secure QR. It is decoded on the server; only the name, year of birth, gender, address and the last four digits are kept, and no full number is ever returned.
   - `text`: the text read from the document on the device.
@@ -211,7 +211,7 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 - Built: when the portal cannot be reached, the spoken or tapped yes does not send the form. The application stays in `review`, and a `form.fallback` event `{reason_en, reason_hi, printable_url}` is sent before the question "shall I try again?" (`expects: "yes_no"`).
 - Built: `GET /api/conversations/{id}/application/printable` returns a PDF of the filled form, what is still missing, and the papers to bring with where to get each. Owner only.
 - Built: the reference of a submitted application comes from the form hash, so sending the same form again is the same filing.
-- Planned: `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The person types or taps the characters. Sahayak never solves it.
+- Planned on the server, built in the app: `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The app shows the picture above the text box and sends what the person types as a normal turn. `image_url` may be absolute or a path on the API host. Sahayak never solves it.
 
 ## Speech (built)
 

@@ -204,6 +204,26 @@ class ConversationController extends Notifier<ConversationState> {
     await _send(option.inLanguage(language.name), action: {'type': 'choose', 'ordinal': option.n});
   }
 
+  Future<void> shareSample(String doc) async {
+    final id = state.id;
+    if (id == null) return;
+    if (state.status == ChatStatus.sending || state.status == ChatStatus.waiting) return;
+    await _stopSpeaking();
+    state = state.copyWith(status: ChatStatus.sending, problem: () => null);
+    try {
+      final key = newIdempotencyKey();
+      final page = await _authed((token) => _api.sampleDocument(token, id, doc, key));
+      if (!ref.mounted) return;
+      state = state.copyWith(status: ChatStatus.ready);
+      _apply(page, speak: true);
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      if (e.isNetwork) ref.read(connectivityProvider.notifier).reportFailure();
+      state = state.copyWith(status: ChatStatus.ready, problem: () => e);
+      await _speak([didNotCatch]);
+    }
+  }
+
   Future<void> change(String field) => _send('', action: {'type': 'change', 'field': field});
 
   Future<void> _send(String words, {Map<String, Object>? action, String? shown}) async {

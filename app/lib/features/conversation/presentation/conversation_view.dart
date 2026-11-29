@@ -16,6 +16,7 @@ import '../../voice/presentation/voice_panel.dart';
 import '../../voice/presentation/voice_wave.dart';
 import '../application/conversation_controller.dart';
 import '../data/conversation_models.dart';
+import 'input_cards.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/design/components/app_icon.dart';
 
@@ -115,7 +116,21 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                 HeardLine(text: said.text),
               if (thinking) const _Thinking(),
               if (current != null && !busy && !listening)
-                QuickAnswers(line: current, onAnswer: _send),
+                if (current.input?.isDocument == true && current.expects == 'document')
+                  DocumentCard(
+                    spec: current.input!,
+                    language: language,
+                    onSample: () => unawaited(
+                      ref
+                          .read(conversationControllerProvider.notifier)
+                          .shareSample(current.input!.doc),
+                    ),
+                    onNone: () => _send(l.documentNone),
+                  )
+                else if (current.input?.isCaptcha == true)
+                  CaptchaCard(imageUrl: current.input!.imageUrl)
+                else
+                  QuickAnswers(line: current, onAnswer: _send),
               if (current != null && current.options.isNotEmpty && !busy && !listening)
                 ChoiceList(
                   options: current.options,

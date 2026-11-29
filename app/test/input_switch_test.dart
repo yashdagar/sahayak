@@ -112,4 +112,67 @@ void main() {
     expect(find.text('Name'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a document question shows the frame and sends a sample on tap', (tester) async {
+    final (_, chat, _, _) = await openChat(
+      tester,
+      conversations: asking({
+        'expects': 'document',
+        'input': {
+          'doc': 'income_certificate',
+          'label_hi': 'आय प्रमाण पत्र',
+          'label_en': 'Income certificate',
+          'outline': 'page',
+        },
+      }),
+    );
+
+    expect(find.text('Income certificate'), findsWidgets);
+    expect(find.text('Page goes here'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
+    await settle(tester);
+
+    expect(chat.samples, ['income_certificate']);
+  });
+
+  testWidgets('saying there is no document sends that as the answer', (tester) async {
+    final (_, chat, _, _) = await openChat(
+      tester,
+      conversations: asking({
+        'expects': 'document',
+        'input': {'doc': 'ration_card', 'label_hi': 'राशन कार्ड', 'label_en': 'Ration card'},
+      }),
+    );
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'I do not have it'));
+    await settle(tester);
+
+    expect(chat.turns, ['I do not have it']);
+  });
+
+  testWidgets('a captcha shows its picture area and the typed letters are sent', (tester) async {
+    final (_, chat, _, _) = await openChat(
+      tester,
+      conversations: asking({
+        'expects': 'tap',
+        'input': {
+          'captcha': true,
+          'image_url': 'https://example.com/captcha.png',
+          'label_hi': 'अक्षर',
+          'label_en': 'Letters',
+        },
+      }),
+    );
+
+    expect(find.text('Type the letters you see'), findsOneWidget);
+
+    await tester.enterText(find.byType(EditableText).last, 'k7Pq');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await settle(tester);
+
+    expect(chat.turns, ['k7Pq']);
+  });
 }
