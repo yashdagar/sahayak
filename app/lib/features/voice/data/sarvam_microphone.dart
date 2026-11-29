@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'microphone.dart';
 import 'speech_api.dart';
 
@@ -27,7 +29,11 @@ class SarvamMicrophone implements Microphone {
   Future<Heard> stop() async {
     final audio = (await _recorder.stop()).audio;
     if (audio == null || audio.length <= _wavHeader) return const Heard();
-    return Heard(transcript: await _api.transcribe(audio, language: language));
+    try {
+      return Heard(transcript: await _api.transcribe(audio, language: language));
+    } on DioException {
+      throw const VoiceUnavailable();
+    }
   }
 
   @override

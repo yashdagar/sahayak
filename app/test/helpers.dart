@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/app.dart';
 import 'package:sahayak/core/config/features.dart';
@@ -168,6 +169,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   FakeSpeaker? speaker,
   FakePasswordKeeper? keeper,
   ServerFeatures features = const ServerFeatures(passwordReset: true),
+  List<Override> overrides = const [],
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -194,6 +196,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         passwordKeeperProvider.overrideWithValue(keeper ?? FakePasswordKeeper()),
         serverFeaturesProvider.overrideWith((ref) async => features),
+        ...overrides,
       ],
       child: const SahayakApp(),
     ),

@@ -265,5 +265,9 @@
   "complaintCopied": "पत्र कॉपी हो गया",
   "complaintDownload": "पत्र डाउनलोड करें",
   "complaintChange": "समस्या बदलें",
-  "complaintTakeIt": "यह डेमो पत्र है। इसे ब्लॉक या तहसील कार्यालय ले जाइए।"
+  "complaintTakeIt": "यह डेमो पत्र है। इसे ब्लॉक या तहसील कार्यालय ले जाइए।",
+  "micVoiceDownTitle": "अभी आवाज़ काम नहीं कर रही",
+  "micVoiceDownDetail": "कृपया अपना जवाब नीचे लिखिए।",
+  "printableDownload": "छपा हुआ फ़ॉर्म डाउनलोड करें",
+  "printableHint": "पोर्टल अभी नहीं खुल रहा। यह छपा फ़ॉर्म दफ़्तर ले जाइए।"
 }

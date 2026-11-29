@@ -2,6 +2,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+class VoiceUnavailable implements Exception {
+  const VoiceUnavailable();
+}
+
 abstract interface class SpeechApi {
   Future<bool> available();
   Future<String> transcribe(Uint8List wav, {required String language});

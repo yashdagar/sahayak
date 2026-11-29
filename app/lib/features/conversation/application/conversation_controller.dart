@@ -42,6 +42,7 @@ class ConversationState {
     this.handsFree = false,
     this.nudges = 0,
     this.form,
+    this.printable = false,
   });
 
   final ChatStatus status;
@@ -61,6 +62,7 @@ class ConversationState {
   final bool handsFree;
   final int nudges;
   final OpenedForm? form;
+  final bool printable;
 
   bool get finished => dialogPhase == 'done' || dialogPhase == 'cancelled';
   bool get speaking => speakingSeq != null;
@@ -83,6 +85,7 @@ class ConversationState {
     bool? handsFree,
     int? nudges,
     OpenedForm? Function()? form,
+    bool? printable,
   }) => ConversationState(
     status: status ?? this.status,
     id: id ?? this.id,
@@ -101,6 +104,7 @@ class ConversationState {
     handsFree: handsFree ?? this.handsFree,
     nudges: nudges ?? this.nudges,
     form: form != null ? form() : this.form,
+    printable: printable ?? this.printable,
   );
 }
 
@@ -316,10 +320,14 @@ class ConversationController extends Notifier<ConversationState> {
             pending: (p['pending'] as Map<String, dynamic>?) ?? const {},
             unknown: (p['unknown'] as List<dynamic>? ?? const []).cast<String>(),
           );
-        case 'form.opened' || 'form.ready_for_consent' || 'form.submitted':
+        case 'form.opened' || 'form.ready_for_consent':
           next = next.copyWith(form: () => OpenedForm.fromJson(p));
+        case 'form.submitted':
+          next = next.copyWith(form: () => OpenedForm.fromJson(p), printable: false);
         case 'form.cancelled':
-          next = next.copyWith(form: () => null);
+          next = next.copyWith(form: () => null, printable: false);
+        case 'form.fallback':
+          next = next.copyWith(printable: true);
         case 'form.field_filled':
           final form = next.form;
           if (form != null) {

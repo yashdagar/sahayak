@@ -209,6 +209,7 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 ## Submission
 
 - Built: when the portal cannot be reached, the spoken or tapped yes does not send the form. The application stays in `review`, and a `form.fallback` event `{reason_en, reason_hi, printable_url}` is sent before the question "shall I try again?" (`expects: "yes_no"`).
+- Built in the app: on `form.fallback` the chat shows a card with a "Download the printed form" button that fetches the printable PDF, until the form is submitted or cancelled.
 - Built: `GET /api/conversations/{id}/application/printable` returns a PDF of the filled form, what is still missing, and the papers to bring with where to get each. Owner only.
 - Built: the reference of a submitted application comes from the form hash, so sending the same form again is the same filing.
 - Planned: `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The person types or taps the characters. Sahayak never solves it.
