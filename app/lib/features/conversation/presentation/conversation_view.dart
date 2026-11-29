@@ -16,6 +16,7 @@ import '../../voice/presentation/voice_panel.dart';
 import '../../voice/presentation/voice_wave.dart';
 import '../application/conversation_controller.dart';
 import '../data/conversation_models.dart';
+import '../data/document_picker.dart';
 import 'input_cards.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/design/components/app_icon.dart';
@@ -45,6 +46,12 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
       if (!_scroll.hasClients) return;
       unawaited(_scroll.animateTo(0, duration: AppMotion.slow, curve: AppMotion.curve));
     });
+  }
+
+  Future<void> _pick(String doc, PickSource source) async {
+    final file = await ref.read(documentPickerProvider).pick(source);
+    if (file == null || !mounted) return;
+    await ref.read(conversationControllerProvider.notifier).uploadDocument(doc, file);
   }
 
   void _send(String text, {bool masked = false}) =>
@@ -122,6 +129,7 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   onAnswer: _send,
                   onSample: (doc) =>
                       unawaited(ref.read(conversationControllerProvider.notifier).shareSample(doc)),
+                  onPick: (doc, source) => unawaited(_pick(doc, source)),
                 ),
               if (current != null && current.options.isNotEmpty && !busy && !listening)
                 ChoiceList(
@@ -448,12 +456,14 @@ class _InputArea extends StatelessWidget {
     required this.language,
     required this.onAnswer,
     required this.onSample,
+    required this.onPick,
   });
 
   final ChatLine line;
   final String language;
   final ValueChanged<String> onAnswer;
   final ValueChanged<String> onSample;
+  final void Function(String doc, PickSource source) onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -463,6 +473,7 @@ class _InputArea extends StatelessWidget {
         spec: input,
         language: language,
         onSample: () => onSample(input.doc),
+        onPick: (source) => onPick(input.doc, source),
         onNone: () => onAnswer(AppLocalizations.of(context).documentNone),
       );
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahayak/features/conversation/data/document_picker.dart';
 import 'package:sahayak/core/language/language.dart';
 import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/conversation/data/conversation_models.dart';
@@ -20,6 +21,7 @@ Future<(FakeAuthApi, FakeConversationApi, FakeSpeaker, FakeHealthProbe)> openCha
   FakeSpeaker? speaker,
   FakeMicrophone? mic,
   AppLanguage language = AppLanguage.en,
+  DocumentPicker? picker,
 }) async {
   final api = FakeAuthApi();
   api.validRefresh['saved'] = kamla;
@@ -37,6 +39,7 @@ Future<(FakeAuthApi, FakeConversationApi, FakeSpeaker, FakeHealthProbe)> openCha
     speaker: voice,
     probe: probe,
     language: language,
+    picker: picker,
   );
   await settle(tester);
   return (api, chat, voice, probe);
