@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/platform/browser.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/auth_models.dart';
 import '../../conversation/application/conversation_controller.dart';
@@ -116,4 +118,26 @@ final myApplicationsProvider = FutureProvider.autoDispose<List<ApplicationSummar
 
 final oneApplicationProvider = FutureProvider.autoDispose.family<ApplicationForm, String>(
   (ref, id) => withSession(ref, (token) => ref.read(applicationsApiProvider).one(token, id)),
+);
+
+final trackProvider = FutureProvider.autoDispose.family<TrackStatus, String>(
+  (ref, id) => withSession(ref, (token) => ref.read(applicationsApiProvider).track(token, id)),
+);
+
+typedef FileSaver = Future<bool> Function(Uint8List bytes, String name);
+
+final fileSaverProvider = Provider<FileSaver>((ref) => saveFile);
+
+final canSaveFileProvider = Provider<bool>((ref) => canSaveFile);
+
+typedef DocumentDownloader = Future<bool> Function(String id, DocumentKind kind, String name);
+
+final documentDownloaderProvider = Provider<DocumentDownloader>(
+  (ref) => (id, kind, name) async {
+    final bytes = await withSession(
+      ref,
+      (token) => ref.read(applicationsApiProvider).document(token, id, kind),
+    );
+    return ref.read(fileSaverProvider)(bytes, name);
+  },
 );

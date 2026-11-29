@@ -243,5 +243,11 @@
   "detailsChangeHint": "बदलने के लिए किसी जानकारी पर टैप कीजिए। सहायक आपसे दोबारा पूछेगा।",
   "profileInvite": "किसी को बुलाइए",
   "profileInviteCopied": "न्योता लिंक कॉपी हो गया",
-  "profileInviteFailed": "लिंक कॉपी नहीं हो सका"
+  "profileInviteFailed": "लिंक कॉपी नहीं हो सका",
+  "trackTitle": "अभी कहाँ तक पहुँचा",
+  "downloadAcknowledgement": "पावती डाउनलोड करें",
+  "downloadCertificate": "प्रमाण पत्र डाउनलोड करें",
+  "downloadFailed": "फ़ाइल सेव नहीं हो सकी",
+  "stepDone": "हो गया",
+  "stepPending": "अभी नहीं"
 }

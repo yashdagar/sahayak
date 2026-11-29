@@ -5,6 +5,7 @@ from typing import ClassVar
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.pipeline import Expects, PromptView
+from sahayak.agents.session import Session
 from sahayak.agents.speech import line, speak
 from sahayak.agents.states import AgentState, StateRegistry, Transition
 from sahayak.agents.templates import Line, pair
@@ -148,6 +149,44 @@ haan / band karo -> confirm(yes). nahi / chalo aage -> confirm(no)."""
         return await self.enter(ctx)
 
 
+class DeleteConfirm(Overlay):
+    name = "delete.confirm"
+    allowed_tools = (Confirm, SwitchIntent, Say)
+    expects = Expects.yes_no
+    card = """You asked whether to erase everything saved about this person and their family.
+haan / mita do -> confirm(yes). nahi / rehne do -> confirm(no)."""
+
+    def tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
+        return self.allowed_tools
+
+    def state_card(self, ctx: TurnContext) -> str:
+        return self.card
+
+    def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
+        return []
+
+    def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
+        return pair("fallback.yes_no"), Expects.yes_no
+
+    async def enter(self, ctx: TurnContext) -> Transition:
+        self.say(ctx, "question", line(ctx, "delete.ask"))
+        return Transition.stay()
+
+    async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
+        if isinstance(call, Confirm) and call.answer == "yes":
+            await ctx.people.erase(ctx.conversation_id)
+            fresh = Session()
+            for field in Session.model_fields:
+                setattr(ctx.session, field, getattr(fresh, field))
+            ctx.memory.clear()
+            ctx.emit("data.erased")
+            self.say(ctx, "cancelled", line(ctx, "delete.done"), expects=Expects.open)
+            return Transition.wait_for_user("cancelled", reason="everything erased")
+        if isinstance(call, Confirm | SwitchIntent):
+            return self.resume(ctx)
+        return await self.enter(ctx)
+
+
 class Closed(AgentState):
     """A finished or cancelled conversation: every later turn hears the same line, nothing runs."""
 
@@ -164,6 +203,7 @@ def states(registry: StateRegistry) -> tuple[AgentState, ...]:
         Paused(registry),
         Help(registry),
         CancelConfirm(registry),
+        DeleteConfirm(registry),
         Closed("done"),
         Closed("cancelled"),
     )

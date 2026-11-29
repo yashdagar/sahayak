@@ -24,9 +24,24 @@ logger = logging.getLogger("sahayak.agents")
 
 ANSWER_TOOLS = (RecordFacts, Confirm, PickPerson, SwitchIntent)
 GLOBAL_INTENTS = frozenset(
-    {"pause", "help", "cancel", "repeat", "resume", "identity", "undo", "switch_person"}
+    {
+        "pause",
+        "help",
+        "cancel",
+        "delete_data",
+        "repeat",
+        "resume",
+        "identity",
+        "undo",
+        "switch_person",
+    }
 )
-OVERLAYS = {"pause": "paused", "help": "help", "cancel": "cancel.confirm"}
+OVERLAYS = {
+    "pause": "paused",
+    "help": "help",
+    "cancel": "cancel.confirm",
+    "delete_data": "delete.confirm",
+}
 
 
 class FlowState(ToolState):
@@ -217,7 +232,7 @@ class FlowState(ToolState):
             return None
         s.misses = 0
         match call.intent:
-            case "pause" | "help" | "cancel":
+            case "pause" | "help" | "cancel" | "delete_data":
                 if not self.overlay:
                     s.return_to = self.name
                 return Transition.go(OVERLAYS[call.intent], reason=call.intent)
