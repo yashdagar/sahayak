@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sahayak.agents.context import TurnContext
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.flow.form import emit_all
@@ -7,7 +9,8 @@ from sahayak.agents.speech import cat, line
 from sahayak.agents.states import Transition
 from sahayak.agents.templates import Line, has
 from sahayak.agents.tools import Confirm, Say, SwitchIntent, Tool
-from sahayak.forms.flow import FlowError
+from sahayak.forms.flow import FlowError, form_hash
+from sahayak.portal.adapter import PortalUnavailable, Submission
 
 
 def spoken_reference(reference: str) -> str:
@@ -49,6 +52,17 @@ Unclear -> say(purpose="clarify"). Never confirm(yes) unless they clearly said y
             s.return_to = self.name
             self.say(ctx, "paused", line(ctx, "submit.saved"), expects=Expects.open)
             return Transition.wait_for_user("paused", reason="not now")
+        pending = await ctx.applications.current()
+        if ctx.portal is not None and pending is not None:
+            filing = Submission(
+                scheme_id=pending.scheme_id,
+                form_hash=form_hash(pending),
+                values={k: str(v) for k, v in pending.values.items()},
+            )
+            try:
+                await ctx.portal.submit(filing, datetime.now(UTC))
+            except PortalUnavailable:
+                return Transition.go("submit.fallback", reason="the portal is not reachable")
         try:
             state, events = await ctx.applications.submit("relative" if s.other else "self")
         except FlowError:
@@ -111,4 +125,45 @@ Anything else (thank you, bas, theek hai) -> say(purpose="clarify")."""
         return self.finish(ctx)
 
 
-STATES = (SubmitConsent(), SubmitDone())
+class SubmitFallback(FlowState):
+    name = "submit.fallback"
+    allowed_tools = (Confirm, SwitchIntent, Say)
+    expects = Expects.yes_no
+    own_intents = frozenset({"repeat"})
+
+    def state_card(self, ctx: TurnContext) -> str:
+        return """The portal could not be reached. You told them about a printed form and asked
+whether to try again.
+haan / dobara koshish karo -> confirm(answer="yes"). nahi / baad mein -> confirm(answer="no").
+Unclear -> say(purpose="clarify")."""
+
+    def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
+        return line(ctx, "fallback.yes_no"), Expects.yes_no
+
+    async def enter(self, ctx: TurnContext) -> Transition:
+        app = await ctx.applications.current()
+        scheme = app.scheme_id if app else ""
+        ctx.emit(
+            "form.fallback",
+            reason_en="The portal could not be reached.",
+            reason_hi="पोर्टल अभी नहीं खुल रहा।",
+            printable_url=f"/api/conversations/{ctx.conversation_id}/application/printable",
+        )
+        self.say(
+            ctx,
+            "question",
+            line(ctx, "submit.fallback", name=short_name(scheme), office=office(scheme)),
+        )
+        return Transition.stay()
+
+    async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
+        if isinstance(call, Confirm) and call.answer == "yes":
+            return Transition.go("submit.consent", reason="try again")
+        if isinstance(call, Confirm):
+            ctx.session.return_to = self.name
+            self.say(ctx, "paused", line(ctx, "submit.saved"), expects=Expects.open)
+            return Transition.wait_for_user("paused", reason="not now")
+        return await self.enter(ctx)
+
+
+STATES = (SubmitConsent(), SubmitDone(), SubmitFallback())

@@ -200,10 +200,12 @@ After a person is told they are eligible, they can ask about a scheme in any sta
 - Events: `docs.received` `{doc, source}` (`source` is `qr`, `ocr`, `demo` or `typed`), `docs.checked` `{doc, ok, matched: [field], mismatched: [field], source}`, and one `docs.mismatch` `{doc, field}` per mismatched field. `field` is `name`, `age` or `annual_income`.
 - A name matches when it is the same name in Hindi or English, with honorifics ignored, at a similarity of 0.85 or when one name contains the other.
 
-## Submission (planned)
+## Submission
 
-- `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The person types or taps the characters. Sahayak never solves it.
-- `submit.fallback`: `form.fallback` `{reason_en, reason_hi, printable_url}` when the portal cannot be reached. `printable_url` serves the filled form as a PDF with the missing-items checklist.
+- Built: when the portal cannot be reached, the spoken or tapped yes does not send the form. The application stays in `review`, and a `form.fallback` event `{reason_en, reason_hi, printable_url}` is sent before the question "shall I try again?" (`expects: "yes_no"`).
+- Built: `GET /api/conversations/{id}/application/printable` returns a PDF of the filled form, what is still missing, and the papers to bring with where to get each. Owner only.
+- Built: the reference of a submitted application comes from the form hash, so sending the same form again is the same filing.
+- Planned: `submit.captcha`: `agent.speaking` with `expects: "tap"` and `input: {captcha: true, image_url}`. The person types or taps the characters. Sahayak never solves it.
 
 ## Speech (built)
 

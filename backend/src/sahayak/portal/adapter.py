@@ -4,6 +4,10 @@ from typing import Protocol
 from pydantic import BaseModel
 
 
+class PortalUnavailable(RuntimeError):
+    pass
+
+
 class Step(BaseModel):
     key: str
     label_en: str

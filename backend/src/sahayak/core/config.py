@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     apisetu_client_id: str | None = None
     apisetu_api_key: str | None = None
     apisetu_base_url: str = "https://apisetu.gov.in/edistrictup/v3"
+    portal_mock_down: bool = False
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None

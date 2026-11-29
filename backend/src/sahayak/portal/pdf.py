@@ -56,3 +56,40 @@ def certificate(snapshot: dict[str, Any], issued_at: datetime) -> bytes:
         if field["filled"]:
             _line(pdf, f"{field['label_hi']} / {field['label_en']}: {field['value']}", 11, 6)
     return bytes(pdf.output())
+
+
+def printable(
+    snapshot: dict[str, Any],
+    documents: list[tuple[str, str, bool, str, str]],
+    reason: tuple[str, str],
+    printed_on: datetime,
+) -> bytes:
+    pdf = _page()
+    _line(pdf, "छपने वाला फ़ॉर्म / Printable form", 18, 10)
+    _line(pdf, NOTICE_HI, 10)
+    _line(pdf, NOTICE_EN, 10, 6)
+    pdf.ln(3)
+    _line(pdf, f"{snapshot['title_hi']}")
+    _line(pdf, f"{snapshot['title_en']}")
+    _line(pdf, f"तारीख / Date: {printed_on:%d-%m-%Y}")
+    _line(pdf, f"{reason[0]} / {reason[1]}")
+    pdf.ln(3)
+    _line(pdf, "भरी हुई जानकारी / Filled in", 13, 9)
+    for field in snapshot["fields"]:
+        if field["filled"]:
+            _line(pdf, f"{field['label_hi']} / {field['label_en']}: {field['value']}", 11, 6)
+    pdf.ln(3)
+    _line(pdf, "अभी बाकी / Still missing", 13, 9)
+    missing = [f for f in snapshot["fields"] if not f["filled"] and not f["at_portal"]]
+    for field in missing:
+        _line(pdf, f"[ ] {field['label_hi']} / {field['label_en']}", 11, 6)
+    if not missing:
+        _line(pdf, "कुछ नहीं / Nothing", 11, 6)
+    pdf.ln(3)
+    _line(pdf, "साथ ले जाने के कागज़ / Papers to bring", 13, 9)
+    for label_hi, label_en, required, where_hi, where_en in documents:
+        mark = "[ ]" if required else "( )"
+        _line(pdf, f"{mark} {label_hi} / {label_en}", 11, 6)
+        if where_hi:
+            _line(pdf, f"    कहाँ मिलेगा: {where_hi} / Where: {where_en}", 10, 5)
+    return bytes(pdf.output())
