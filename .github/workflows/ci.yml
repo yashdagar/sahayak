@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Scan history for secrets
-        run: docker run --rm -v "$PWD":/repo ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --no-banner --redact
+        run: docker run --rm -v "$PWD":/repo ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --no-banner --redact --verbose
 
   changes:
     runs-on: ubuntu-latest
