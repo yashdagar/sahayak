@@ -41,7 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(loginFlowProvider.notifier).start();
+      if (mounted) unawaited(ref.read(loginFlowProvider.notifier).start());
     });
   }
 

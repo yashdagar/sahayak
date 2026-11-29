@@ -8,6 +8,7 @@ import '../../conversation/application/conversation_controller.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/data/speaker.dart';
 import '../data/auth_models.dart';
+import '../data/password_keeper.dart';
 import '../data/validation.dart';
 import 'auth_controller.dart';
 import 'voice_signup.dart';
@@ -309,12 +310,14 @@ class SignupFlow extends Notifier<SignupState> {
   Future<void> create() async {
     final s = state;
     if (s.busy) return;
+    final keeper = ref.read(passwordKeeperProvider);
     await _cancelListening();
     state = state.copyWith(busy: true, error: () => null);
     try {
       await ref
           .read(authControllerProvider.notifier)
           .signup(name: s.name, email: s.email, password: s.password);
+      unawaited(keeper.keep(email: s.email, password: s.password, name: s.name));
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       final back = switch (e.problem) {

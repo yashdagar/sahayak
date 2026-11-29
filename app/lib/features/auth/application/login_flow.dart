@@ -8,6 +8,7 @@ import '../../conversation/application/conversation_controller.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/data/speaker.dart';
 import '../data/auth_models.dart';
+import '../data/password_keeper.dart';
 import '../data/validation.dart';
 import 'auth_controller.dart';
 import 'voice_signup.dart';
@@ -87,8 +88,24 @@ class LoginFlow extends Notifier<LoginState> {
 
   void attach(AppLocalizations l) => _l = l;
 
-  void start() {
-    if (state.handsFree && !state.speaking) unawaited(_ask());
+  Future<void> start() async {
+    final saved = await ref.read(passwordKeeperProvider).saved();
+    if (!ref.mounted) return;
+    if (saved != null && await _loginWith(saved)) return;
+    if (ref.mounted && state.handsFree && !state.speaking) await _ask();
+  }
+
+  Future<bool> _loginWith(SavedLogin saved) async {
+    state = state.copyWith(busy: true, email: saved.email);
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(email: saved.email, password: saved.password);
+      return true;
+    } on ApiException {
+      if (ref.mounted) state = state.copyWith(busy: false, email: '');
+      return false;
+    }
   }
 
   String question(AppLocalizations l, {bool spoken = false}) {

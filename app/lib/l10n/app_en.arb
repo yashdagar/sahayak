@@ -194,9 +194,9 @@
       }
     }
   },
-  "signupPasswordAsk": "Shall I make a safe password for you? This phone will save it, so you never need to type it. You can also type your own below.",
+  "signupPasswordAsk": "Shall I make a safe password for you? After the account is made, your phone will offer to save it, so you do not need to type it. You can also type your own below.",
   "signupPasswordOwn": "All right.",
-  "signupPasswordMade": "I made your password: {password}. This phone will remember it. Keep it in mind if you use another phone.",
+  "signupPasswordMade": "I made your password: {password}. Keep it in mind, in case your phone does not save it.",
   "@signupPasswordMade": {
     "placeholders": {
       "password": {
@@ -214,7 +214,7 @@
     }
   },
   "signupNext": "Next",
-  "signupPasswordSaved": "Made for you, saved on this phone",
+  "signupPasswordSaved": "Made for you",
   "signupPasswordTyped": "Chosen by you",
   "formDetailsLeft": "{count} more details to fill in.",
   "@formDetailsLeft": {

@@ -132,4 +132,32 @@ void main() {
 
     expect(api.understood, isNot(contains('aam kela doodh char do')));
   });
+
+  testWidgets('a password saved on this phone logs in without asking', (tester) async {
+    final api = FakeAuthApi()..addAccount(kamlaGmail, 'AamKelaSeb42');
+    final keeper = FakePasswordKeeper((email: 'kamla@gmail.com', password: 'AamKelaSeb42'));
+    await pumpApp(tester, api: api, keeper: keeper);
+
+    await tester.ensureVisible(find.text('I already have an account'));
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Namaste, Kamla'), findsOneWidget);
+  });
+
+  testWidgets('a saved password that no longer works leaves the person on login', (tester) async {
+    final api = FakeAuthApi()..addAccount(kamlaGmail, 'AamKelaSeb42');
+    final keeper = FakePasswordKeeper((email: 'kamla@gmail.com', password: 'OldPassword12'));
+    await pumpApp(tester, api: api, keeper: keeper);
+
+    await tester.ensureVisible(find.text('I already have an account'));
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(
+      find.text('Say the email of your account, like kamla at gmail dot com.'),
+      findsOneWidget,
+    );
+  });
 }

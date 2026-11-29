@@ -16,10 +16,13 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-Future<(FakeAuthApi, FakeMicrophone, FakeSpeaker)> openSignup(WidgetTester tester) async {
+Future<(FakeAuthApi, FakeMicrophone, FakeSpeaker)> openSignup(
+  WidgetTester tester, {
+  FakePasswordKeeper? keeper,
+}) async {
   final mic = FakeMicrophone();
   final speaker = FakeSpeaker();
-  final (api, _) = await pumpApp(tester, mic: mic, speaker: speaker);
+  final (api, _) = await pumpApp(tester, mic: mic, speaker: speaker, keeper: keeper);
   await tester.ensureVisible(find.text('Create account').last);
   await tester.tap(find.text('Create account').last);
   await tester.pumpAndSettle();
@@ -100,5 +103,22 @@ void main() {
 
     expect(api.accounts.keys, ['kamla@gmail.com']);
     expect(find.text('Namaste, Kamla'), findsOneWidget);
+  });
+
+  testWidgets('a made password is offered to the phone to save once the account exists', (
+    tester,
+  ) async {
+    final keeper = FakePasswordKeeper();
+    final (api, mic, _) = await openSignup(tester, keeper: keeper);
+
+    await tapMic(tester);
+    for (final words in ['kamla devi', 'haan', 'kamla at gmail dot com', 'haan', 'haan', 'haan']) {
+      await say(tester, mic, words);
+    }
+    await tester.pumpAndSettle();
+
+    expect(keeper.kept, [
+      (email: 'kamla@gmail.com', password: api.accounts['kamla@gmail.com']!.$2),
+    ]);
   });
 }

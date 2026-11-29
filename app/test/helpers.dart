@@ -9,6 +9,7 @@ import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/auth/application/auth_controller.dart';
 import 'package:sahayak/features/auth/data/auth_api.dart';
 import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/auth/data/password_keeper.dart';
 import 'package:sahayak/features/conversation/application/conversation_controller.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 
@@ -31,6 +32,22 @@ class FakeHealthProbe implements HealthProbe {
     calls++;
     return result;
   }
+}
+
+class FakePasswordKeeper implements PasswordKeeper {
+  FakePasswordKeeper([this.login]);
+
+  SavedLogin? login;
+  final kept = <SavedLogin>[];
+
+  @override
+  Future<bool> keep({required String email, required String password, required String name}) async {
+    kept.add((email: email, password: password));
+    return true;
+  }
+
+  @override
+  Future<SavedLogin?> saved() async => login;
 }
 
 class FakeAuthApi implements AuthApi {
@@ -126,6 +143,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   bool reduceMotion = true,
   FakeConversationApi? conversations,
   FakeSpeaker? speaker,
+  FakePasswordKeeper? keeper,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -150,6 +168,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         languageStoreProvider.overrideWithValue(languageStore ?? MemoryLanguageStore(language)),
         conversationApiProvider.overrideWithValue(conversations ?? FakeConversationApi()),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
+        passwordKeeperProvider.overrideWithValue(keeper ?? FakePasswordKeeper()),
       ],
       child: const SahayakApp(),
     ),
