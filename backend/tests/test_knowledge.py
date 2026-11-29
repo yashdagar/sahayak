@@ -59,3 +59,23 @@ async def test_a_widow_pension_question_uses_the_widow_pack() -> None:
     await t.turn(question("kahan jana hoga", scheme=WIDOW), text="kahan jana hoga")
 
     assert "Probation" in t.last()["en"]
+
+
+async def test_a_benefit_question_at_the_confirm_step_is_not_said_twice() -> None:
+    t = await at_choice()
+    await t.turn(tool_call("choose_scheme", scheme_id=WIDOW))
+    await t.turn(question("kitna paisa milega", WIDOW, "benefit"), text="kitna paisa milega")
+
+    said = t.last()["en"]
+    assert said.count("paid every month") == 1
+    assert said.endswith("Shall we fill in its form?")
+
+
+async def test_asking_for_details_gives_the_overview_not_one_line() -> None:
+    t = await at_choice()
+    await t.turn(tool_call("choose_scheme", scheme_id=WIDOW))
+    await t.turn(question("pension ki details batao", WIDOW), text="pension ki details batao")
+
+    said = t.last()["en"]
+    assert "husband has died" in said
+    assert said.endswith("Shall we fill in its form?")
