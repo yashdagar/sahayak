@@ -2,6 +2,8 @@
   "@@locale": "hi",
   "appName": "सहायक",
   "languageTitle": "अपनी भाषा चुनिए",
+  "languageVoiceHint": "या बस बोलिए: हिन्दी या इंग्लिश।",
+  "languageVoiceAgain": "माफ़ कीजिए, हिन्दी या इंग्लिश बोलिए।",
   "languageSubtitle": "इसे बाद में स्क्रीन के ऊपर से बदल सकते हैं।",
   "changeLanguage": "भाषा बदलें",
   "back": "वापस",

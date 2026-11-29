@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,14 +10,75 @@ import '../../core/language/language.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/design/assets.dart';
 import '../../core/design/components/app_lottie.dart';
+import '../auth/application/auth_controller.dart';
+import '../auth/application/voice_signup.dart';
+import '../conversation/application/conversation_controller.dart';
+import '../voice/application/voice_controller.dart';
+import '../voice/presentation/voice_panel.dart';
 
-class LanguageScreen extends StatelessWidget {
+class LanguageScreen extends ConsumerStatefulWidget {
   const LanguageScreen({super.key});
 
   @override
+  ConsumerState<LanguageScreen> createState() => _LanguageScreenState();
+}
+
+class _LanguageScreenState extends ConsumerState<LanguageScreen> {
+  final _hi = lookupAppLocalizations(AppLanguage.hi.locale);
+  final _en = lookupAppLocalizations(AppLanguage.en.locale);
+
+  void _onVoice(VoiceState? previous, VoiceState next) {
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (next.phase != VoicePhase.processing || previous?.phase == VoicePhase.processing) return;
+    ref.read(voiceControllerProvider.notifier).finishProcessing();
+    unawaited(_pick(next.heard?.transcript?.trim() ?? ''));
+  }
+
+  Future<void> _pick(String said) async {
+    String? picked;
+    if (said.isNotEmpty) {
+      try {
+        final reading = await ref
+            .read(authApiProvider)
+            .understand(
+              ask: 'language',
+              question: '${_hi.languageTitle} ${_en.languageTitle}',
+              heard: said,
+              language: 'hi',
+            )
+            .timeout(const Duration(seconds: 6));
+        picked = reading.result;
+      } on Object {
+        picked = spokenLanguage(said);
+      }
+    }
+    if (!mounted) return;
+    final language = AppLanguage.fromCode(picked);
+    if (language != null) {
+      await ref.read(languageControllerProvider.notifier).choose(language);
+      return;
+    }
+    final speaker = ref.read(speakerProvider);
+    try {
+      await speaker.speak(
+        '${_hi.languageVoiceAgain} ${_en.languageVoiceAgain}',
+        language: AppLanguage.hi.speechLocale,
+      );
+    } on Object {
+      if (!mounted) return;
+    }
+    await Future<void>.delayed(echoSettle);
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (ref.read(voiceControllerProvider).canListen) {
+      await ref.read(voiceControllerProvider.notifier).startListening();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final hi = lookupAppLocalizations(AppLanguage.hi.locale);
-    final en = lookupAppLocalizations(AppLanguage.en.locale);
+    ref.listen(voiceControllerProvider, _onVoice);
+    final hi = _hi;
+    final en = _en;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -35,6 +98,11 @@ class LanguageScreen extends StatelessWidget {
                   Text(en.languageTitle, style: AppText.heading),
                   const SizedBox(height: AppSpace.xl),
                   const LanguageOptions(),
+                  const SizedBox(height: AppSpace.lg),
+                  Text(hi.languageVoiceHint, style: AppText.body, textAlign: TextAlign.center),
+                  Text(en.languageVoiceHint, style: AppText.body, textAlign: TextAlign.center),
+                  const SizedBox(height: AppSpace.sm),
+                  const VoicePanel(compact: true),
                   const SizedBox(height: AppSpace.lg),
                   Text(hi.languageSubtitle, style: AppText.caption),
                   Text(en.languageSubtitle, style: AppText.caption),

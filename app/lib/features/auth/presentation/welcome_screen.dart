@@ -60,6 +60,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       _heard = false;
     }
     _speaking = false;
+    if (!ref.read(handsFreeProvider)) return;
+    await Future<void>.delayed(echoSettle);
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (ref.read(voiceControllerProvider).canListen) {
+      await ref.read(voiceControllerProvider.notifier).startListening();
+    }
   }
 
   void _leave(String route) {

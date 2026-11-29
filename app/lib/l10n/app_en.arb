@@ -2,6 +2,8 @@
   "@@locale": "en",
   "appName": "Sahayak",
   "languageTitle": "Choose your language",
+  "languageVoiceHint": "Or just say: Hindi or English.",
+  "languageVoiceAgain": "Sorry, please say Hindi or English.",
   "languageSubtitle": "You can change this later from the top of the screen.",
   "changeLanguage": "Change language",
   "back": "Back",

@@ -102,6 +102,15 @@ String? spokenStart(String heard) {
   return null;
 }
 
+String? spokenLanguage(String heard) {
+  final said = heard.toLowerCase();
+  final english = RegExp(r'english|inglish|angrezi|angreji|इंग्लिश|अंग्रेज़ी|अंग्रेजी')
+      .hasMatch(said);
+  final hindi = RegExp(r'hindi|हिंदी|हिन्दी').hasMatch(said);
+  if (english == hindi) return null;
+  return english ? 'en' : 'hi';
+}
+
 bool? yesOrNo(String heard) {
   final words = heard.toLowerCase().split(RegExp(r'[\s,.!?।]+')).where((w) => w.isNotEmpty);
   if (words.any(_noWords.contains)) return false;
