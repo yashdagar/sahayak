@@ -5,7 +5,6 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahayak.auth.routes import CurrentUser
@@ -13,12 +12,10 @@ from sahayak.core.config import Settings
 from sahayak.core.db import get_session
 from sahayak.dialog.events import Event
 from sahayak.dialog.routes import EventOut, owned_conversation, record_events, stored_state
-from sahayak.eligibility.engine import Status as Eligibility
-from sahayak.eligibility.engine import evaluate, profile_from_facts
-from sahayak.eligibility.schemes import SCHEMES
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError
 from sahayak.forms.models import Application
+from sahayak.forms.start import active_application, open_application_for
 
 router = APIRouter(prefix="/api/conversations/{conversation_id}/application", tags=["forms"])
 
@@ -91,18 +88,6 @@ def _strip_codes(events: list[Event], settings: Settings) -> tuple[list[Event], 
     return clean, demo
 
 
-async def active_application(session: AsyncSession, conversation_id: str) -> Application | None:
-    rows = await session.scalars(
-        select(Application)
-        .where(Application.conversation_id == conversation_id)
-        .order_by(Application.created_at.desc())
-    )
-    for row in rows:
-        if row.status not in {flow.Status.cancelled, flow.Status.submitted}:
-            return row
-    return None
-
-
 async def _require_active(session: AsyncSession, conversation_id: str) -> Application:
     application = await active_application(session, conversation_id)
     if application is None:
@@ -136,44 +121,14 @@ async def start_application(
     session: SessionDep,
 ) -> ApplicationOut:
     conversation = await owned_conversation(session, conversation_id, user.id)
-    profile = profile_from_facts(stored_state(conversation).session.confirmed)
-    results = {r.scheme_id: r for r in evaluate(profile)}
-    result = results.get(body.scheme_id)
-    if result is None or result.status != Eligibility.eligible:
-        raise FlowError(
-            409,
-            "The rules do not show this scheme as eligible yet.",
-            "नियमों के हिसाब से यह योजना अभी आपके लिए तय नहीं हुई है।",
-        )
-    if await active_application(session, conversation_id) is not None:
-        raise FlowError(409, "An application is already open.", "एक आवेदन पहले से खुला है।")
-    group = next(s.exclusive_group for s in SCHEMES if s.id == body.scheme_id)
-    if group:
-        siblings = {s.id for s in SCHEMES if s.exclusive_group == group}
-        taken = await session.scalar(
-            select(Application.id).where(
-                Application.user_id == user.id,
-                Application.scheme_id.in_(siblings),
-                Application.status == flow.Status.submitted,
-            )
-        )
-        if taken:
-            raise FlowError(
-                409,
-                "Only one of these pensions can be taken, and one is already submitted.",
-                "इनमें से एक ही पेंशन मिलती है, और एक का आवेदन हो चुका है।",
-            )
-    state, events = flow.open_application(
-        body.scheme_id, profile.model_dump(mode="json", exclude_none=True), user.name
-    )
-    application = Application(
-        user_id=user.id,
+    application, state, events = await open_application_for(
+        session,
         conversation_id=conversation_id,
+        user_id=user.id,
+        applicant_name=user.name,
+        confirmed=stored_state(conversation).session.confirmed,
         scheme_id=body.scheme_id,
-        status=state.status,
-        state=state.model_dump(mode="json"),
     )
-    session.add(application)
     return await _save(request, session, conversation_id, user.id, application, state, events)
 
 

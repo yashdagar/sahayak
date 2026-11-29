@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sahayak.agents.applications import DbApplications
 from sahayak.agents.context import TurnContext
 from sahayak.agents.llm import LanguageModel
 from sahayak.agents.machine import StateMachine, TurnResult
@@ -131,6 +132,7 @@ def context_for(
         memory=stored.memory,
         session=stored.session,
         people=DbPeople(session, user_id),
+        applications=DbApplications(session, conversation.id, user_id),
     )
 
 

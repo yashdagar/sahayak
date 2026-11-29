@@ -19,6 +19,8 @@ from sahayak.schemes.models import (
 )
 
 SCHEMES_FILE = Path(__file__).with_name("schemes.json")
+# Read by the dialog from the file; not columns of the schemes table.
+DIALOG_ONLY = {"rules_from", "documents", "nicknames", "proves", "office_en", "office_hi"}
 
 
 class DocumentEntry(BaseModel):
@@ -53,6 +55,10 @@ class SchemeEntry(BaseModel):
     form_id: str | None
     rules_from: Literal["engine", "form", "none"]
     documents: list[DocumentEntry]
+    nicknames: list[str] = []
+    proves: list[str] = []
+    office_en: str | None = None
+    office_hi: str | None = None
 
 
 @dataclass(frozen=True)
@@ -114,7 +120,7 @@ async def sync_reference_data(db: Database) -> Synced:
                 )
             )
         for entry in entries:
-            await session.merge(Scheme(**entry.model_dump(exclude={"rules_from", "documents"})))
+            await session.merge(Scheme(**entry.model_dump(exclude=DIALOG_ONLY)))
             await session.execute(delete(SchemeRule).where(SchemeRule.scheme_id == entry.id))
             await session.execute(
                 delete(SchemeDocument).where(SchemeDocument.scheme_id == entry.id)

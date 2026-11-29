@@ -5,12 +5,12 @@ from sahayak.agents.context import TurnContext
 from sahayak.agents.facts import NAME_KEYS, check_facts
 from sahayak.agents.flow.base import FlowState
 from sahayak.agents.pipeline import Expects
+from sahayak.agents.schemes import scheme_name
 from sahayak.agents.session import Person
 from sahayak.agents.speech import line, profile_changed, speak
 from sahayak.agents.states import AgentState, Transition
 from sahayak.agents.templates import Line, join, pair
 from sahayak.agents.tools import Confirm, PickPerson, RecordFacts, Say, SwitchIntent, Tool
-from sahayak.schemes.sync import load_schemes
 
 RELATIONS = ("mother", "father", "spouse", "son", "daughter", "other")
 RELATION_WORDS = {
@@ -67,13 +67,6 @@ def options_line(people: list[Person], *, someone_else: bool = True) -> Line:
         parts.append(pair("subject.option.someone_else"))
     word_hi, word_en = pair("subject.or")
     return join([hi for hi, _ in parts], word_hi), join([en for _, en in parts], word_en)
-
-
-def scheme_name(scheme_id: str) -> Line:
-    entry = next((e for e in load_schemes() if e.id == scheme_id), None)
-    if entry is None:
-        return scheme_id, scheme_id
-    return entry.name_hi.split(" (")[0], entry.name_en
 
 
 def same_name(a: dict[str, object], b: dict[str, object]) -> bool:

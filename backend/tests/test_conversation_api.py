@@ -11,10 +11,11 @@ from sahayak.agents.providers.base import RateLimited
 from sahayak.agents.providers.chain import ProviderChain
 from sahayak.agents.session import Stored
 from sahayak.dialog.models import Conversation
+from sahayak.forms.models import Application
 from sahayak.people.models import PersonRow
 from tests.conftest import ClientContext, MakeClient, bearer, new_conversation
 from tests.flow import KAMLA_NAME, NO, YES, facts
-from tests.scripted import ScriptedModel
+from tests.scripted import ScriptedModel, tool_call
 
 TWELVE_DIGITS = re.compile(r"\d(?:[\s-]?\d){11}")
 OPENING = facts(marital_status="widow", gender="female", other_pension=False)
@@ -291,3 +292,46 @@ async def test_a_conversation_from_the_old_engine_reads_as_finished(
     assert turn.json()["conversation"]["phase"] == "done"
     assert turn.json()["events"][-1]["payload"]["kind"] == "finished"
     assert model.calls == []
+
+
+async def test_the_plan_opens_the_application_on_the_same_path_as_the_route(
+    scripted: tuple[httpx.AsyncClient, ScriptedModel, ClientContext],
+) -> None:
+    client, model, ctx = scripted
+    headers = await bearer(client)
+    cid = await new_conversation(client, headers)
+    model.replies += [
+        YES,
+        KAMLA_NAME,
+        YES,
+        OPENING,
+        YES,
+        facts(age=64),
+        YES,
+        facts(area_type="rural"),
+        YES,
+        facts(annual_income=30_000),
+        YES,
+        tool_call("choose_scheme", ordinal=0),
+        YES,
+        YES,
+    ]
+    texts = ["haan"] * 11 + ["aap hi batao", "haan", "haan, hai"]
+    turns = [await say(client, cid, headers, text) for text in texts]
+
+    last = turns[-1].json()
+    types = [e["type"] for e in last["events"]]
+    assert "form.opened" in types
+    assert last["conversation"]["state"] == "done"
+    async with ctx.app.state.db.sessions() as session:
+        rows = (await session.scalars(select(Application))).all()
+    assert [(r.conversation_id, r.scheme_id) for r in rows] == [(cid, "up_old_age_pension")]
+    again = await client.post(
+        f"/api/conversations/{cid}/application",
+        json={"scheme_id": "up_old_age_pension"},
+        headers=headers,
+    )
+    assert again.status_code == 409
+    assert again.json()["detail"] == "An application is already open."
+    current = await client.get("/api/conversations/current", headers=headers)
+    assert current.json()["application"]["scheme_id"] == "up_old_age_pension"

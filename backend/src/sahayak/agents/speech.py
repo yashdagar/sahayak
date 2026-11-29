@@ -17,6 +17,12 @@ def cat(*parts: Line | None) -> Line:
     return " ".join(hi for hi, _ in shown), " ".join(en for _, en in shown)
 
 
+def add_prefix(ctx: TurnContext, *parts: Line | None) -> None:
+    """Said before the next line spoken this turn, after any prefix already waiting."""
+    if any(p is not None for p in parts):
+        ctx.scratch["prefix"] = cat(ctx.scratch.pop("prefix", None), *parts)
+
+
 def speak(
     ctx: TurnContext,
     state: str,

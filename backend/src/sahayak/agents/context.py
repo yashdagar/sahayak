@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
+from sahayak.agents.applications import Applications, MemoryApplications
 from sahayak.agents.session import Session
 from sahayak.agents.tools import Tool
 from sahayak.dialog.events import Event
@@ -18,6 +19,7 @@ class TurnContext:
     tool_call: Tool | None = None
     session: Session = field(default_factory=Session)
     people: PeopleDirectory = field(default_factory=MemoryPeople)
+    applications: Applications = field(default_factory=MemoryApplications)
     scratch: dict[str, Any] = field(default_factory=dict)
 
     def emit(self, type_: str, **payload: Any) -> None:

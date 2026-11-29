@@ -49,12 +49,12 @@ class FlowState(ToolState):
         call = ctx.tool_call
         if call is not None and type(call) in self.tools(ctx):
             ctx.tool_call = None
+            if self.infers_yes(call, ctx):
+                ctx.emit("confirm.inferred", state=self.name, reason="bare yes")
+                call = Confirm(tool="confirm", answer="yes")
             handled = await self.intercept(call, ctx)
             if handled is not None:
                 return handled
-            if isinstance(call, RecordFacts) and self.is_readback(ctx) and bare_yes(ctx.user_text):
-                ctx.emit("confirm.inferred", state=self.name, reason="bare yes")
-                call = Confirm(tool="confirm", answer="yes")
             if self.refuses(call, ctx):
                 ctx.emit("confirm.refused", state=self.name)
                 assert isinstance(call, Confirm)
@@ -70,6 +70,16 @@ class FlowState(ToolState):
 
     def is_readback(self, ctx: TurnContext) -> bool:
         return False
+
+    def infers_yes(self, call: Tool, ctx: TurnContext) -> bool:
+        """A bare "haan" to a yes/no question is a yes, even when the model chose another tool."""
+        waiting = self.is_readback(ctx) or (
+            Confirm in self.tools(ctx) and self.expecting(ctx) == Expects.yes_no
+        )
+        heard = isinstance(call, RecordFacts) or (
+            isinstance(call, Say) and call.purpose in ("clarify", "redirect")
+        )
+        return waiting and heard and bare_yes(ctx.user_text)
 
     def refuses(self, call: Tool, ctx: TurnContext) -> bool:
         """A `confirm(yes)` acts only when the user's own words were a yes."""

@@ -134,6 +134,31 @@ OLD_AGE_PENSION_FORM = FormSpec(
     ),
 )
 
+INCOME_CERTIFICATE_FORM = FormSpec(
+    scheme_id="up_income_certificate",
+    title_en="Income certificate application (e-District, Uttar Pradesh)",
+    title_hi="आय प्रमाण पत्र आवेदन (ई-डिस्ट्रिक्ट, उत्तर प्रदेश)",
+    portal_url="https://edistrict.up.gov.in",
+    fields=(
+        NAME,
+        FATHER,
+        GENDER,
+        VILLAGE,
+        TEHSIL,
+        DISTRICT,
+        INCOME,
+        FormField(
+            "certificate_purpose",
+            "Purpose of the certificate",
+            "प्रमाण पत्र किस काम के लिए",
+            "text",
+            "applicant",
+        ),
+        MOBILE,
+        AADHAAR,
+    ),
+)
+
 PM_KISAN_FORM = FormSpec(
     scheme_id="pm_kisan",
     title_en="PM-KISAN farmer registration",
@@ -166,5 +191,6 @@ PM_KISAN_FORM = FormSpec(
 )
 
 FORMS: dict[str, FormSpec] = {
-    f.scheme_id: f for f in (WIDOW_PENSION_FORM, OLD_AGE_PENSION_FORM, PM_KISAN_FORM)
+    f.scheme_id: f
+    for f in (WIDOW_PENSION_FORM, OLD_AGE_PENSION_FORM, INCOME_CERTIFICATE_FORM, PM_KISAN_FORM)
 }
