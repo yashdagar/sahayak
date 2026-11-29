@@ -106,21 +106,6 @@ class ConversationState {
 
 const echoSettle = Duration(milliseconds: 600);
 
-bool isEcho(String heard, String spoken) {
-  List<String> words(String text) => text
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
-      .split(RegExp(r'\s+'))
-      .where((w) => w.isNotEmpty)
-      .toList();
-  final heardWords = words(heard);
-  final spokenList = words(spoken);
-  if (heardWords.length < 3 || heardWords.length * 2 < spokenList.length) return false;
-  final spokenWords = spokenList.toSet();
-  final shared = heardWords.where(spokenWords.contains).length;
-  return shared / heardWords.length >= 0.7;
-}
-
 const didNotCatch = ChatLine(
   who: Who.agent,
   text: 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए।',
@@ -154,7 +139,6 @@ class ConversationController extends Notifier<ConversationState> {
   Speaker get _speaker => ref.read(speakerProvider);
   StreamSubscription<double>? _speakerLevels;
   Timer? _listenTimer;
-  String? _lastSpoken;
   String? _startKey;
 
   @override
@@ -363,8 +347,7 @@ class ConversationController extends Notifier<ConversationState> {
       if (!ref.mounted) return;
       state = state.copyWith(speakingSeq: () => line.seq ?? -1, speakingLevel: 0.4);
       try {
-        _lastSpoken = line.inLanguage(language.name);
-        await _speaker.speak(_lastSpoken!, language: language.speechLocale);
+        await _speaker.speak(line.inLanguage(language.name), language: language.speechLocale);
       } on Object {
         break;
       }
@@ -437,11 +420,6 @@ class ConversationController extends Notifier<ConversationState> {
       return;
     }
     state = state.copyWith(speechMissing: false);
-    final said = _lastSpoken;
-    if (said != null && isEcho(words, said)) {
-      _listenForAnswer();
-      return;
-    }
     unawaited(send(words));
   }
 }
