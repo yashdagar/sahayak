@@ -4,15 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/components/app_button.dart';
+import '../../../core/design/assets.dart';
+import '../../../core/design/components/compact.dart';
 import '../../../core/design/components/page_scaffold.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/language/language.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../conversation/application/conversation_controller.dart';
 import '../../conversation/presentation/conversation_view.dart';
-import '../../language/language_screen.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -22,79 +24,123 @@ class ProfileScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final user = ref.watch(authControllerProvider).value?.user;
     final chat = ref.watch(conversationControllerProvider);
-    final conversation = ref.read(conversationControllerProvider.notifier);
+    final fields = factFields.where(chat.profile.containsKey).toList();
+    final preview = fields.take(3).map((f) => factValue(f, chat.profile[f], l)).join(' · ');
     return PageScaffold(
+      animation: AppAnimation.profileCard,
       title: l.profileTitle,
       children: [
         if (user != null)
           Row(
             children: [
               CircleAvatar(
-                radius: 28,
+                radius: 22,
                 backgroundColor: AppColors.accentSoft,
                 child: Text(
                   user.firstName.isEmpty ? '?' : user.firstName.characters.first.toUpperCase(),
-                  style: AppText.heading,
+                  style: AppText.bodyStrong,
                 ),
               ),
-              const SizedBox(width: AppSpace.md),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(user.name, style: AppText.heading),
-                    Text(user.email, style: AppText.caption),
+                    Text(user.name, style: AppText.bodyStrong),
+                    Text(user.email, style: AppText.caption, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
             ],
           ),
         SectionTitle(l.profileLanguage),
-        const LanguageOptions(),
+        const _LanguageSwitch(),
         SectionTitle(l.profileDetails),
-        if (chat.profile.isEmpty && chat.unknown.isEmpty)
+        if (fields.isEmpty)
           Text(l.profileDetailsEmpty, style: AppText.body.copyWith(color: AppColors.textSecondary))
         else
-          DetailsList(
-            profile: chat.profile,
-            unknown: chat.unknown,
-            onChange: chat.finished
-                ? null
-                : (field) {
-                    unawaited(conversation.change(field));
-                    context.go('/home');
-                  },
+          SummaryCard(
+            icon: Glyph.badge,
+            title: l.detailsSummary(fields.length),
+            subtitle: preview,
+            onTap: () => context.push('/profile/details'),
           ),
-        SectionTitle(l.applicationsTitle),
-        AppButton.secondary(
-          label: l.applicationsTitle,
-          icon: Icons.folder_open_rounded,
-          onPressed: () => context.push('/applications'),
-        ),
-        if (chat.results.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.xs),
-          AppButton.secondary(
-            label: l.seeSchemes,
-            icon: Icons.list_alt_rounded,
-            onPressed: () => context.push('/schemes'),
-          ),
-        ],
-        const SizedBox(height: AppSpace.xs),
-        AppButton.secondary(
-          label: l.profileNewConversation,
-          icon: Icons.refresh_rounded,
-          onPressed: () {
-            unawaited(conversation.begin());
-            context.go('/home');
-          },
-        ),
-        const SizedBox(height: AppSpace.xl),
-        AppButton.ghost(
-          label: l.logOut,
-          icon: Icons.logout_rounded,
-          onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+        const SizedBox(height: AppSpace.lg),
+        ActionList(
+          items: [
+            ActionItem(
+              icon: Glyph.folderOpen,
+              label: l.applicationsTitle,
+              onTap: () => context.push('/applications'),
+            ),
+            if (chat.results.isNotEmpty)
+              ActionItem(
+                icon: Glyph.listAlt,
+                label: l.seeSchemes,
+                onTap: () => context.push('/schemes'),
+              ),
+            ActionItem(
+              icon: Glyph.refresh,
+              label: l.profileNewConversation,
+              onTap: () {
+                unawaited(ref.read(conversationControllerProvider.notifier).begin());
+                context.go('/home');
+              },
+            ),
+            ActionItem(
+              icon: Glyph.logout,
+              label: l.logOut,
+              danger: true,
+              onTap: () => ref.read(authControllerProvider.notifier).logout(),
+            ),
+          ],
         ),
       ],
+    );
+  }
+}
+
+class _LanguageSwitch extends ConsumerWidget {
+  const _LanguageSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(languageControllerProvider);
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.xxs),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        children: [
+          for (final language in AppLanguage.values)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: language == current,
+                child: Material(
+                  color: language == current ? AppColors.surface : Colors.transparent,
+                  shape: const StadiumBorder(),
+                  elevation: language == current ? 1 : 0,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => ref.read(languageControllerProvider.notifier).choose(language),
+                    child: SizedBox(
+                      height: AppSize.touchTarget,
+                      child: Center(
+                        child: Text(
+                          language.nativeName,
+                          style: language == current ? AppText.bodyStrong : AppText.body,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

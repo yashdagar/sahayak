@@ -166,7 +166,6 @@
   "signupNext": "आगे",
   "signupPasswordSaved": "आपके लिए बना",
   "signupPasswordTyped": "आपने चुना",
-  "formDetailsLeft": "{count} जानकारी अभी भरनी बाकी है।",
   "signupChange": "बदलें",
   "signupTapToTalk": "माइक दबाकर जवाब दीजिए, या नीचे लिखिए।",
   "profileTitle": "प्रोफ़ाइल",
@@ -196,7 +195,6 @@
   "applicationKeep": "रहने दें",
   "applicationNone": "अभी कोई खुला फ़ॉर्म नहीं है।",
   "applicationNoneHint": "योजना ढूँढने और उसका फ़ॉर्म खोलने के लिए सहायक से बात कीजिए।",
-  "applicationFilled": "भरी गई जानकारी",
   "backToHome": "होम पर लौटें",
   "sectionApplicant": "आपके बारे में",
   "sectionFamily": "परिवार",
@@ -234,10 +232,13 @@
   "statusCancelled": "रद्द",
   "schemesTitle": "आपके लिए योजनाएँ",
   "schemesEmpty": "पहले कुछ सवालों के जवाब दीजिए, फिर आपको मिलने वाली योजनाएँ यहाँ दिखेंगी।",
-  "schemeBenefit": "आपको क्या मिलेगा",
   "schemeWhyNot": "क्यों नहीं",
   "schemeDocuments": "ज़रूरी काग़ज़",
-  "schemeQualifyBody": "आप इस योजना के नियमों पर खरे उतरते हैं।",
   "schemeSource": "योजना का सरकारी पेज",
-  "schemeApply": "फ़ॉर्म भरें"
+  "schemeApply": "फ़ॉर्म भरें",
+  "knowsTitle": "सहायक आपके बारे में क्या जानता है",
+  "detailsSummary": "{count} जानकारी",
+  "filledCount": "{count} भरे गए",
+  "seeWhatWasSent": "क्या भेजा गया",
+  "detailsChangeHint": "बदलने के लिए किसी जानकारी पर टैप कीजिए। सहायक आपसे दोबारा पूछेगा।"
 }

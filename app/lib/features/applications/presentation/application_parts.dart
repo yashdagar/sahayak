@@ -1,13 +1,16 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/components/done_row.dart';
+import '../../../core/design/assets.dart';
+import '../../../core/design/components/app_lottie.dart';
+import '../../../core/design/components/compact.dart';
 import '../../../core/design/components/page_scaffold.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../conversation/presentation/conversation_view.dart';
 import '../data/application_models.dart';
+import '../../../core/design/components/app_icon.dart';
 
 String choiceLabel(String field, String choice, AppLocalizations l) => switch ((field, choice)) {
   (_, 'female') => l.valueWoman,
@@ -111,9 +114,10 @@ class FormProgress extends StatelessWidget {
 }
 
 class FilledFields extends StatelessWidget {
-  const FilledFields({super.key, required this.form});
+  const FilledFields({super.key, required this.form, this.open = false});
 
   final ApplicationForm form;
+  final bool open;
 
   @override
   Widget build(BuildContext context) {
@@ -126,26 +130,26 @@ class FilledFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final section in sections) ...[
-          if (form.fields.any((f) => f.section == section && (f.filled || f.atPortal))) ...[
-            SectionTitle(sectionLabel(section, l)),
-            for (final field in form.fields.where((f) => f.section == section))
-              if (field.filled)
-                DoneRow(
-                  label: field.label(hindi: hindi),
-                  value: shownValue(field, l, context),
-                  changeLabel: l.signupChange,
-                )
-              else if (field.atPortal)
-                DoneRow(
-                  label: field.label(hindi: hindi),
-                  value: l.applicationAtPortal,
-                  changeLabel: l.signupChange,
-                  icon: Icons.lock_outline_rounded,
-                  iconColor: AppColors.textSecondary,
-                ),
-          ],
-        ],
+        for (final section in sections)
+          if (form.fields.where((f) => f.section == section && (f.filled || f.atPortal))
+              case final shown when shown.isNotEmpty)
+            FoldSection(
+              key: ValueKey('$section-$open'),
+              title: sectionLabel(section, l),
+              summary: l.filledCount(shown.where((f) => f.filled).length),
+              open: open,
+              child: FactGrid(
+                changeLabel: l.signupChange,
+                facts: [
+                  for (final field in shown)
+                    Fact(
+                      label: field.label(hindi: hindi),
+                      value: field.filled ? shownValue(field, l, context) : l.applicationAtPortal,
+                      muted: !field.filled,
+                    ),
+                ],
+              ),
+            ),
       ],
     );
   }
@@ -158,23 +162,28 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.body,
     this.action,
+    this.animation,
   });
 
-  final IconData icon;
+  final Glyph icon;
   final String title;
   final String body;
   final Widget? action;
+  final AppAnimation? animation;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: AppSpace.xxl),
     child: Column(
       children: [
-        CircleAvatar(
-          radius: 36,
-          backgroundColor: AppColors.surfaceMuted,
-          child: Icon(icon, size: 34, color: AppColors.textSecondary),
-        ),
+        if (animation case final a?)
+          AppLottie(a, size: 120)
+        else
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: AppColors.surfaceMuted,
+            child: AppIcon(icon, size: 34),
+          ),
         const SizedBox(height: AppSpace.md),
         Text(title, style: AppText.heading, textAlign: TextAlign.center),
         const SizedBox(height: AppSpace.xs),

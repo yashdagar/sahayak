@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/page_scaffold.dart';
@@ -13,6 +14,7 @@ import '../../auth/data/auth_models.dart';
 import '../application/application_controller.dart';
 import '../data/application_models.dart';
 import 'application_parts.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class ApplicationsScreen extends ConsumerWidget {
   const ApplicationsScreen({super.key});
@@ -22,11 +24,13 @@ class ApplicationsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final mine = ref.watch(myApplicationsProvider);
     return PageScaffold(
+      animation: AppAnimation.folderStack,
       title: l.applicationsTitle,
       children: switch (mine) {
         AsyncData(:final value) when value.isEmpty => [
           EmptyState(
-            icon: Icons.folder_open_rounded,
+            icon: Glyph.folderOpen,
+            animation: AppAnimation.folderStack,
             title: l.applicationsEmpty,
             body: l.applicationsEmptyHint,
             action: AppButton(label: l.backToHome, onPressed: () => context.go('/home')),
@@ -97,7 +101,7 @@ class _ApplicationTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                const AppIcon(Glyph.chevronRight),
               ],
             ),
           ),

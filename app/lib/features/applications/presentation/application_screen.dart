@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/app_text_field.dart';
 import '../../../core/design/components/inline_message.dart';
@@ -14,6 +15,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/application_controller.dart';
 import '../data/application_models.dart';
 import 'application_parts.dart';
+import '../../../core/design/components/app_icon.dart';
 
 String receiptPath(ApplicationForm? form) =>
     form?.id == null ? '/receipt' : '/applications/${form!.id}';
@@ -69,13 +71,14 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
         form != null &&
         (form.status == ApplicationStatus.collecting || form.status == ApplicationStatus.review);
     return PageScaffold(
+      animation: AppAnimation.formFill,
       title: form == null ? l.applicationTitle : form.title(hindi: hindi),
       actions: [
         if (open)
           IconButton(
             tooltip: l.applicationCancel,
             onPressed: view.saving ? null : _cancel,
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.textSecondary),
+            icon: const AppIcon(Glyph.delete),
           ),
       ],
       bottom: open && form.status == ApplicationStatus.review
@@ -110,7 +113,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
             const _Review()
           else if (form.next case final next?)
             _Question(key: ValueKey(next.id), field: next, saving: view.saving),
-          FilledFields(form: form),
+          FilledFields(form: form, open: form.status == ApplicationStatus.review),
           if (form.atPortal.isNotEmpty) ...[
             const SizedBox(height: AppSpace.sm),
             Text(l.applicationAtPortalNote, style: AppText.caption),
@@ -132,14 +135,16 @@ class _Closed extends StatelessWidget {
     final form = this.form;
     if (form != null && form.status == ApplicationStatus.submitted) {
       return EmptyState(
-        icon: Icons.verified_rounded,
+        icon: Glyph.verified,
+        animation: AppAnimation.receiptStamp,
         title: l.receiptTitle,
         body: form.reference ?? '',
         action: AppButton(label: l.seeReceipt, onPressed: () => context.go(receiptPath(form))),
       );
     }
     return EmptyState(
-      icon: Icons.assignment_outlined,
+      icon: Glyph.assignment,
+      animation: AppAnimation.formFill,
       title: l.applicationNone,
       body: l.applicationNoneHint,
       action: AppButton(label: l.backToHome, onPressed: () => context.go('/home')),
@@ -164,7 +169,7 @@ class _Review extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.task_alt_rounded, color: AppColors.success),
+              const AppIcon(Glyph.taskAlt),
               const SizedBox(width: AppSpace.xs),
               Expanded(child: Text(l.applicationReviewTitle, style: AppText.heading)),
             ],
@@ -269,7 +274,7 @@ class _QuestionState extends ConsumerState<_Question> {
             'date' => [
               AppButton(
                 label: l.applicationPickDate,
-                icon: Icons.calendar_month_rounded,
+                icon: Glyph.calendar,
                 loading: widget.saving,
                 onPressed: _pickDate,
               ),

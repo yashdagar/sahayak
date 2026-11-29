@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/page_scaffold.dart';
@@ -13,6 +14,7 @@ import '../../conversation/application/conversation_controller.dart';
 import '../../conversation/data/conversation_models.dart';
 import '../application/application_controller.dart';
 import 'application_parts.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class SchemesScreen extends ConsumerWidget {
   const SchemesScreen({super.key});
@@ -29,6 +31,7 @@ class SchemesScreen extends ConsumerWidget {
     };
     final sorted = [...results]..sort((a, b) => order[a.status]!.compareTo(order[b.status]!));
     return PageScaffold(
+      animation: AppAnimation.schemesFound,
       title: l.schemesTitle,
       children: [
         if (problem != null) ...[
@@ -37,7 +40,8 @@ class SchemesScreen extends ConsumerWidget {
         ],
         if (sorted.isEmpty)
           EmptyState(
-            icon: Icons.search_rounded,
+            icon: Glyph.search,
+            animation: AppAnimation.schemesFound,
             title: l.schemesTitle,
             body: l.schemesEmpty,
             action: AppButton(label: l.backToHome, onPressed: () => context.go('/home')),
@@ -90,63 +94,68 @@ class _SchemeDetail extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(hindi ? result.nameHi : result.nameEn, style: AppText.heading),
-          const SizedBox(height: AppSpace.xs),
-          Pill(label: label, color: color, background: bg),
-          if (result.status == SchemeStatus.eligible) ...[
-            const SizedBox(height: AppSpace.sm),
-            Text(l.schemeQualifyBody, style: AppText.body),
-          ],
-          if (benefit.isNotEmpty) ...[
-            SectionTitle(l.schemeBenefit),
-            Text(benefit, style: AppText.body),
-          ],
-          if (reasons.isNotEmpty) ...[
-            SectionTitle(l.schemeWhyNot),
-            for (final r in reasons) _Bullet(r),
-          ],
-          if (documents.isNotEmpty) ...[
-            SectionTitle(l.schemeDocuments),
-            for (final d in documents) _Bullet(d),
-          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(hindi ? result.nameHi : result.nameEn, style: AppText.heading)),
+              const SizedBox(width: AppSpace.xs),
+              Pill(label: label, color: color, background: bg),
+            ],
+          ),
+          if (benefit.isNotEmpty) _Line(icon: Glyph.payments, text: benefit),
+          if (reasons.isNotEmpty)
+            _Line(icon: Glyph.info, text: '${l.schemeWhyNot}: ${reasons.join(', ')}'),
+          if (documents.isNotEmpty)
+            _Line(icon: Glyph.description, text: '${l.schemeDocuments}: ${documents.join(', ')}'),
           if (result.chooseOneOf.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.sm),
+            const SizedBox(height: AppSpace.xs),
             Text(l.onlyOnePension, style: AppText.caption),
           ],
-          const SizedBox(height: AppSpace.md),
-          if (result.status == SchemeStatus.eligible)
-            AppButton(
-              label: openScheme == result.id ? l.openForm : l.schemeApply,
-              loading: saving,
-              onPressed: () => _apply(context, ref),
+          if (result.status == SchemeStatus.eligible || result.sourceUrl.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.sm),
+            Row(
+              children: [
+                if (result.status == SchemeStatus.eligible)
+                  Expanded(
+                    child: AppButton(
+                      label: openScheme == result.id ? l.openForm : l.schemeApply,
+                      loading: saving,
+                      onPressed: () => _apply(context, ref),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (result.sourceUrl.isNotEmpty) ...[
+                  const SizedBox(width: AppSpace.xs),
+                  IconButton.outlined(
+                    tooltip: l.schemeSource,
+                    onPressed: () => openLink(result.sourceUrl),
+                    icon: const AppIcon(Glyph.openInNew),
+                  ),
+                ],
+              ],
             ),
-          if (result.sourceUrl.isNotEmpty)
-            AppButton.ghost(
-              label: l.schemeSource,
-              icon: Icons.open_in_new_rounded,
-              onPressed: () => openLink(result.sourceUrl),
-            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _Bullet extends StatelessWidget {
-  const _Bullet(this.text);
+class _Line extends StatelessWidget {
+  const _Line({required this.icon, required this.text});
 
+  final Glyph icon;
   final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpace.xxs),
+    padding: const EdgeInsets.only(top: AppSpace.xs),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 9, right: AppSpace.xs),
-          child: CircleAvatar(radius: 3, backgroundColor: AppColors.textSecondary),
-        ),
+        Padding(padding: const EdgeInsets.only(top: 2), child: AppIcon(icon, size: 18)),
+        const SizedBox(width: AppSpace.xs),
         Expanded(child: Text(text, style: AppText.body)),
       ],
     ),

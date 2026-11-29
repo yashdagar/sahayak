@@ -5,6 +5,7 @@ import '../tokens.dart';
 import 'app_logo.dart';
 import '../../../features/language/language_screen.dart';
 import '../../../l10n/app_localizations.dart';
+import 'app_icon.dart';
 
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -45,7 +46,7 @@ class AuthScaffold extends StatelessWidget {
                             IconButton(
                               tooltip: AppLocalizations.of(context).back,
                               onPressed: () => Navigator.of(context).maybePop(),
-                              icon: const Icon(Icons.arrow_back_rounded),
+                              icon: const AppIcon(Glyph.arrowBack),
                             )
                           else
                             const AppLogo(),

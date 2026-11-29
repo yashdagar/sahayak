@@ -4,6 +4,7 @@ import '../../../features/auth/data/validation.dart';
 import '../../../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'app_icon.dart';
 
 class PasswordStrength extends StatelessWidget {
   const PasswordStrength({super.key, required this.password, required this.email});
@@ -42,10 +43,10 @@ class PasswordStrength extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpace.xxs),
             child: Row(
               children: [
-                Icon(
-                  check.met ? Icons.check_rounded : Icons.circle_outlined,
+                AppIcon(
+                  check.met ? Glyph.check : Glyph.circle,
                   size: 16,
-                  color: check.met ? AppColors.success : AppColors.textTertiary,
+                  tint: check.met ? AppColors.success : AppColors.textTertiary,
                 ),
                 const SizedBox(width: AppSpace.xs),
                 Expanded(

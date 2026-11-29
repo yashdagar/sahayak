@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/language/language.dart';
 import 'features/applications/presentation/application_screen.dart';
 import 'features/applications/presentation/applications_screen.dart';
+import 'features/applications/presentation/details_screen.dart';
 import 'features/applications/presentation/profile_screen.dart';
 import 'features/applications/presentation/receipt_screen.dart';
 import 'features/applications/presentation/schemes_screen.dart';
@@ -67,6 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: '/profile/details', builder: (_, _) => const DetailsScreen()),
       GoRoute(path: '/schemes', builder: (_, _) => const SchemesScreen()),
       GoRoute(path: '/application', builder: (_, _) => const ApplicationScreen()),
       GoRoute(path: '/receipt', builder: (_, _) => const ReceiptScreen()),

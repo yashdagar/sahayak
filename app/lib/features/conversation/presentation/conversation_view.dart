@@ -5,18 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
-import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/app_lottie.dart';
-import '../../../core/design/components/done_row.dart';
+import '../../../core/design/components/chat_bubble.dart';
+import '../../../core/design/components/compact.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
-import '../../applications/presentation/application_parts.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/presentation/voice_panel.dart';
 import '../../voice/presentation/voice_wave.dart';
 import '../application/conversation_controller.dart';
 import '../data/conversation_models.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/design/components/app_icon.dart';
 
 class ConversationView extends ConsumerStatefulWidget {
   const ConversationView({super.key});
@@ -93,15 +93,7 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                       unawaited(ref.read(conversationControllerProvider.notifier).begin()),
                 ),
               if (chat.form != null) FormCard(form: chat.form!),
-              if (chat.results.isNotEmpty) ...[
-                for (final result in chat.results) SchemeCard(result: result),
-                AppButton.secondary(
-                  label: l.seeSchemes,
-                  icon: Icons.list_alt_rounded,
-                  onPressed: () => context.push('/schemes'),
-                ),
-                const SizedBox(height: AppSpace.sm),
-              ],
+              if (chat.results.isNotEmpty) ...[SchemesCard(results: chat.results)],
               if (current != null)
                 QuestionCard(
                   key: ValueKey('step-${current.seq}'),
@@ -126,7 +118,9 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   onChoose: (o) =>
                       unawaited(ref.read(conversationControllerProvider.notifier).choose(o)),
                 ),
-              if (chat.profile.isNotEmpty || chat.unknown.isNotEmpty)
+              if (chat.finished && chat.profile.isNotEmpty)
+                KnownSummary(profile: chat.profile)
+              else if (chat.profile.isNotEmpty || chat.unknown.isNotEmpty)
                 DetailsList(
                   profile: chat.profile,
                   unknown: chat.unknown,
@@ -142,7 +136,7 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   child: TextButton.icon(
                     onPressed: () =>
                         unawaited(ref.read(conversationControllerProvider.notifier).begin()),
-                    icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
+                    icon: const AppIcon(Glyph.refresh),
                     label: Text(l.startAgain, style: AppText.bodyStrong),
                   ),
                 ),
@@ -286,47 +280,11 @@ class QuestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return _Appear(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: speaking ? AppColors.ink : AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(line.inLanguage(language), style: AppText.heading),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l.replay,
-                  onPressed: onReplay,
-                  icon: const Icon(Icons.volume_up_rounded, color: AppColors.textPrimary),
-                ),
-              ],
-            ),
-            AnimatedSize(
-              duration: AppMotion.base,
-              child: speaking
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: AppSpace.sm),
-                      child: VoiceWave(
-                        key: ValueKey('speaking-${line.seq}'),
-                        level: level,
-                        height: 36,
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity),
-            ),
-          ],
-        ),
+      child: AgentBubble(
+        text: line.inLanguage(language),
+        speaking: speaking,
+        replayLabel: l.replay,
+        onReplay: onReplay,
       ),
     );
   }
@@ -344,29 +302,21 @@ class HeardLine extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.sm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(live ? l.listeningNow : l.youSaid, style: AppText.caption),
-            const SizedBox(height: AppSpace.xxs),
-            if (live && text.isEmpty)
-              VoiceWave(key: const ValueKey('voice-wave'), level: level, height: 36)
-            else
-              Text(
+      child: UserBubble(
+        label: live ? l.listeningNow : l.youSaid,
+        child: live && text.isEmpty
+            ? SizedBox(
+                width: 72,
+                child: VoiceWave(key: const ValueKey('voice-wave'), level: level, height: 56),
+              )
+            : Text(
                 text,
+                textAlign: TextAlign.right,
                 style: AppText.bodyStrong.copyWith(
                   color: live ? AppColors.textSecondary : AppColors.textPrimary,
                   fontStyle: live ? FontStyle.italic : FontStyle.normal,
                 ),
               ),
-          ],
-        ),
       ),
     );
   }
@@ -506,7 +456,7 @@ class _TypeInstead extends StatelessWidget {
           ? AppLocalizations.of(context).typeSuggested
           : AppLocalizations.of(context).typeHint,
       isDense: true,
-      prefixIcon: const Icon(Icons.keyboard_rounded, color: AppColors.textSecondary),
+      prefixIcon: const AppIcon(Glyph.keyboard),
       enabledBorder: suggested
           ? OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -516,7 +466,7 @@ class _TypeInstead extends StatelessWidget {
       suffixIcon: IconButton(
         tooltip: AppLocalizations.of(context).send,
         onPressed: enabled ? onSend : null,
-        icon: const Icon(Icons.send_rounded, color: AppColors.textPrimary),
+        icon: const AppIcon(Glyph.send),
       ),
     ),
   );
@@ -616,21 +566,40 @@ class DetailsList extends StatelessWidget {
     final fields = factFields.where((f) => profile.containsKey(f) || unknown.contains(f));
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: FactGrid(
+        changeLabel: l.signupChange,
+        facts: [
           for (final field in fields)
-            DoneRow(
+            Fact(
               label: factLabel(field, l),
               value: profile.containsKey(field) ? factValue(field, profile[field], l) : l.notKnown,
-              changeLabel: l.signupChange,
-              icon: profile.containsKey(field)
-                  ? Icons.check_circle_rounded
-                  : Icons.description_outlined,
-              iconColor: profile.containsKey(field) ? AppColors.success : AppColors.textSecondary,
+              muted: !profile.containsKey(field),
               onChange: onChange == null ? null : () => onChange!(field),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class KnownSummary extends StatelessWidget {
+  const KnownSummary({super.key, required this.profile});
+
+  final Map<String, dynamic> profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final fields = factFields.where(profile.containsKey).toList();
+    final preview = fields.take(3).map((f) => factValue(f, profile[f], l)).join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.md),
+      child: SummaryCard(
+        icon: Glyph.person,
+        animation: AppAnimation.detailsGrid,
+        title: l.knowsTitle,
+        subtitle: '${l.detailsSummary(fields.length)} · $preview',
+        onTap: () => context.push('/profile/details'),
       ),
     );
   }
@@ -674,7 +643,7 @@ class ChoiceList extends StatelessWidget {
                         radius: 16,
                         backgroundColor: option.isNew ? AppColors.surfaceMuted : AppColors.ink,
                         child: option.isNew
-                            ? const Icon(Icons.add_rounded, size: 18, color: AppColors.textPrimary)
+                            ? const AppIcon(Glyph.add, size: 18)
                             : Text(
                                 '${option.n}',
                                 style: AppText.label.copyWith(color: AppColors.onInk),
@@ -682,7 +651,7 @@ class ChoiceList extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(child: Text(option.inLanguage(language), style: AppText.bodyStrong)),
-                      const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                      const AppIcon(Glyph.chevronRight),
                     ],
                   ),
                 ),
@@ -703,40 +672,101 @@ class FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final hindi = Localizations.localeOf(context).languageCode == 'hi';
-    final filled = form.fields.where((f) => f.value != null).toList();
+    final total = form.fields.length;
+    final done = total - form.left;
+    return _Appear(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.sm),
+        child: SummaryCard(
+          accent: true,
+          icon: form.submitted ? Glyph.receipt : Glyph.assignment,
+          animation: form.submitted ? AppAnimation.receiptStamp : AppAnimation.formFill,
+          title: hindi ? form.titleHi : form.titleEn,
+          subtitle: form.submitted
+              ? '${l.statusSubmitted} · ${form.reference ?? ''}'
+              : '${l.applicationProgress(done, total)} · ${l.openForm}',
+          onTap: () => context.push(form.submitted ? '/receipt' : '/application'),
+          child: form.submitted
+              ? null
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: total == 0 ? 1 : done / total,
+                    minHeight: 4,
+                    color: AppColors.success,
+                    backgroundColor: AppColors.surfaceMuted,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+(String, Color, Color, Glyph) schemeLook(SchemeStatus status, AppLocalizations l) =>
+    switch (status) {
+      SchemeStatus.eligible => (
+        l.qualify,
+        AppColors.success,
+        AppColors.successSoft,
+        Glyph.verified,
+      ),
+      SchemeStatus.missingProof => (
+        l.documentNeeded,
+        AppColors.textPrimary,
+        AppColors.accentSoft,
+        Glyph.description,
+      ),
+      SchemeStatus.notEligible => (
+        l.notEligible,
+        AppColors.textSecondary,
+        AppColors.surfaceMuted,
+        Glyph.block,
+      ),
+    };
+
+class SchemesCard extends StatelessWidget {
+  const SchemesCard({super.key, required this.results});
+
+  final List<SchemeOutcome> results;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final hindi = Localizations.localeOf(context).languageCode == 'hi';
     return _Appear(
       child: Container(
         margin: const EdgeInsets.only(bottom: AppSpace.sm),
-        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.success),
+          border: Border.all(color: AppColors.border),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.assignment_turned_in_rounded, color: AppColors.success),
-                const SizedBox(width: AppSpace.xs),
-                Expanded(child: Text(hindi ? form.titleHi : form.titleEn, style: AppText.heading)),
-              ],
-            ),
-            const SizedBox(height: AppSpace.sm),
-            for (final field in filled)
-              DoneRow(
-                label: hindi ? field.labelHi : field.labelEn,
-                value: formValue(field.id, field.value ?? '', l, context),
-                changeLabel: l.signupChange,
+            for (final (i, result) in results.indexed) ...[
+              if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.border),
+              _SchemeRow(result: result, hindi: hindi),
+            ],
+            if (results.any((r) => r.chooseOneOf.isNotEmpty))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.md, 0, AppSpace.md, AppSpace.xs),
+                child: Text(l.onlyOnePension, style: AppText.caption),
               ),
-            if (form.left > 0 && !form.submitted)
-              Text(l.formDetailsLeft(form.left), style: AppText.caption),
-            const SizedBox(height: AppSpace.sm),
-            AppButton.secondary(
-              label: form.submitted ? l.seeReceipt : l.openForm,
-              icon: form.submitted ? Icons.receipt_long_rounded : Icons.edit_note_rounded,
-              onPressed: () => context.push(form.submitted ? '/receipt' : '/application'),
+            const Divider(height: 1, thickness: 1, color: AppColors.border),
+            InkWell(
+              onTap: () => context.push('/schemes'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l.seeSchemes, style: AppText.bodyStrong)),
+                    const AppIcon(Glyph.chevronRight),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -745,85 +775,48 @@ class FormCard extends StatelessWidget {
   }
 }
 
-class SchemeCard extends StatelessWidget {
-  const SchemeCard({super.key, required this.result});
+class _SchemeRow extends StatelessWidget {
+  const _SchemeRow({required this.result, required this.hindi});
 
   final SchemeOutcome result;
+  final bool hindi;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final hindi = Localizations.localeOf(context).languageCode == 'hi';
-    final (label, color, bg, icon) = switch (result.status) {
-      SchemeStatus.eligible => (
-        l.qualify,
-        AppColors.success,
-        AppColors.successSoft,
-        Icons.verified_rounded,
-      ),
-      SchemeStatus.missingProof => (
-        l.documentNeeded,
-        AppColors.textPrimary,
-        AppColors.accentSoft,
-        Icons.description_outlined,
-      ),
-      SchemeStatus.notEligible => (
-        l.notEligible,
-        AppColors.textSecondary,
-        AppColors.surfaceMuted,
-        Icons.block_rounded,
-      ),
+    final (label, color, bg, icon) = schemeLook(result.status, l);
+    final note = switch (result.status) {
+      SchemeStatus.eligible => hindi ? result.benefitHi : result.benefitEn,
+      SchemeStatus.missingProof => (hindi ? result.documentsHi : result.documentsEn).join(', '),
+      SchemeStatus.notEligible => (hindi ? result.reasonsHi : result.reasonsEn).firstOrNull ?? '',
     };
-    final notes = switch (result.status) {
-      SchemeStatus.eligible => [hindi ? result.benefitHi : result.benefitEn],
-      SchemeStatus.missingProof => hindi ? result.documentsHi : result.documentsEn,
-      SchemeStatus.notEligible => [
-        if (hindi && result.reasonsHi.isNotEmpty) result.reasonsHi.first,
-        if (!hindi && result.reasonsEn.isNotEmpty) result.reasonsEn.first,
-      ],
-    };
-    return _Appear(
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppSpace.sm),
-        padding: const EdgeInsets.all(AppSpace.md),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: result.status == SchemeStatus.eligible ? AppColors.success : AppColors.border,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.md, AppSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: AppIcon(icon, size: 20)),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: color, size: 22),
-                const SizedBox(width: AppSpace.xs),
-                Expanded(
-                  child: Text(hindi ? result.nameHi : result.nameEn, style: AppText.heading),
-                ),
+                Text(hindi ? result.nameHi : result.nameEn, style: AppText.bodyStrong),
+                if (note.isNotEmpty)
+                  Text(note, style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
             ),
-            const SizedBox(height: AppSpace.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: Text(label, style: AppText.label.copyWith(color: color)),
+          ),
+          const SizedBox(width: AppSpace.xs),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: 2),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
-            for (final note in notes.where((n) => n.isNotEmpty)) ...[
-              const SizedBox(height: AppSpace.xs),
-              Text(note, style: AppText.body),
-            ],
-            if (result.chooseOneOf.isNotEmpty) ...[
-              const SizedBox(height: AppSpace.xs),
-              Text(l.onlyOnePension, style: AppText.caption),
-            ],
-          ],
-        ),
+            child: Text(label, style: AppText.caption.copyWith(color: color)),
+          ),
+        ],
       ),
     );
   }

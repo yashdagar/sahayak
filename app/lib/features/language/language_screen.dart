@@ -15,6 +15,7 @@ import '../auth/application/voice_signup.dart';
 import '../conversation/application/conversation_controller.dart';
 import '../voice/application/voice_controller.dart';
 import '../voice/presentation/voice_panel.dart';
+import '../../core/design/components/app_icon.dart';
 
 class LanguageScreen extends ConsumerStatefulWidget {
   const LanguageScreen({super.key});
@@ -180,9 +181,9 @@ class _LanguageTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.arrow_forward_rounded,
-                  color: selected ? AppColors.ink : AppColors.textTertiary,
+                AppIcon(
+                  selected ? Glyph.checkCircle : Glyph.arrowForward,
+                  tint: selected ? null : AppColors.textTertiary,
                 ),
               ],
             ),
@@ -201,7 +202,7 @@ class LanguageButton extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return IconButton(
       tooltip: l.changeLanguage,
-      icon: const Icon(Icons.translate_rounded, color: AppColors.textSecondary),
+      icon: const AppIcon(Glyph.translate),
       onPressed: () => showModalBottomSheet<void>(
         context: context,
         backgroundColor: AppColors.canvas,

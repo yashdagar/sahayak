@@ -2,8 +2,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../assets.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'app_lottie.dart';
+import 'app_icon.dart';
 
 class PageScaffold extends StatelessWidget {
   const PageScaffold({
@@ -12,12 +15,14 @@ class PageScaffold extends StatelessWidget {
     required this.children,
     this.actions = const [],
     this.bottom,
+    this.animation,
   });
 
   final String title;
   final List<Widget> children;
   final List<Widget> actions;
   final Widget? bottom;
+  final AppAnimation? animation;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -34,9 +39,13 @@ class PageScaffold extends StatelessWidget {
                     IconButton(
                       tooltip: AppLocalizations.of(context).back,
                       onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: const AppIcon(Glyph.arrowBack),
                     ),
                     const SizedBox(width: AppSpace.xxs),
+                    if (animation case final a?) ...[
+                      AppLottie(a, size: 40),
+                      const SizedBox(width: AppSpace.xs),
+                    ],
                     Expanded(
                       child: Semantics(
                         header: true,

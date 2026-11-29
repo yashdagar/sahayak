@@ -228,12 +228,6 @@
   "signupNext": "Next",
   "signupPasswordSaved": "Made for you",
   "signupPasswordTyped": "Chosen by you",
-  "formDetailsLeft": "{count} more details to fill in.",
-  "@formDetailsLeft": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
   "signupChange": "Change",
   "signupTapToTalk": "Tap the mic and answer, or type below.",
   "profileTitle": "Profile",
@@ -246,9 +240,24 @@
   "seeSchemes": "See scheme details",
   "applicationTitle": "Your application",
   "applicationAsk": "Please tell me: {label}",
-  "@applicationAsk": {"placeholders": {"label": {"type": "String"}}},
+  "@applicationAsk": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "applicationProgress": "{done} of {total} filled in",
-  "@applicationProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@applicationProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "applicationSave": "Save and continue",
   "applicationTypeHere": "Type here",
   "applicationPickDate": "Pick a date",
@@ -265,7 +274,6 @@
   "applicationKeep": "Keep it",
   "applicationNone": "There is no open form right now.",
   "applicationNoneHint": "Talk to Sahayak to find a scheme and open its form.",
-  "applicationFilled": "Filled in",
   "backToHome": "Back to home",
   "sectionApplicant": "About you",
   "sectionFamily": "Family",
@@ -283,7 +291,16 @@
   "receiptTitle": "Application submitted",
   "receiptNumberLabel": "Your application number",
   "receiptSpoken": "Your {name} application is submitted. Your application number is {number}. Please keep it safe.",
-  "@receiptSpoken": {"placeholders": {"name": {"type": "String"}, "number": {"type": "String"}}},
+  "@receiptSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "receiptReadAgain": "Hear the number again",
   "receiptCopy": "Copy number",
   "receiptCopied": "Number copied",
@@ -298,17 +315,40 @@
   "applicationsEmpty": "No applications yet.",
   "applicationsEmptyHint": "When you fill in a form with Sahayak, it shows up here.",
   "applicationsStarted": "Started {date}",
-  "@applicationsStarted": {"placeholders": {"date": {"type": "String"}}},
+  "@applicationsStarted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "statusCollecting": "Being filled in",
   "statusReview": "Ready to submit",
   "statusSubmitted": "Submitted",
   "statusCancelled": "Cancelled",
   "schemesTitle": "Schemes for you",
   "schemesEmpty": "Answer a few questions first, and the schemes you can get will show up here.",
-  "schemeBenefit": "What you get",
   "schemeWhyNot": "Why not",
   "schemeDocuments": "Documents needed",
-  "schemeQualifyBody": "You meet the rules for this scheme.",
   "schemeSource": "Official scheme page",
-  "schemeApply": "Fill the form"
+  "schemeApply": "Fill the form",
+  "knowsTitle": "What Sahayak knows about you",
+  "detailsSummary": "{count} details",
+  "@detailsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filledCount": "{count} filled",
+  "@filledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seeWhatWasSent": "What was sent",
+  "detailsChangeHint": "Tap a detail to change it. Sahayak will ask you again."
 }
