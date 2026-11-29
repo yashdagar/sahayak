@@ -168,6 +168,13 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
     if merge and (facts or new_unknown):
         hold(ctx, facts, checked.approx)
         return await state.goto(ctx, "intake.readback", reason="facts heard mid-readback")
+    if facts and answers_yes_no(state, ctx, facts):
+        key, value = next(iter(facts.items()))
+        s.confirmed[key] = value
+        s.committed.append(key)
+        s.unknown = [u for u in s.unknown if u != key]
+        profile_changed(ctx)
+        return await state.goto(ctx, "intake.ask", reason="yes/no answered")
     if facts:
         s.pending = facts
         s.approx = [k for k in s.approx if k in s.confirmed] + checked.approx
@@ -177,6 +184,14 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
         profile_changed(ctx)
         return await state.goto(ctx, "intake.ask", reason="not known")
     return await state.miss(ctx, None)
+
+
+def answers_yes_no(state: FlowState, ctx: TurnContext, facts: dict[str, Any]) -> bool:
+    """A yes or no to a yes/no question is its own confirmation: no readback."""
+    s = ctx.session
+    if state.name != "intake.ask" or s.asking is None or s.asking_also:
+        return False
+    return expects_for(s.asking) == Expects.yes_no and list(facts) == [s.asking]
 
 
 def hold(ctx: TurnContext, facts: dict[str, Any], approx: list[str] | None = None) -> None:
@@ -201,8 +216,10 @@ def intake_card(ctx: TurnContext, question_hi: str, asked: list[str]) -> str:
 This question fills these catalog fields, about {about}:
 {chr(10).join(field_spec(k) for k in asked) or "- (none)"}
 The user may also say these, fill them too: {", ".join(others) or "none"}.
-Put each value the user gave into record_facts(about="{about}", facts={{...}}). Money is rupees
-per YEAR: monthly x12, daily wage x26 x12. "Koi kamai nahi" -> annual_income 0.
+Put EVERY value the user gave in this message into ONE record_facts(about="{about}",
+facts={{...}}), including ones said in passing ("pati guzar gaye" -> marital_status "widow",
+"gaon mein rehti hoon" -> area_type "rural" and gender "female"). Never leave one out.
+Money is rupees per YEAR: monthly x12, daily wage x26 x12. "Koi kamai nahi" -> annual_income 0.
 "Pata nahi" -> unknown=[<key>]. A birth year ("1962 mein paida hui") -> facts.date_of_birth="1962".
 An age range: if the whole range is on one side of every age limit ({ages}), record its lower
 bound; otherwise put "age" in unknown.

@@ -82,3 +82,15 @@ async def test_an_aadhaar_number_key_is_never_recorded() -> None:
 
 
 # INTAKE.READBACK edge cases
+
+
+async def test_a_yes_to_a_yes_no_question_is_not_read_back_again() -> None:
+    t = await named()
+    await t.talk(facts(age=64, gender="female", area_type="rural"), YES)
+    assert t.last()["expects"] == "yes_no"
+
+    await t.talk(facts(marital_status="widow"))
+
+    assert t.session.confirmed["marital_status"] == "widow"
+    assert t.state == "intake.ask"
+    assert t.last()["kind"] != "readback"
