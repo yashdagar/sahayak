@@ -4,7 +4,7 @@ import '../data/validation.dart';
 
 const _atWords = [' at the rate of ', ' at the rate ', ' at rate ', ' एट द रेट ', ' at ', ' एट '];
 const _dotWords = [' dot ', ' डॉट ', ' point '];
-const _noWords = {'nahi', 'nahin', 'nai', 'no', 'nope', 'galat', 'नहीं', 'नही', 'गलत'};
+const _noWords = {'nahi', 'nahin', 'nai', 'no', 'nope', 'wrong', 'galat', 'नहीं', 'नही', 'गलत'};
 const _yesWords = {
   'haan',
   'han',
@@ -19,6 +19,10 @@ const _yesWords = {
   'thik',
   'ok',
   'okay',
+  'right',
+  'correct',
+  'sure',
+  'exactly',
   'हाँ',
   'हां',
   'हा',

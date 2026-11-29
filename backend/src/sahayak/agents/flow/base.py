@@ -106,6 +106,7 @@ class FlowState(ToolState):
             and call.answer == "yes"
             and spoken is not None
             and not said_yes(spoken)
+            and not ctx.scratch.get("affirmed")
         )
 
     def yes_no_line(self, ctx: TurnContext) -> Line:

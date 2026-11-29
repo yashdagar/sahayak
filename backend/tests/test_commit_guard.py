@@ -58,3 +58,14 @@ async def test_a_model_yes_on_the_name_readback_needs_the_users_yes() -> None:
 
 
 # number words
+
+
+async def test_a_yes_in_other_words_commits_once_a_second_reading_agrees() -> None:
+    t = await at_age_readback()
+    await t.turn(YES, text="that is what I said, go ahead")
+    assert t.session.confirmed == {}
+
+    t.model.replies.extend([YES, '{"means": "yes"}'])
+    await t.turn(None, text="bilkul theek pakda aapne")
+
+    assert t.session.confirmed == {"age": 64}
