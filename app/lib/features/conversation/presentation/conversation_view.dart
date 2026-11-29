@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_lottie.dart';
+import '../../../core/design/components/done_row.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../voice/application/voice_controller.dart';
@@ -88,6 +89,7 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   onAction: () =>
                       unawaited(ref.read(conversationControllerProvider.notifier).begin()),
                 ),
+              if (chat.form != null) FormCard(form: chat.form!),
               if (chat.results.isNotEmpty) ...[
                 for (final result in chat.results) SchemeCard(result: result),
                 const SizedBox(height: AppSpace.sm),
@@ -109,8 +111,23 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
               if (thinking) const _Thinking(),
               if (current != null && !busy && !listening)
                 QuickAnswers(line: current, onAnswer: _send),
-              if (chat.profile.isNotEmpty || chat.pending.isNotEmpty || chat.unknown.isNotEmpty)
-                FactsCard(profile: chat.profile, pending: chat.pending, unknown: chat.unknown),
+              if (current != null && current.options.isNotEmpty && !busy && !listening)
+                ChoiceList(
+                  options: current.options,
+                  language: language,
+                  onChoose: (o) =>
+                      unawaited(ref.read(conversationControllerProvider.notifier).choose(o)),
+                ),
+              if (chat.profile.isNotEmpty || chat.unknown.isNotEmpty)
+                DetailsList(
+                  profile: chat.profile,
+                  unknown: chat.unknown,
+                  onChange: busy
+                      ? null
+                      : (field) => unawaited(
+                          ref.read(conversationControllerProvider.notifier).change(field),
+                        ),
+                ),
               if (chat.finished) ...[
                 const SizedBox(height: AppSpace.md),
                 Center(
@@ -573,103 +590,141 @@ String indianNumber(int value) {
   return [...groups, tail].join(',');
 }
 
-class FactsCard extends StatelessWidget {
-  const FactsCard({super.key, required this.profile, required this.pending, required this.unknown});
+class DetailsList extends StatelessWidget {
+  const DetailsList({
+    super.key,
+    required this.profile,
+    required this.unknown,
+    required this.onChange,
+  });
 
   final Map<String, dynamic> profile;
-  final Map<String, dynamic> pending;
   final List<String> unknown;
+  final ValueChanged<String>? onChange;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final fields = factFields.where(
-      (f) => profile.containsKey(f) || pending.containsKey(f) || unknown.contains(f),
-    );
-    return Container(
-      margin: const EdgeInsets.only(top: AppSpace.xs),
-      padding: const EdgeInsets.all(AppSpace.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
-      ),
+    final fields = factFields.where((f) => profile.containsKey(f) || unknown.contains(f));
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.md),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.understoodTitle, style: AppText.label),
-          const SizedBox(height: AppSpace.sm),
-          Wrap(
-            spacing: AppSpace.xs,
-            runSpacing: AppSpace.xs,
-            children: [
-              for (final field in fields)
-                _FactChip(
-                  label: factLabel(field, l),
-                  value: unknown.contains(field) && !pending.containsKey(field)
-                      ? l.notKnown
-                      : factValue(field, pending[field] ?? profile[field], l),
-                  state: pending.containsKey(field)
-                      ? _FactState.checking
-                      : unknown.contains(field)
-                      ? _FactState.unknown
-                      : _FactState.confirmed,
-                ),
-            ],
-          ),
+          for (final field in fields)
+            DoneRow(
+              label: factLabel(field, l),
+              value: profile.containsKey(field) ? factValue(field, profile[field], l) : l.notKnown,
+              changeLabel: l.signupChange,
+              icon: profile.containsKey(field)
+                  ? Icons.check_circle_rounded
+                  : Icons.description_outlined,
+              iconColor: profile.containsKey(field) ? AppColors.success : AppColors.textSecondary,
+              onChange: onChange == null ? null : () => onChange!(field),
+            ),
         ],
       ),
     );
   }
 }
 
-enum _FactState { confirmed, checking, unknown }
+class ChoiceList extends StatelessWidget {
+  const ChoiceList({
+    super.key,
+    required this.options,
+    required this.language,
+    required this.onChoose,
+  });
 
-class _FactChip extends StatelessWidget {
-  const _FactChip({required this.label, required this.value, required this.state});
+  final List<ChoiceOption> options;
+  final String language;
+  final ValueChanged<ChoiceOption> onChoose;
 
-  final String label;
-  final String value;
-  final _FactState state;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final option in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                onTap: () => onChoose(option),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: option.isNew ? AppColors.surfaceMuted : AppColors.ink,
+                        child: option.isNew
+                            ? const Icon(Icons.add_rounded, size: 18, color: AppColors.textPrimary)
+                            : Text(
+                                '${option.n}',
+                                style: AppText.label.copyWith(color: AppColors.onInk),
+                              ),
+                      ),
+                      const SizedBox(width: AppSpace.sm),
+                      Expanded(child: Text(option.inLanguage(language), style: AppText.bodyStrong)),
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class FormCard extends StatelessWidget {
+  const FormCard({super.key, required this.form});
+
+  final OpenedForm form;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color, bg) = switch (state) {
-      _FactState.confirmed => (
-        Icons.check_circle_rounded,
-        AppColors.success,
-        AppColors.successSoft,
-      ),
-      _FactState.checking => (
-        Icons.help_outline_rounded,
-        AppColors.textPrimary,
-        AppColors.accentSoft,
-      ),
-      _FactState.unknown => (
-        Icons.description_outlined,
-        AppColors.textSecondary,
-        AppColors.surfaceMuted,
-      ),
-    };
-    return AnimatedContainer(
-      duration: AppMotion.base,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.md)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: AppSpace.xs),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final l = AppLocalizations.of(context);
+    final hindi = Localizations.localeOf(context).languageCode == 'hi';
+    final filled = form.fields.where((f) => f.value != null).toList();
+    return _Appear(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppSpace.sm),
+        padding: const EdgeInsets.all(AppSpace.md),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.success),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(label, style: AppText.caption),
-                Text(value, style: AppText.label),
+                const Icon(Icons.assignment_turned_in_rounded, color: AppColors.success),
+                const SizedBox(width: AppSpace.xs),
+                Expanded(child: Text(hindi ? form.titleHi : form.titleEn, style: AppText.heading)),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpace.sm),
+            for (final field in filled)
+              DoneRow(
+                label: hindi ? field.labelHi : field.labelEn,
+                value: field.value ?? '',
+                changeLabel: l.signupChange,
+              ),
+            if (form.left > 0) Text(l.formDetailsLeft(form.left), style: AppText.caption),
+          ],
+        ),
       ),
     );
   }

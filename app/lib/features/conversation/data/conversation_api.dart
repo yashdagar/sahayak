@@ -7,7 +7,13 @@ import 'conversation_models.dart';
 abstract interface class ConversationApi {
   Future<ConversationPage?> current(String token);
   Future<ConversationPage> start(String token, String key);
-  Future<ConversationPage> turn(String token, String id, String text, String key);
+  Future<ConversationPage> turn(
+    String token,
+    String id,
+    String text,
+    String key, {
+    Map<String, Object>? action,
+  });
 }
 
 class HttpConversationApi implements ConversationApi {
@@ -50,8 +56,17 @@ class HttpConversationApi implements ConversationApi {
       _call(() => _dio.post('/api/conversations', options: _auth(token, key)));
 
   @override
-  Future<ConversationPage> turn(String token, String id, String text, String key) => _call(
-    () =>
-        _dio.post('/api/conversations/$id/turns', data: {'text': text}, options: _auth(token, key)),
+  Future<ConversationPage> turn(
+    String token,
+    String id,
+    String text,
+    String key, {
+    Map<String, Object>? action,
+  }) => _call(
+    () => _dio.post(
+      '/api/conversations/$id/turns',
+      data: {'text': text, 'action': ?action},
+      options: _auth(token, key),
+    ),
   );
 }

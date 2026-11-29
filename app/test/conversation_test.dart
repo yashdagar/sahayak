@@ -131,43 +131,6 @@ void main() {
     expect(chat.keys.every((k) => RegExp(r'^[0-9a-f]{32}$').hasMatch(k)), isTrue);
   });
 
-  testWidgets('facts waiting for a yes are listed as understood', (tester) async {
-    await openChat(tester);
-
-    await typeAnswer(tester, '64 saal');
-
-    expect(find.text('What Sahayak understood'), findsOneWidget);
-    expect(find.text('Age'), findsOneWidget);
-    expect(find.text('64'), findsOneWidget);
-  });
-
-  for (final (language, label, shown) in [
-    (AppLanguage.en, 'Name', 'Kamla Devi'),
-    (AppLanguage.hi, 'नाम', 'कमला देवी'),
-  ]) {
-    testWidgets('a name being read back is shown in ${language.name} script', (tester) async {
-      final chat = FakeConversationApi()
-        ..reply = (_) => [
-          (
-            'profile.updated',
-            {
-              'profile': <String, dynamic>{},
-              'pending': {
-                'name': {'hi': 'कमला देवी', 'en': 'Kamla Devi'},
-              },
-              'unknown': <String>[],
-            },
-          ),
-        ];
-      await openChat(tester, conversations: chat, language: language);
-
-      await typeAnswer(tester, 'mera naam kamla devi hai');
-
-      expect(find.text(label), findsOneWidget);
-      expect(find.text(shown), findsOneWidget);
-    });
-  }
-
   testWidgets('losing the server mid-turn blocks the app, then sends the same turn once', (
     tester,
   ) async {

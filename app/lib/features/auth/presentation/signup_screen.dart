@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/app_text_field.dart';
 import '../../../core/design/components/auth_scaffold.dart';
+import '../../../core/design/components/done_row.dart';
 import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/password_strength.dart';
 import '../../../core/design/theme.dart';
@@ -80,7 +81,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           const SizedBox(height: AppSpace.md),
           for (final done in SignupStep.values.take(step.index))
             if (flow.valueOf(done) != null)
-              _DoneRow(
+              DoneRow(
+                changeLabel: l.signupChange,
                 label: _label(done, l),
                 value: done == SignupStep.password
                     ? (flow.passwordMade ? l.signupPasswordSaved : l.signupPasswordTyped)
@@ -227,45 +229,6 @@ class _Progress extends StatelessWidget {
       ],
     );
   }
-}
-
-class _DoneRow extends StatelessWidget {
-  const _DoneRow({required this.label, required this.value, required this.onChange});
-
-  final String label;
-  final String value;
-  final VoidCallback? onChange;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpace.sm),
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.xs, AppSpace.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle_rounded, color: AppColors.success),
-          const SizedBox(width: AppSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppText.caption),
-                Text(value, style: AppText.bodyStrong),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: onChange,
-            child: Text(AppLocalizations.of(context).signupChange, style: AppText.bodyStrong),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 class _Question extends StatelessWidget {

@@ -147,6 +147,7 @@
   "signupNext": "आगे",
   "signupPasswordSaved": "आपके लिए बना, इस फ़ोन पर सहेजा गया",
   "signupPasswordTyped": "आपने चुना",
+  "formDetailsLeft": "{count} जानकारी अभी भरनी बाकी है।",
   "signupChange": "बदलें",
   "signupTapToTalk": "माइक दबाकर जवाब दीजिए, या नीचे लिखिए।"
 }

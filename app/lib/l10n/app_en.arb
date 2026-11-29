@@ -192,6 +192,12 @@
   "signupNext": "Next",
   "signupPasswordSaved": "Made for you, saved on this phone",
   "signupPasswordTyped": "Chosen by you",
+  "formDetailsLeft": "{count} more details to fill in.",
+  "@formDetailsLeft": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "signupChange": "Change",
   "signupTapToTalk": "Tap the mic and answer, or type below."
 }

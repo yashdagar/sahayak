@@ -99,9 +99,18 @@ class FakeConversationApi implements ConversationApi {
     );
   }
 
+  final actions = <Map<String, Object>>[];
+
   @override
-  Future<ConversationPage> turn(String token, String id, String text, String key) async {
+  Future<ConversationPage> turn(
+    String token,
+    String id,
+    String text,
+    String key, {
+    Map<String, Object>? action,
+  }) async {
     keys.add(key);
+    if (action != null) actions.add(action);
     final seen = _answered[key];
     if (seen != null) return seen;
     if (loseResponse) {

@@ -16,10 +16,11 @@ import '../data/conversation_models.dart';
 enum ChatStatus { starting, ready, sending, waiting, failed }
 
 class PendingTurn {
-  const PendingTurn(this.text, this.key);
+  const PendingTurn(this.text, this.key, [this.action]);
 
   final String text;
   final String key;
+  final Map<String, Object>? action;
 }
 
 class ConversationState {
@@ -40,6 +41,7 @@ class ConversationState {
     this.speechMissing = false,
     this.handsFree = false,
     this.nudges = 0,
+    this.form,
   });
 
   final ChatStatus status;
@@ -58,6 +60,7 @@ class ConversationState {
   final bool speechMissing;
   final bool handsFree;
   final int nudges;
+  final OpenedForm? form;
 
   bool get finished => dialogPhase == 'done' || dialogPhase == 'cancelled';
   bool get speaking => speakingSeq != null;
@@ -79,6 +82,7 @@ class ConversationState {
     bool? speechMissing,
     bool? handsFree,
     int? nudges,
+    OpenedForm? Function()? form,
   }) => ConversationState(
     status: status ?? this.status,
     id: id ?? this.id,
@@ -96,6 +100,7 @@ class ConversationState {
     speechMissing: speechMissing ?? this.speechMissing,
     handsFree: handsFree ?? this.handsFree,
     nudges: nudges ?? this.nudges,
+    form: form != null ? form() : this.form,
   );
 }
 
@@ -206,17 +211,29 @@ class ConversationController extends Notifier<ConversationState> {
 
   Future<void> send(String text) async {
     final words = text.trim();
-    if (words.isEmpty || state.id == null) return;
+    if (words.isEmpty) return;
+    await _send(words);
+  }
+
+  Future<void> choose(ChoiceOption option) async {
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    await _send(option.inLanguage(language.name), {'type': 'choose', 'ordinal': option.n});
+  }
+
+  Future<void> change(String field) => _send('', {'type': 'change', 'field': field});
+
+  Future<void> _send(String words, [Map<String, Object>? action]) async {
+    if (state.id == null) return;
     if (state.status == ChatStatus.sending || state.status == ChatStatus.waiting) return;
     await _stopSpeaking();
     await ref.read(voiceControllerProvider.notifier).cancelListening();
-    final turn = PendingTurn(words, newIdempotencyKey());
+    final turn = PendingTurn(words, newIdempotencyKey(), action);
     state = state.copyWith(
       status: ChatStatus.sending,
       nudges: 0,
       lines: [
         ...state.lines,
-        ChatLine(who: Who.user, text: words),
+        if (words.isNotEmpty) ChatLine(who: Who.user, text: words),
       ],
       unsent: () => turn,
       problem: () => null,
@@ -227,7 +244,9 @@ class ConversationController extends Notifier<ConversationState> {
   Future<void> _deliver(PendingTurn turn) async {
     final id = state.id!;
     try {
-      final page = await _authed((token) => _api.turn(token, id, turn.text, turn.key));
+      final page = await _authed(
+        (token) => _api.turn(token, id, turn.text, turn.key, action: turn.action),
+      );
       if (!ref.mounted) return;
       state = state.copyWith(status: ChatStatus.ready, unsent: () => null);
       _apply(page, speak: true);
@@ -302,6 +321,11 @@ class ConversationController extends Notifier<ConversationState> {
             expects: p['expects'] as String?,
             phase: p['phase'] as String?,
             seq: event.seq,
+            options: [
+              for (final o
+                  in (p['options'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+                ChoiceOption.fromJson(o),
+            ],
           );
           spoken.add(line);
           next = next.copyWith(lines: [...next.lines, line]);
@@ -311,6 +335,15 @@ class ConversationController extends Notifier<ConversationState> {
             pending: (p['pending'] as Map<String, dynamic>?) ?? const {},
             unknown: (p['unknown'] as List<dynamic>? ?? const []).cast<String>(),
           );
+        case 'form.opened':
+          next = next.copyWith(form: () => OpenedForm.fromJson(p));
+        case 'form.field_filled':
+          final form = next.form;
+          if (form != null) {
+            next = next.copyWith(
+              form: () => form.fill(p['field'] as String? ?? '', '${p['value'] ?? ''}'),
+            );
+          }
         case 'eligibility.result':
           next = next.copyWith(
             results: [
