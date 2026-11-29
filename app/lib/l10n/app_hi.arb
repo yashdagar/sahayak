@@ -242,5 +242,6 @@
   "seeWhatWasSent": "क्या भेजा गया",
   "detailsChangeHint": "बदलने के लिए किसी जानकारी पर टैप कीजिए। सहायक आपसे दोबारा पूछेगा।",
   "profileInvite": "किसी को बुलाइए",
-  "profileInviteCopied": "न्योता लिंक कॉपी हो गया"
+  "profileInviteCopied": "न्योता लिंक कॉपी हो गया",
+  "profileInviteFailed": "लिंक कॉपी नहीं हो सका"
 }

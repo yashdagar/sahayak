@@ -17,7 +17,7 @@ import '../../conversation/application/conversation_controller.dart';
 import '../../conversation/presentation/conversation_view.dart';
 import '../../../core/design/components/app_icon.dart';
 
-const siteUrl = String.fromEnvironment(
+const _siteUrl = String.fromEnvironment(
   'SITE_URL',
   defaultValue: 'https://sahayak-voice.netlify.app',
 );
@@ -84,10 +84,16 @@ class ProfileScreen extends ConsumerWidget {
               label: l.profileInvite,
               onTap: () async {
                 final from = Uri.encodeQueryComponent(user?.firstName ?? '');
-                await Clipboard.setData(ClipboardData(text: '$siteUrl/invite/?from=$from'));
+                var copied = true;
+                try {
+                  await Clipboard.setData(ClipboardData(text: '$_siteUrl/invite/?from=$from'));
+                } on PlatformException {
+                  copied = false;
+                }
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(l.profileInviteCopied)));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(copied ? l.profileInviteCopied : l.profileInviteFailed)),
+                );
               },
             ),
             if (chat.results.isNotEmpty)
