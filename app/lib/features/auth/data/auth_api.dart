@@ -7,6 +7,12 @@ abstract interface class AuthApi {
   Future<Session> login({required String email, required String password});
   Future<Session> refresh(String refreshToken);
   Future<void> logout(String refreshToken);
+  Future<Understood> understand({
+    required String ask,
+    required String question,
+    required String heard,
+    required String language,
+  });
 }
 
 class HttpAuthApi implements AuthApi {
@@ -38,6 +44,24 @@ class HttpAuthApi implements AuthApi {
   Future<void> logout(String refreshToken) async {
     try {
       await _dio.post<void>('/api/auth/logout', data: {'refresh_token': refreshToken});
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+
+  @override
+  Future<Understood> understand({
+    required String ask,
+    required String question,
+    required String heard,
+    required String language,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/auth/understand',
+        data: {'ask': ask, 'question': question, 'heard': heard, 'language': language},
+      );
+      return Understood.fromJson(response.data!);
     } on DioException catch (e) {
       throw toApiException(e);
     }

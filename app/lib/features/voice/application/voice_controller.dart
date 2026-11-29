@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/microphone.dart';
-import '../data/platform_speech.dart';
+import '../data/sarvam_microphone.dart';
+import '../data/speech_api.dart';
+import '../../../core/config/env.dart';
 import '../../../core/language/language.dart';
 
 enum VoicePhase {
@@ -27,7 +29,7 @@ class VoiceConfig {
   const VoiceConfig({
     this.noAnswer = const Duration(seconds: 5),
     this.endOfSpeech = const Duration(seconds: 2),
-    this.maxTurn = const Duration(seconds: 60),
+    this.maxTurn = const Duration(seconds: 25),
     this.speechLevel = 0.15,
   });
 
@@ -71,9 +73,11 @@ class VoiceState {
   );
 }
 
+final speechApiProvider = Provider<SpeechApi>((ref) => HttpSpeechApi(apiBaseUrl()));
+
 final microphoneProvider = Provider<Microphone>((ref) {
   final language = ref.watch(languageControllerProvider) ?? AppLanguage.hi;
-  final mic = PlatformSpeechMicrophone(localeId: language.recognitionLocale);
+  final mic = SarvamMicrophone(ref.watch(speechApiProvider), language: language.speechLocale);
   ref.onDispose(mic.dispose);
   return mic;
 });

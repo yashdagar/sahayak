@@ -14,6 +14,7 @@ from sahayak.core.config import Settings
 from sahayak.core.migrations import upgrade
 from sahayak.eligibility.engine import catalog_key
 from sahayak.main import create_app
+from sahayak.speech.sarvam import Speech
 
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -30,10 +31,11 @@ class ClientContext:
         model: LanguageModel | None = None,
         redis: FakeAsyncRedis | None = None,
         auto_idempotency: bool = True,
+        speech: Speech | None = None,
     ) -> None:
         self.settings = settings
         self.redis = redis or FakeAsyncRedis(decode_responses=True)
-        self.app = create_app(settings, model, self.redis)
+        self.app = create_app(settings, model, self.redis, speech)
         self.auto_idempotency = auto_idempotency
         self._lifespan = self.app.router.lifespan_context(self.app)
         self.client: httpx.AsyncClient | None = None
@@ -63,6 +65,7 @@ def make_client(tmp_path: Path) -> MakeClient:
         model: LanguageModel | None = None,
         auto_idempotency: bool = True,
         redis: FakeAsyncRedis | None = None,
+        speech: Speech | None = None,
         **overrides: Any,
     ) -> ClientContext:
         settings = Settings(
@@ -71,7 +74,7 @@ def make_client(tmp_path: Path) -> MakeClient:
             jwt_secret="test-secret-that-is-long-enough-for-hs256-signing",
             **overrides,
         )
-        return ClientContext(settings, model, redis, auto_idempotency)
+        return ClientContext(settings, model, redis, auto_idempotency, speech)
 
     return factory
 

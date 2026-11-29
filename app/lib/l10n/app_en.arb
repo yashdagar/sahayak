@@ -7,6 +7,7 @@
   "back": "Back",
   "welcomeHeadline": "Speak. We fill the form.",
   "welcomeBody": "Sahayak finds the welfare schemes you qualify for and applies with you, by voice, in Hindi, Awadhi or Bhojpuri.",
+  "welcomeSpoken": "Namaste! I am Sahayak. I find the government schemes you can get, and fill in their forms with you. To begin, tap \"Create account\". If you already have one, tap \"I already have an account\".",
   "createAccount": "Create account",
   "haveAccountButton": "I already have an account",
   "welcomePrivacy": "Free to use. Your details stay private.",
@@ -142,5 +143,55 @@
   "listeningNow": "Listening",
   "typeSuggested": "Type it here instead",
   "micNoAnswerTitle": "Waiting for you",
-  "micNoAnswerDetail": "Tap the mic when you are ready to answer."
+  "micNoAnswerDetail": "Tap the mic when you are ready to answer.",
+  "voiceAskName": "What is your full name?",
+  "voiceNameCheck": "Your name is {name}. Is that right?",
+  "@voiceNameCheck": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceAskEmail": "Now say your email, like kamla at gmail dot com.",
+  "voiceEmailAgain": "I did not catch a full email. Please say it again, slowly.",
+  "voiceEmailCheck": "Your email is {email}. Is that right?",
+  "@voiceEmailCheck": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceSayAgain": "Sorry, please say it again.",
+  "voiceYesNo": "Please say yes or no.",
+  "signupOffTopic": "Let us finish making your account first.",
+  "voiceNotCreated": "All right, I have not created the account. You can check the details below.",
+  "signupStep": "Step {n} of {total}",
+  "@signupStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "signupPasswordAsk": "Shall I make a safe password for you? This phone will save it, so you never need to type it. You can also type your own below.",
+  "signupPasswordOwn": "All right.",
+  "signupMakePassword": "Make one for me",
+  "signupCreateAsk": "All set. Shall I create the account for {name}?",
+  "@signupCreateAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signupNext": "Next",
+  "signupPasswordSaved": "Made for you, saved on this phone",
+  "signupPasswordTyped": "Chosen by you",
+  "signupChange": "Change",
+  "signupTapToTalk": "Tap the mic and answer, or type below."
 }

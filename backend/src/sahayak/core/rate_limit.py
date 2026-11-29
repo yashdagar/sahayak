@@ -47,12 +47,15 @@ def too_many(retry_after: float) -> HTTPException:
     )
 
 
-def rate_limit(scope: str) -> Callable[[Request], Awaitable[None]]:
+def rate_limit(
+    scope: str, limit_setting: str = "auth_rate_limit"
+) -> Callable[[Request], Awaitable[None]]:
     async def dependency(request: Request) -> None:
         settings = request.app.state.settings
         limiter: SlidingWindowLimiter = request.app.state.limiter
         key = f"{scope}:{client_ip(request, settings.trusted_proxy_hops)}"
-        retry = await limiter.hit(key, settings.auth_rate_limit, settings.auth_rate_window_seconds)
+        limit: int = getattr(settings, limit_setting)
+        retry = await limiter.hit(key, limit, settings.auth_rate_window_seconds)
         if retry is not None:
             raise too_many(retry)
 

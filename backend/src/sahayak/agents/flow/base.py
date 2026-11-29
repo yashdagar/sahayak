@@ -13,6 +13,7 @@ from sahayak.agents.templates import Line
 from sahayak.agents.tools import (
     AnswerAboutScheme,
     Confirm,
+    PickPerson,
     RecordFacts,
     Say,
     SwitchIntent,
@@ -21,6 +22,7 @@ from sahayak.agents.tools import (
 
 logger = logging.getLogger("sahayak.agents")
 
+ANSWER_TOOLS = (RecordFacts, Confirm, PickPerson, SwitchIntent)
 GLOBAL_INTENTS = frozenset(
     {"pause", "help", "cancel", "repeat", "resume", "identity", "undo", "switch_person"}
 )
@@ -34,6 +36,12 @@ class FlowState(ToolState):
     own_intents: ClassVar[frozenset[str]] = frozenset()
     reserved_keys: ClassVar[frozenset[str]] = frozenset()
     model_may_clarify: ClassVar[bool] = True
+
+    def answer_tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
+        return tuple(t for t in self.tools(ctx) if t in ANSWER_TOOLS)
+
+    def goal(self, ctx: TurnContext) -> str:
+        return f'the answer to "{ctx.session.last.en or ctx.session.last.hi}"'
 
     async def without_call(self, ctx: TurnContext) -> Transition:
         return await self.enter(ctx)

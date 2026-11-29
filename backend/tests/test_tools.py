@@ -28,10 +28,11 @@ VALID: dict[str, dict[str, object]] = {
     "answer_about_scheme": {"scheme_id": "up_old_age_pension", "question": "kitni milti hai"},
     "draft_grievance": {"issue_hi": "Pension ka paisa nahi aaya."},
     "say": {"text_hi": "Kya aap dobara bata sakte hain?", "purpose": "clarify"},
+    "no_answer": {},
 }
 
 
-def test_the_contract_has_the_eleven_tools_of_the_design() -> None:
+def test_the_contract_has_the_twelve_tools_of_the_design() -> None:
     assert sorted(t.name for t in ALL_TOOLS) == sorted(VALID)
 
 

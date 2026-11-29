@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 import 'package:sahayak/features/voice/data/microphone.dart';
-import 'package:sahayak/features/voice/data/platform_speech.dart';
 
 import 'fake_microphone.dart';
 
@@ -326,36 +325,6 @@ void main() {
         controllerOf(v).appPaused();
         expect(stateOf(v).phase, VoicePhase.ready);
       });
-    });
-  });
-
-  group('platform speech errors', () {
-    test('a lost connection means offline', () {
-      expect(captureEndForSpeechError('network', appWasInterrupted: false), CaptureEnd.offline);
-    });
-
-    test('losing the audio right after the app was interrupted means a call', () {
-      expect(
-        captureEndForSpeechError('error_audio', appWasInterrupted: true),
-        CaptureEnd.phoneCall,
-      );
-    });
-
-    test('losing the audio without an interruption is a mic failure', () {
-      expect(
-        captureEndForSpeechError('audio-capture', appWasInterrupted: false),
-        CaptureEnd.failed,
-      );
-    });
-
-    test('no speech is not an interruption', () {
-      expect(captureEndForSpeechError('no-speech', appWasInterrupted: false), isNull);
-    });
-
-    test('android and decibel levels both map onto zero to one', () {
-      expect(levelFromPlatform(-2), 0);
-      expect(levelFromPlatform(10), 1);
-      expect(levelFromPlatform(-25), 0.5);
     });
   });
 

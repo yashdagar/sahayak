@@ -14,6 +14,12 @@ RESUME_CARD = """The conversation is on hold.
 "aage", "chalo", "shuru karo" -> switch_intent(resume).
 An answer to the question above -> use the tools as described above."""
 
+HELP_CARD = """You just told the user the three things you do: find schemes, fill in forms, and
+tell the status of a form, and asked which one they want. Their reply picks one:
+finding schemes or filling a form ("yojana dhoondhni hai", "form bharna hai", "pehla")
+-> switch_intent(intent="apply", scheme_focus=[]); the status of a form -> switch_intent(track).
+Never return switch_intent(help) here."""
+
 
 class Overlay(FlowState):
     overlay = True
@@ -88,6 +94,14 @@ class Help(Overlay):
         state = self.registry.get(name if name.startswith("subject.") else "welcome.greet")
         assert isinstance(state, FlowState)
         return state
+
+    def state_card(self, ctx: TurnContext) -> str:
+        return super().state_card(ctx) + "\n" + HELP_CARD
+
+    def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
+        if isinstance(call, SwitchIntent) and call.intent == "help":
+            return ["intent: you just explained what you do. Map the reply to apply or track."]
+        return super().validate(call, ctx)
 
     async def enter(self, ctx: TurnContext) -> Transition:
         self.say(ctx, "question", line(ctx, "help"), expects=Expects.open)

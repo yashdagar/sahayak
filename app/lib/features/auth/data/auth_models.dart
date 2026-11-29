@@ -78,3 +78,29 @@ class ApiException implements Exception {
   @override
   String toString() => '$problem ($status)';
 }
+
+enum Reading { result, yes, no, repeat, unclear, offTopic }
+
+class Understood {
+  const Understood(this.reading, {this.result, this.fields = const {}});
+
+  factory Understood.fromJson(Map<String, dynamic> json) => Understood(
+    switch (json['type']) {
+      'result' => Reading.result,
+      'yes' => Reading.yes,
+      'no' => Reading.no,
+      'repeat' => Reading.repeat,
+      'off_topic' => Reading.offTopic,
+      _ => Reading.unclear,
+    },
+    result: json['result'] as String?,
+    fields: {
+      for (final MapEntry(:key, :value) in ((json['fields'] as Map?) ?? const {}).entries)
+        if (value is String) key as String: value,
+    },
+  );
+
+  final Reading reading;
+  final String? result;
+  final Map<String, String> fields;
+}

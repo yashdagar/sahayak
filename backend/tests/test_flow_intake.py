@@ -421,3 +421,14 @@ async def test_a_bare_haan_to_a_readback_answered_with_say_still_commits() -> No
 
     assert t.of_type("confirm.inferred")
     assert t.session.confirmed["marital_status"] == "widow"
+
+
+async def test_age_and_gender_are_asked_together_and_both_answers_are_read_back_at_once() -> None:
+    t = await named()
+    await t.talk(intent("apply"))
+    assert t.last()["en"].endswith("How old are you, and are you a woman or a man?")
+
+    await t.talk(facts(age=21, gender="male"))
+
+    assert t.state == "intake.readback"
+    assert t.session.pending == {"age": 21, "gender": "male"}

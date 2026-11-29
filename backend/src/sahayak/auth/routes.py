@@ -8,6 +8,7 @@ from sahayak.auth.models import User
 from sahayak.auth.schemas import LoginRequest, RefreshRequest, SignupRequest, TokenPair, UserOut
 from sahayak.auth.service import AuthError, AuthService, IssuedTokens
 from sahayak.auth.sessions import RefreshSessions
+from sahayak.auth.understand import UnderstandRequest, Understood, understand
 from sahayak.core.db import get_session
 from sahayak.core.rate_limit import rate_limit
 
@@ -54,6 +55,13 @@ def _pair(tokens: IssuedTokens) -> TokenPair:
 )
 async def signup(body: SignupRequest, service: ServiceDep) -> TokenPair:
     return _pair(await service.signup(body.name, body.email, body.password))
+
+
+@router.post(
+    "/understand", dependencies=[Depends(rate_limit("understand", "understand_rate_limit"))]
+)
+async def understand_reply(body: UnderstandRequest, request: Request) -> Understood:
+    return await understand(request.app.state.model, body)
 
 
 @router.post("/login", dependencies=[Depends(rate_limit("auth"))])

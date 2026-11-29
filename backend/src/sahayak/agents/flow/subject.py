@@ -206,10 +206,21 @@ Return pick_person(relation=<one of: {RELATION_LIST}>)."""
         return f"""You asked for {whose} name.
 Return record_facts(about="subject", facts={{"full_name_hi": "<the name in Devanagari>",
 "full_name_en": "<the same name in Latin letters>"}}).
+A name said or typed in English letters ("Yash", "my name is Ravi") is still the answer:
+write it in Devanagari for full_name_hi. Never reply with say when a name was given.
 Keep every part of the name ("Devi", "Kumari", "Singh", "Prasad"); drop honorifics
 (ji, shri, smt). Letters spelt one at a time ("क म ला", "K A M L A") are joined into the name.
 Never guess gender or marital status from a name. A relation said with no name
 ("meri maa") -> pick_person(relation=<one of: {RELATION_LIST}>)."""
+
+    def goal(self, ctx: TurnContext) -> str:
+        whose = "the user's own" if self.person(ctx).is_self else "the person's"
+        match self.step(ctx):
+            case "readback":
+                return f"whether {whose} name, as read back, is right (yes or no)"
+            case "relation":
+                return f"how {self.person(ctx).name_en} is related to the user"
+        return f"{whose} name. Any name counts, said in any language or spelling."
 
     def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
         match self.step(ctx):

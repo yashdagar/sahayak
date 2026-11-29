@@ -12,9 +12,12 @@ from sahayak.agents.normalise import mask_aadhaar, normalise
 from sahayak.agents.numbers import hint
 from sahayak.agents.prompt import build_messages
 from sahayak.agents.providers.chain import SWITCHES, AllProvidersUnavailable
+from sahayak.agents.speech import speak
 from sahayak.agents.states import AgentState, Transition
 from sahayak.agents.tools import (
+    NoAnswer,
     Rejection,
+    Say,
     Tool,
     ToolCallRejected,
     parse_tool_call,
@@ -74,6 +77,14 @@ class ToolState(AgentState, ABC):
         """Problems with an allowed call (for example a fact key outside the catalog)."""
         return []
 
+    def answer_tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
+        """The tools that carry an answer. A state with none is never rechecked."""
+        return ()
+
+    def goal(self, ctx: TurnContext) -> str:
+        """What this state is trying to learn, in a sentence, for the recheck."""
+        return ""
+
     async def not_understood(self, ctx: TurnContext) -> None:
         ctx.emit(
             "agent.speaking",
@@ -100,6 +111,10 @@ class ToolState(AgentState, ABC):
 
     @abstractmethod
     async def apply(self, call: Tool, ctx: TurnContext) -> Transition: ...
+
+
+def unanswered(call: Tool | None) -> bool:
+    return call is None or (isinstance(call, Say) and call.purpose in ("clarify", "redirect"))
 
 
 class TokenBudgetExceeded(UnderstandingUnavailable):
@@ -174,19 +189,61 @@ class TurnPipeline:
             await listening.reask(ctx, heard.reask.value)
             return TurnResult(state=name, trail=[name])
         call = await self.understand(listening, ctx)
+        if unanswered(call) and listening.answer_tools(ctx):
+            call = await self.recheck(listening, ctx, call)
         if call is None:
             await listening.not_understood(ctx)
             return TurnResult(state=name, trail=[name])
         ctx.tool_call = call
-        return await self.machine.run(current, ctx)
+        spoken = sum(e.type == "agent.speaking" for e in ctx.events)
+        result = await self.machine.run(current, ctx)
+        if sum(e.type == "agent.speaking" for e in ctx.events) == spoken:
+            self.say_again(ctx, result.state)
+        return result
 
-    async def understand(self, state: ToolState, ctx: TurnContext) -> Tool | None:
-        allowed = state.tools(ctx)
+    def say_again(self, ctx: TurnContext, state: str) -> None:
+        last = ctx.session.last
+        if not (last.hi or last.en):
+            return
+        ctx.emit("turn.silent", state=state)
+        speak(ctx, state, last.kind, (last.hi, last.en), last.expects, field=last.field)
+
+    async def recheck(self, state: ToolState, ctx: TurnContext, first: Tool | None) -> Tool | None:
+        """A second look when the first pass found no answer: does the user's reply answer
+        what this state is trying to learn? The answer is used in the flow; otherwise `first`."""
+        allowed: tuple[type[Tool], ...] = (*state.answer_tools(ctx), NoAnswer)
+        said = ctx.session.last.en or ctx.session.last.hi
+        preface = f"""A first reading found no answer in the user's reply. Read it again.
+We asked: "{said}"
+We are trying to learn: {state.goal(ctx)}
+If the reply gives that answer in any way, in any language or spelling, return the tool that
+carries it. Return no_answer only when the reply truly contains nothing for this question.
+"""
+        try:
+            call = await self.understand(
+                state, ctx, allowed=allowed, preface=preface, remember=False
+            )
+        except UnderstandingUnavailable:
+            return first
+        found = call is not None and not isinstance(call, NoAnswer)
+        ctx.emit("answer.rechecked", state=state.name, found=found)
+        return call if found else first
+
+    async def understand(
+        self,
+        state: ToolState,
+        ctx: TurnContext,
+        *,
+        allowed: tuple[type[Tool], ...] | None = None,
+        preface: str = "",
+        remember: bool = True,
+    ) -> Tool | None:
+        allowed = allowed or state.tools(ctx)
         view = state.prompt_view(ctx)
         heard = ctx.user_text or ""
         numbers = hint(heard)
         messages = build_messages(
-            state_card=state.state_card(ctx),
+            state_card=preface + state.state_card(ctx),
             tools=[tool.name for tool in allowed],
             expects=state.expecting(ctx).value,
             memory=ctx.memory,
@@ -233,9 +290,10 @@ class TurnPipeline:
                 ]
                 continue
             ctx.emit("tool.accepted", state=state.name, tool=call.name)
-            ctx.memory.setdefault("history", []).append(
-                {"role": "user", "content": ctx.user_text or ""}
-            )
+            if remember:
+                ctx.memory.setdefault("history", []).append(
+                    {"role": "user", "content": ctx.user_text or ""}
+                )
             return call
         return None
 

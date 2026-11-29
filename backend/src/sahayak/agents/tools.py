@@ -120,6 +120,11 @@ class Say(Tool):
     purpose: Literal["clarify", "reassure", "redirect", "greet"]
 
 
+class NoAnswer(Tool):
+    name = "no_answer"
+    tool: Literal["no_answer"]
+
+
 ToolCall = Annotated[
     RecordFacts
     | Confirm
@@ -131,7 +136,8 @@ ToolCall = Annotated[
     | SwitchIntent
     | AnswerAboutScheme
     | DraftGrievance
-    | Say,
+    | Say
+    | NoAnswer,
     Field(discriminator="tool"),
 ]
 TOOL_CALL: TypeAdapter[ToolCall] = TypeAdapter(ToolCall)
@@ -147,6 +153,7 @@ ALL_TOOLS: tuple[type[Tool], ...] = (
     AnswerAboutScheme,
     DraftGrievance,
     Say,
+    NoAnswer,
 )
 
 

@@ -109,8 +109,9 @@ bool isEcho(String heard, String spoken) {
       .where((w) => w.isNotEmpty)
       .toList();
   final heardWords = words(heard);
-  if (heardWords.length < 3) return false;
-  final spokenWords = words(spoken).toSet();
+  final spokenList = words(spoken);
+  if (heardWords.length < 3 || heardWords.length * 2 < spokenList.length) return false;
+  final spokenWords = spokenList.toSet();
   final shared = heardWords.where(spokenWords.contains).length;
   return shared / heardWords.length >= 0.7;
 }
@@ -134,7 +135,7 @@ final conversationApiProvider = Provider<ConversationApi>(
 );
 
 final speakerProvider = Provider<Speaker>((ref) {
-  final speaker = TtsSpeaker();
+  final speaker = SarvamSpeaker(ref.watch(speechApiProvider));
   ref.onDispose(speaker.stop);
   return speaker;
 });

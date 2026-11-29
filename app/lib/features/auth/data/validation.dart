@@ -36,6 +36,8 @@ const _common = {
 
 final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
+bool isEmail(String value) => _emailPattern.hasMatch(value);
+
 List<PasswordCheck> passwordChecks(String password, String email) {
   final local = email.split('@').first.toLowerCase();
   return [
@@ -63,7 +65,7 @@ String? validateName(String? value, AppLocalizations l) {
 String? validateEmail(String? value, AppLocalizations l) {
   final v = value?.trim() ?? '';
   if (v.isEmpty) return l.emailRequired;
-  if (!_emailPattern.hasMatch(v)) return l.emailInvalid;
+  if (!isEmail(v)) return l.emailInvalid;
   return null;
 }
 

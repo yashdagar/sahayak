@@ -166,13 +166,6 @@ void main() {
       expect(parts.join(' '), long);
     });
 
-    test('a speak call that returns nothing, as on the web, still waits for the end', () {
-      expect(speechRefused(null), isFalse);
-      expect(speechRefused(1), isFalse);
-      expect(speechRefused(0), isTrue);
-      expect(speechRefused(false), isTrue);
-    });
-
     test('longer parts are given more time before giving up', () {
       expect(speechTimeout('क' * 200), greaterThan(speechTimeout('क' * 20)));
       expect(speechTimeout('क' * 200), greaterThanOrEqualTo(const Duration(seconds: 50)));

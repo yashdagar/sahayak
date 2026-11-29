@@ -51,15 +51,33 @@ def question_keys(schemes: Iterable[Scheme]) -> list[str]:
     return out
 
 
-def next_question(
+GROUPS: tuple[tuple[str, ...], ...] = (("age", "gender"),)
+
+
+def next_questions(
     scheme_focus: Sequence[str],
     confirmed: Mapping[str, object],
     skip: Iterable[str] = (),
-) -> str | None:
+) -> list[str]:
+    """The next key to ask, with the keys asked in the same question when they are missing too."""
     schemes = candidates(scheme_focus)
     results = evaluate(profile_from_facts(confirmed), schemes)
     missing = {
         catalog_key(m.field) for r in results if r.status != Status.not_eligible for m in r.missing
     }
     skipped = set(skip)
-    return next((k for k in question_keys(schemes) if k in missing and k not in skipped), None)
+    open_keys = [k for k in question_keys(schemes) if k in missing and k not in skipped]
+    if not open_keys:
+        return []
+    first = open_keys[0]
+    group = next((g for g in GROUPS if first in g), (first,))
+    return [first, *(k for k in group if k != first and k in open_keys)]
+
+
+def next_question(
+    scheme_focus: Sequence[str],
+    confirmed: Mapping[str, object],
+    skip: Iterable[str] = (),
+) -> str | None:
+    keys = next_questions(scheme_focus, confirmed, skip)
+    return keys[0] if keys else None

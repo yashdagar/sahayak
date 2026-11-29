@@ -94,6 +94,21 @@ class FakeAuthApi implements AuthApi {
 
   @override
   Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
+
+  final readings = <Understood>[];
+
+  @override
+  Future<Understood> understand({
+    required String ask,
+    required String question,
+    required String heard,
+    required String language,
+  }) async {
+    if (readings.isEmpty) {
+      throw const ApiException(ApiProblem.understandingUnavailable, status: 503);
+    }
+    return readings.removeAt(0);
+  }
 }
 
 Future<(FakeAuthApi, MemorySessionStore)> pumpApp(

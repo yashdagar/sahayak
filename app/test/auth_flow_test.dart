@@ -15,6 +15,11 @@ Future<void> enter(WidgetTester tester, String label, String value) async {
   );
 }
 
+Future<void> answerStep(WidgetTester tester, String label, String value) async {
+  await enter(tester, label, value);
+  await tapText(tester, 'Next');
+}
+
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text).last);
   await tester.tap(find.text(text).last);
@@ -65,9 +70,33 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
+  testWidgets('signup asks for one detail at a time, starting with the name', (tester) async {
+    await pumpApp(tester);
+    await tapText(tester, 'Create account');
+
+    expect(find.text('What is your full name?'), findsOneWidget);
+    expect(find.text('Full name'), findsOneWidget);
+    expect(find.text('Email'), findsNothing);
+    expect(find.text('Password'), findsNothing);
+  });
+
+  testWidgets('a typed name is kept and the email is asked next', (tester) async {
+    await pumpApp(tester);
+    await tapText(tester, 'Create account');
+
+    await answerStep(tester, 'Full name', 'Kamla Devi');
+
+    expect(find.text('Kamla Devi'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Full name'), findsOneWidget);
+    expect(find.byType(EditableText), findsOneWidget);
+  });
+
   testWidgets('signup ticks password rules as the user types', (tester) async {
     await pumpApp(tester);
     await tapText(tester, 'Create account');
+    await answerStep(tester, 'Full name', 'Kamla Devi');
+    await answerStep(tester, 'Email', 'kamla@example.com');
 
     await enter(tester, 'Password', 'short');
     await tester.pump();
@@ -84,40 +113,43 @@ void main() {
   ) async {
     final (api, _) = await pumpApp(tester);
     await tapText(tester, 'Create account');
+    await answerStep(tester, 'Full name', 'Kamla Devi');
+    await answerStep(tester, 'Email', 'kamla@example.com');
 
-    await enter(tester, 'Full name', 'Kamla Devi');
-    await enter(tester, 'Email', 'kamla@example.com');
-    await enter(tester, 'Password', 'password');
-    await tapText(tester, 'Create account');
+    await answerStep(tester, 'Password', 'password');
 
     expect(api.calls, 0);
-    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Create account'), findsNothing);
   });
 
   testWidgets('a new account lands on home and keeps the session', (tester) async {
     final (_, store) = await pumpApp(tester);
     await tapText(tester, 'Create account');
 
-    await enter(tester, 'Full name', 'Ramesh Yadav');
-    await enter(tester, 'Email', 'ramesh@example.com');
-    await enter(tester, 'Password', 'Kheti2026farm');
+    await answerStep(tester, 'Full name', 'Ramesh Yadav');
+    await answerStep(tester, 'Email', 'ramesh@example.com');
+    await answerStep(tester, 'Password', 'Kheti2026farm');
     await tapText(tester, 'Create account');
 
     expect(find.text('Namaste, Ramesh'), findsOneWidget);
     expect(await store.readRefreshToken(), isNotNull);
   });
 
-  testWidgets('a duplicate email shows the server message', (tester) async {
+  testWidgets('a duplicate email shows the server message and asks for the email again', (
+    tester,
+  ) async {
     final api = FakeAuthApi()..addAccount(kamla, 'Gaon2026pension');
     await pumpApp(tester, api: api);
     await tapText(tester, 'Create account');
 
-    await enter(tester, 'Full name', 'Kamla Devi');
-    await enter(tester, 'Email', 'kamla@example.com');
-    await enter(tester, 'Password', 'Another2026pass');
+    await answerStep(tester, 'Full name', 'Kamla Devi');
+    await answerStep(tester, 'Email', 'kamla@example.com');
+    await answerStep(tester, 'Password', 'Another2026pass');
     await tapText(tester, 'Create account');
 
     expect(find.text('An account with this email already exists.'), findsOneWidget);
+    expect(find.byType(EditableText), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
   });
 
   testWidgets('a saved session reopens straight to home', (tester) async {

@@ -19,6 +19,7 @@ from sahayak.agents.pipeline import (
 )
 from sahayak.agents.providers.base import RateLimited
 from sahayak.agents.providers.chain import ProviderChain
+from sahayak.agents.session import Spoken
 from sahayak.agents.states import AgentState, StateRegistry, Transition
 from sahayak.agents.tools import Confirm, RecordFacts, Say, SwitchIntent, Tool
 from sahayak.core.logging import JsonFormatter
@@ -336,3 +337,16 @@ async def test_a_state_refuses_a_disallowed_call_even_if_one_is_handed_to_it() -
 
     with pytest.raises(ToolNotAllowed):
         await Readback().handle(ctx)
+
+
+async def test_a_turn_that_says_nothing_repeats_the_last_question() -> None:
+    model = ScriptedModel(tool_call("say", text_hi="ठीक है", purpose="clarify"))
+    pipe, _ = pipeline(model)
+    ctx = turn("hmm")
+    ctx.session.last = Spoken(kind="readback", hi="क्या यह सही है?", en="Is that right?")
+
+    await pipe.run("intake.readback", ctx)
+
+    spoken = [e.payload for e in ctx.events if e.type == "agent.speaking"]
+    assert [p["en"] for p in spoken] == ["Is that right?"]
+    assert "turn.silent" in types(ctx)

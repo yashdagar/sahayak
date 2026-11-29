@@ -11,7 +11,7 @@ from sahayak.agents.facts import (
     proof_of,
 )
 from sahayak.agents.flow.base import FlowState
-from sahayak.agents.intake import candidates, next_question, question_keys
+from sahayak.agents.intake import candidates, next_questions, question_keys
 from sahayak.agents.pipeline import Expects
 from sahayak.agents.speech import cat, line, profile_changed
 from sahayak.agents.states import Transition
@@ -99,7 +99,17 @@ def thresholds(ctx: TurnContext, field: str) -> list[int]:
     return sorted(v for v in found if isinstance(v, int))
 
 
-def ask_line(ctx: TurnContext, key: str) -> Line:
+def asked_keys(ctx: TurnContext) -> list[str]:
+    s = ctx.session
+    return [s.asking, *s.asking_also] if s.asking else []
+
+
+def ask_line(ctx: TurnContext, key: str, also: list[str] | None = None) -> Line:
+    if also:
+        together = "_".join([key, *also])
+        if has(f"ask.{together}"):
+            return line(ctx, f"ask.{together}")
+        return cat(ask_line(ctx, key), *(ask_line(ctx, k) for k in also))
     if has(f"ask.{key}"):
         return line(ctx, f"ask.{key}")
     spec = catalog_field(key)
@@ -182,10 +192,9 @@ def hold(ctx: TurnContext, facts: dict[str, Any], approx: list[str] | None = Non
     s.which_wrong = False
 
 
-def intake_card(ctx: TurnContext, question_hi: str, key: str | None) -> str:
+def intake_card(ctx: TurnContext, question_hi: str, asked: list[str]) -> str:
     about = "subject"
     keys = question_keys(candidates(ctx.session.scheme_focus))
-    asked = [key] if key else []
     others = [k for k in keys if k not in asked and k not in ctx.session.confirmed]
     ages = thresholds(ctx, "age")
     return f"""You asked: "{question_hi}".
@@ -207,13 +216,16 @@ class Ask(FlowState):
 
     def expecting(self, ctx: TurnContext) -> Expects:
         key = ctx.session.asking
+        if ctx.session.asking_also:
+            return Expects.open
         return expects_for(key) if key else Expects.open
 
     def state_card(self, ctx: TurnContext) -> str:
-        return intake_card(ctx, ctx.session.last.hi, ctx.session.asking)
+        return intake_card(ctx, ctx.session.last.hi, asked_keys(ctx))
 
     def example(self, ctx: TurnContext) -> Line | None:
-        key = ctx.session.asking
+        keys = asked_keys(ctx)
+        key = "_".join(keys) if keys else None
         if key and has(f"ask.{key}.example"):
             return line(ctx, f"ask.{key}.example")
         return line(ctx, "ask.generic.example")
@@ -242,14 +254,19 @@ class Ask(FlowState):
             keys = list(s.queued)[:MAX_READBACK]
             s.pending = {k: s.queued.pop(k) for k in keys}
             return Transition.go("intake.readback", reason="queued facts")
-        key = ctx.scratch.pop("ask", None) or next_question(
-            s.scheme_focus, s.confirmed, skip=[*s.unknown, *s.pending]
+        again = ctx.scratch.pop("ask", None)
+        keys = (
+            [again]
+            if again
+            else next_questions(s.scheme_focus, s.confirmed, skip=[*s.unknown, *s.pending])
         )
-        if key is None:
-            s.asking = None
+        if not keys:
+            s.asking, s.asking_also = None, []
             return Transition.go("elig.result", reason="nothing left to ask")
-        s.asking, s.misses = key, 0
-        self.say(ctx, "question", ask_line(ctx, key), expects=expects_for(key), field=key)
+        key, also = keys[0], keys[1:]
+        s.asking, s.asking_also, s.misses = key, also, 0
+        expects = Expects.open if also else expects_for(key)
+        self.say(ctx, "question", ask_line(ctx, key, also), expects=expects, field=key)
         return Transition.stay()
 
     async def apply(self, call: Tool, ctx: TurnContext) -> Transition:

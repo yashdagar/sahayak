@@ -33,6 +33,8 @@ from sahayak.forms.flow import FlowError
 from sahayak.forms.resume import router as resume_router
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
+from sahayak.speech.routes import router as speech_router
+from sahayak.speech.sarvam import SarvamSpeech, Speech, SpeechUnavailable
 
 load_models()
 
@@ -41,10 +43,23 @@ def default_model(settings: Settings) -> LanguageModel | None:
     return language_model(settings) if settings.has_llm else None
 
 
+def default_speech(settings: Settings) -> Speech | None:
+    if not settings.sarvam_api_key:
+        return None
+    return SarvamSpeech(
+        settings.sarvam_api_key,
+        stt_model=settings.sarvam_stt_model,
+        tts_model=settings.sarvam_tts_model,
+        voices={"hi-IN": settings.sarvam_voice_hi, "en-IN": settings.sarvam_voice_en},
+        pace=settings.sarvam_pace,
+    )
+
+
 def create_app(
     settings: Settings | None = None,
     model: LanguageModel | None = None,
     redis: Redis | None = None,
+    speech: Speech | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging()
@@ -70,6 +85,7 @@ def create_app(
     app.state.redis = redis_client
     app.state.limiter = SlidingWindowLimiter(redis_client)
     app.state.model = model or default_model(settings)
+    app.state.speech = speech or default_speech(settings)
     app.state.machine = build_machine()
 
     app.add_middleware(IdempotencyMiddleware)
@@ -95,6 +111,13 @@ def create_app(
     @app.exception_handler(FlowError)
     async def form_flow_error(_: Request, exc: FlowError) -> JSONResponse:
         return flow_error(exc)
+
+    @app.exception_handler(SpeechUnavailable)
+    async def speech_unavailable(_: Request, exc: SpeechUnavailable) -> JSONResponse:
+        headers = None if exc.retry_after is None else {"Retry-After": str(ceil(exc.retry_after))}
+        return JSONResponse(
+            {"detail": exc.detail, "code": "speech_unavailable"}, 503, headers=headers
+        )
 
     @app.exception_handler(UnderstandingUnavailable)
     async def understanding_unavailable(_: Request, exc: UnderstandingUnavailable) -> JSONResponse:
@@ -136,6 +159,7 @@ def create_app(
     app.include_router(resume_router)
     app.include_router(dialog_router)
     app.include_router(forms_router)
+    app.include_router(speech_router)
     return app
 
 
