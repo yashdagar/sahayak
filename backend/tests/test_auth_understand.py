@@ -89,3 +89,21 @@ async def test_after_the_anonymous_daily_budget_understanding_is_unavailable(
 
     assert first.status_code == 200
     assert second.status_code == 503 and second.json()["code"] == "understanding_unavailable"
+
+
+async def test_an_action_is_only_ever_a_button_that_is_on_the_screen(
+    make_client: MakeClient,
+) -> None:
+    model = ScriptedModel(reply("result", "Log out"), reply("result", "Delete everything"))
+    body = {
+        "ask": "action",
+        "question": "What can I help with?",
+        "heard": "mujhe bahar nikalna hai",
+        "options": ["Log out", "Hear it again"],
+    }
+    async with make_client(model=model) as client:
+        picked = await client.post("/api/auth/understand", json=body)
+        invented = await client.post("/api/auth/understand", json=body)
+
+    assert picked.json()["type"] == "result" and picked.json()["result"] == "Log out"
+    assert invented.json()["type"] == "unclear"

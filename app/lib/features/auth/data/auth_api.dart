@@ -12,6 +12,7 @@ abstract interface class AuthApi {
     required String question,
     required String heard,
     required String language,
+    List<String> options = const [],
   });
 }
 
@@ -55,11 +56,18 @@ class HttpAuthApi implements AuthApi {
     required String question,
     required String heard,
     required String language,
+    List<String> options = const [],
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/auth/understand',
-        data: {'ask': ask, 'question': question, 'heard': heard, 'language': language},
+        data: {
+          'ask': ask,
+          'question': question,
+          'heard': heard,
+          'language': language,
+          if (options.isNotEmpty) 'options': options,
+        },
       );
       return Understood.fromJson(response.data!);
     } on DioException catch (e) {

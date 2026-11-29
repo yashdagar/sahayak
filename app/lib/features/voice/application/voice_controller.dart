@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/microphone.dart';
+import 'voice_commands.dart';
 import '../data/sarvam_microphone.dart';
 import '../data/speech_api.dart';
 import '../../../core/config/env.dart';
@@ -181,7 +182,24 @@ class VoiceController extends Notifier<VoiceState> {
       _go(VoicePhase.noSpeech);
       return;
     }
+    final words = result.transcript?.trim() ?? '';
+    final commands = ref.read(voiceCommandsProvider);
+    if (words.isNotEmpty && await commands.tapNamed(words)) {
+      if (ref.mounted) _go(VoicePhase.ready);
+      return;
+    }
+    if (!ref.mounted) return;
     state = VoiceState(phase: VoicePhase.processing, heard: result);
+    if (words.isNotEmpty) scheduleMicrotask(() => unawaited(_ifUnclaimed(result, words)));
+  }
+
+  Future<void> _ifUnclaimed(Heard result, String words) async {
+    if (!ref.mounted || state.phase != VoicePhase.processing) return;
+    if (!identical(state.heard, result)) return;
+    finishProcessing();
+    final commands = ref.read(voiceCommandsProvider);
+    if (await commands.tapMeant(words)) return;
+    await commands.sayNotFound();
   }
 
   Future<void> cancelListening() async {

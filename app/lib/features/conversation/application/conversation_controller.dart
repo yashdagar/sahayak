@@ -416,6 +416,7 @@ class ConversationController extends Notifier<ConversationState> {
   }
 
   void _onVoice(VoiceState? previous, VoiceState next) {
+    if (ref.read(authControllerProvider).value == null) return;
     if (next.phase == VoicePhase.listening && previous?.phase != VoicePhase.listening) {
       state = state.copyWith(handsFree: true);
       unawaited(_stopSpeaking());

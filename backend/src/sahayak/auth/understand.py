@@ -1,6 +1,6 @@
 import json
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +17,7 @@ Ask = Literal[
     "start",
     "language",
     "login_email",
+    "action",
 ]
 Kind = Literal["result", "yes", "no", "repeat", "unclear", "off_topic"]
 Key = Literal["name", "email"]
@@ -34,6 +35,7 @@ ASKED: dict[Ask, Key | None] = {
     "start": None,
     "language": None,
     "login_email": "email",
+    "action": None,
 }
 
 CHOICES: dict[Ask, tuple[str, ...]] = {
@@ -68,6 +70,11 @@ GOALS: dict[Ask, str] = {
         "English ('english', 'angrezi')."
     ),
     "login_email": "the email address of the account they want to log in to.",
+    "action": (
+        "which button on the screen they want to press. result is the exact text of one of the "
+        "buttons listed. If they are answering a question or talking about something else "
+        "rather than asking to press one of them, the type is off_topic."
+    ),
 }
 
 FIELDS = """fields holds every one of these the reply gives, even ones we did not ask for:
@@ -86,6 +93,7 @@ TYPES: dict[Ask, tuple[Kind, ...]] = {
     "start": ("result", "repeat", "unclear", "off_topic"),
     "language": ("result", "repeat", "unclear", "off_topic"),
     "login_email": ("result", "repeat", "unclear", "off_topic"),
+    "action": ("result", "unclear", "off_topic"),
 }
 
 MEANINGS: dict[Kind, str] = {
@@ -103,6 +111,15 @@ class UnderstandRequest(BaseModel):
     question: str = Field(min_length=1, max_length=400)
     heard: str = Field(min_length=1, max_length=400)
     language: Literal["hi", "en"] = "hi"
+    options: list[Annotated[str, Field(min_length=1, max_length=80)]] = Field(
+        default_factory=list, max_length=40
+    )
+
+
+def choices_of(body: "UnderstandRequest") -> tuple[str, ...] | None:
+    if body.ask == "action":
+        return tuple(body.options)
+    return CHOICES.get(body.ask)
 
 
 class Understood(BaseModel):
@@ -113,15 +130,16 @@ class Understood(BaseModel):
 
 def prompt(body: UnderstandRequest) -> str:
     types = "\n".join(f"- {t}: {MEANINGS[t]}" for t in TYPES[body.ask])
-    choices = CHOICES.get(body.ask)
+    choices = choices_of(body)
     if choices:
-        fields = f"result is one of: {', '.join(choices)}. fields is always {{}}."
+        listed = "\n".join(f"- {c}" for c in choices)
+        fields = f"result is exactly one of these, or null:\n{listed}\nfields is always {{}}."
     elif body.ask in TAKES_FIELDS:
         fields = FIELDS
     else:
         fields = "fields is always {}."
     return (
-        "You read one spoken reply while a person creates an account in Sahayak, a voice app "
+        "You read one spoken reply from a person using Sahayak, a voice app "
         "for people in rural India. The words come from speech to text and may be Hindi, "
         "Hinglish or English, with mistakes.\n"
         f'We asked: "{body.question}"\n'
@@ -134,9 +152,10 @@ def prompt(body: UnderstandRequest) -> str:
     )
 
 
-def schema(ask: Ask) -> dict[str, object]:
+def schema(body: UnderstandRequest) -> dict[str, object]:
+    ask = body.ask
     keys = ["name", "email"] if ask in TAKES_FIELDS else []
-    choices = CHOICES.get(ask)
+    choices = choices_of(body)
     result: dict[str, object] = (
         {"type": ["string", "null"], "enum": [*choices, None]}
         if choices
@@ -167,7 +186,8 @@ def checked(key: Key, value: object) -> str | None:
     return name if NAME.match(name) and any(c.isalpha() for c in name) else None
 
 
-def judged(ask: Ask, raw: str) -> Understood:
+def judged(body: UnderstandRequest, raw: str) -> Understood:
+    ask = body.ask
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
@@ -179,8 +199,8 @@ def judged(ask: Ask, raw: str) -> Understood:
         return Understood(type="unclear")
     if kind != "result":
         return Understood(type=kind)
-    choices = CHOICES.get(ask)
-    if choices:
+    choices = choices_of(body)
+    if choices is not None:
         picked = data.get("result")
         return (
             Understood(type="result", result=picked)
@@ -204,7 +224,7 @@ async def understand(model: LanguageModel | None, body: UnderstandRequest) -> Un
         raise UnderstandingUnavailable(NO_LLM_KEY)
     messages = [Message("system", prompt(body)), Message("user", body.heard)]
     try:
-        raw = await model.complete(messages, json_schema=schema(body.ask))
+        raw = await model.complete(messages, json_schema=schema(body))
     except LanguageModelUnavailable as exc:
         raise UnderstandingUnavailable(str(exc), getattr(exc, "retry_after", None)) from exc
-    return judged(body.ask, raw)
+    return judged(body, raw)

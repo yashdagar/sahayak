@@ -181,6 +181,7 @@
   "loginVoiceAskPassword": "Now say your password: the four words and two numbers.",
   "loginVoicePasswordAgain": "I did not catch the password. Please say the four words and two numbers again, slowly.",
   "loginVoiceWrong": "That password does not match this email.",
+  "voiceNoAction": "Sorry, I could not find that on this screen.",
   "voiceSayAgain": "Sorry, please say it again.",
   "voiceYesNo": "Please say yes or no.",
   "signupOffTopic": "Let us finish making your account first.",

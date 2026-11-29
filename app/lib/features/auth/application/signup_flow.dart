@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/language/language.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../conversation/application/conversation_controller.dart';
+import '../../voice/application/voice_commands.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/data/speaker.dart';
 import '../data/auth_models.dart';
@@ -204,7 +205,7 @@ class SignupFlow extends Notifier<SignupState> {
       null => await _read(ask, question(l), said),
     };
     if (!ref.mounted || turn != _turn) return;
-    await _act(l, s, reading, typed: typed);
+    await _act(l, s, reading, said, typed: typed);
   }
 
   String _askOf(SignupState s) => switch (s.step) {
@@ -247,7 +248,8 @@ class SignupFlow extends Notifier<SignupState> {
   Future<void> _act(
     AppLocalizations l,
     SignupState s,
-    Understood reading, {
+    Understood reading,
+    String said, {
     required bool typed,
   }) async {
     final unclear = switch (s.step) {
@@ -259,6 +261,9 @@ class SignupFlow extends Notifier<SignupState> {
       case (_, _, Reading.repeat):
         return _ask();
       case (_, _, Reading.offTopic):
+        if (!typed && await ref.read(voiceCommandsProvider).tapMeant(said, question: question(l))) {
+          return;
+        }
         return _again(l.signupOffTopic);
       case (SignupStep.name || SignupStep.email, _, Reading.result):
         return _fill(l, s, reading.fields, typed: typed, unclear: unclear);

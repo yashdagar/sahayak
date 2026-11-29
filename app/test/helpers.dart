@@ -123,6 +123,7 @@ class FakeAuthApi implements AuthApi {
     required String question,
     required String heard,
     required String language,
+    List<String> options = const [],
   }) async {
     understood.add(heard);
     if (readings.isEmpty) {

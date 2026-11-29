@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/language/language.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../conversation/application/conversation_controller.dart';
+import '../../voice/application/voice_commands.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/data/speaker.dart';
 import '../data/auth_models.dart';
@@ -164,6 +165,9 @@ class LoginFlow extends Notifier<LoginState> {
     switch ((s.confirming, reading.reading)) {
       case (_, Reading.repeat):
         return _ask();
+      case (_, Reading.offTopic) when yesNo == null:
+        if (await ref.read(voiceCommandsProvider).tapMeant(said, question: question(l))) return;
+        return _again(s.confirming ? l.voiceYesNo : l.voiceEmailAgain);
       case (_, Reading.result):
         final email = (reading.fields['email'] ?? reading.result)?.toLowerCase();
         if (email == null || !isEmail(email)) return _again(l.voiceEmailAgain);
