@@ -31,6 +31,7 @@ from sahayak.dialog.routes import router as dialog_router
 from sahayak.dialog.understanding import UnderstandingUnavailable
 from sahayak.eligibility.routes import router as eligibility_router
 from sahayak.forms.flow import FlowError
+from sahayak.forms.mine import router as mine_router
 from sahayak.forms.resume import router as resume_router
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
@@ -162,6 +163,7 @@ def create_app(
     app.include_router(resume_router)
     app.include_router(dialog_router)
     app.include_router(forms_router)
+    app.include_router(mine_router)
     app.include_router(speech_router)
     return app
 

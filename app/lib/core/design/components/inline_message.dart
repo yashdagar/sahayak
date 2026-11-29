@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../tokens.dart';
+import 'app_icon.dart';
 
 enum InlineTone { error, success, info }
 
@@ -14,17 +15,9 @@ class InlineMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, icon) = switch (tone) {
-      InlineTone.error => (AppColors.dangerSoft, AppColors.danger, Icons.error_outline_rounded),
-      InlineTone.success => (
-        AppColors.successSoft,
-        AppColors.success,
-        Icons.check_circle_outline_rounded,
-      ),
-      InlineTone.info => (
-        AppColors.surfaceMuted,
-        AppColors.textSecondary,
-        Icons.info_outline_rounded,
-      ),
+      InlineTone.error => (AppColors.dangerSoft, AppColors.danger, Glyph.error),
+      InlineTone.success => (AppColors.successSoft, AppColors.success, Glyph.checkCircleOutline),
+      InlineTone.info => (AppColors.surfaceMuted, AppColors.textSecondary, Glyph.info),
     };
     return Semantics(
       liveRegion: true,
@@ -34,7 +27,7 @@ class InlineMessage extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: fg, size: 20),
+            AppIcon(icon, tint: tone == InlineTone.error ? fg : null, size: 20),
             const SizedBox(width: AppSpace.xs),
             Expanded(
               child: Text(message, style: AppText.caption.copyWith(color: fg)),

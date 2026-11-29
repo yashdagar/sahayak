@@ -15,7 +15,13 @@ enum AppAnimation {
   offline('offline', still: 0.45),
   soundWaves('sound_waves', still: 0.35),
   callCut('call_cut', still: 0.6),
-  formFill('form_fill', still: 0.8);
+  formFill('form_fill', still: 0.8),
+  homeVoice('home_voice', still: 0.85),
+  schemesFound('schemes_found', still: 0.75),
+  receiptStamp('receipt_stamp', still: 0.6),
+  folderStack('folder_stack', still: 0.75),
+  profileCard('profile_card', still: 0.75),
+  detailsGrid('details_grid', still: 0.75);
 
   const AppAnimation(this.file, {required this.still, this.loops = true});
 

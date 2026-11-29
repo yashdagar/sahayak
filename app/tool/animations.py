@@ -4,6 +4,14 @@ from pathlib import Path
 
 from lottie_kit import rounded
 from scene_form import form_fill
+from scene_screens import (
+    details_grid,
+    folder_stack,
+    home_voice,
+    profile_card,
+    receipt_stamp,
+    schemes_found,
+)
 from scenes import (
     call_cut,
     connecting,
@@ -25,6 +33,12 @@ ANIMATIONS = {
     "sound_waves": sound_waves,
     "call_cut": call_cut,
     "form_fill": form_fill,
+    "home_voice": home_voice,
+    "schemes_found": schemes_found,
+    "receipt_stamp": receipt_stamp,
+    "folder_stack": folder_stack,
+    "profile_card": profile_card,
+    "details_grid": details_grid,
 }
 
 

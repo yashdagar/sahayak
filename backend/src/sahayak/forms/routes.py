@@ -53,6 +53,7 @@ class ConsentRequest(BaseModel):
 
 
 class ApplicationOut(BaseModel):
+    id: str
     application: dict[str, Any]
     events: list[EventOut]
 
@@ -74,7 +75,7 @@ async def _save(
 ) -> ApplicationOut:
     conversation = await owned_conversation(session, conversation_id, user_id)
     out = await record_events(session, conversation, events)
-    return ApplicationOut(application=flow.snapshot(state), events=out)
+    return ApplicationOut(id=application.id, application=flow.snapshot(state), events=out)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

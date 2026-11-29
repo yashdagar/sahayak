@@ -102,3 +102,18 @@ class AuthController extends AsyncNotifier<Session?> {
     state = AsyncData(session);
   }
 }
+
+Future<T> withSession<T>(Ref ref, Future<T> Function(String token) call) async {
+  final auth = ref.read(authControllerProvider.notifier);
+  final session =
+      ref.read(authControllerProvider).value ?? await ref.read(authControllerProvider.future);
+  if (session == null) throw const ApiException(ApiProblem.unknown, status: 401);
+  try {
+    return await call(session.accessToken);
+  } on ApiException catch (e) {
+    if (e.status != 401) rethrow;
+    final fresh = await auth.refreshSession();
+    if (fresh == null) rethrow;
+    return call(fresh.accessToken);
+  }
+}

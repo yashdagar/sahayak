@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../design/assets.dart';
 import '../design/components/app_button.dart';
 import '../design/components/app_lottie.dart';
+import '../../core/design/components/app_icon.dart';
 
 class ConnectivityOverlay extends StatelessWidget {
   const ConnectivityOverlay({super.key, required this.child});
@@ -112,7 +113,7 @@ class ConnectivityBanner extends ConsumerWidget {
       NetworkStatus.offline => null,
       NetworkStatus.degraded => _BannerContent(
         key: const ValueKey('degraded'),
-        icon: Icons.network_check_rounded,
+        icon: Glyph.networkCheck,
         title: l.slowTitle,
         detail: l.slowDetail,
         background: AppColors.accentSoft,
@@ -120,7 +121,7 @@ class ConnectivityBanner extends ConsumerWidget {
       ),
       NetworkStatus.restored => _BannerContent(
         key: const ValueKey('restored'),
-        icon: Icons.wifi_rounded,
+        icon: Glyph.wifi,
         title: l.restoredTitle,
         background: AppColors.successSoft,
         foreground: AppColors.success,
@@ -151,7 +152,7 @@ class _BannerContent extends StatelessWidget {
     required this.foreground,
   });
 
-  final IconData icon;
+  final Glyph icon;
   final String title;
   final String? detail;
   final Color background;
@@ -174,7 +175,7 @@ class _BannerContent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
             child: Row(
               children: [
-                Icon(icon, color: foreground, size: 26),
+                AppIcon(icon, size: 26),
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Column(

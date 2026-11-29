@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
 import '../../../core/design/components/app_text_field.dart';
@@ -159,13 +160,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 validator: (v) => validateLoginPassword(v, l),
                 onSubmitted: (_) => _submit(),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: AppButton.ghost(
-                  label: l.forgotPassword,
-                  onPressed: () => context.push('/forgot-password'),
+              if (ref.watch(serverFeaturesProvider).value?.passwordReset ?? false)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: AppButton.ghost(
+                    label: l.forgotPassword,
+                    onPressed: () => context.push('/forgot-password'),
+                  ),
                 ),
-              ),
               const SizedBox(height: AppSpace.sm),
               AppButton(label: l.logIn, loading: _busy, onPressed: _submit),
             ],

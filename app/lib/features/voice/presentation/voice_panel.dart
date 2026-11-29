@@ -12,6 +12,8 @@ import 'voice_copy.dart';
 import 'voice_wave.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/design/components/app_lottie.dart';
+import '../../../core/design/components/app_icon.dart';
+import '../../../core/design/components/voice_glyphs.dart';
 
 class VoicePanel extends ConsumerStatefulWidget {
   const VoicePanel({super.key, this.web = kIsWeb, this.compact = false, this.paused = true});
@@ -81,20 +83,11 @@ class _VoicePanelState extends ConsumerState<VoicePanel> {
           child: showWave
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpace.md),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.lg,
-                      vertical: AppSpace.md,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceMuted,
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                    ),
-                    child: VoiceWave(
-                      key: const ValueKey('voice-wave'),
-                      level: state.level,
-                      color: listening ? AppColors.ink : AppColors.textTertiary,
-                    ),
+                  child: VoiceWave(
+                    key: const ValueKey('voice-wave'),
+                    level: state.level,
+                    color: listening ? AppColors.ink : AppColors.textTertiary,
+                    height: 112,
                   ),
                 )
               : const SizedBox(width: double.infinity),
@@ -126,13 +119,9 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, icon) = switch (copy.tone) {
-      VoiceTone.calm => (AppColors.surface, AppColors.textPrimary, Icons.graphic_eq_rounded),
-      VoiceTone.warning => (
-        AppColors.accentSoft,
-        AppColors.textPrimary,
-        Icons.info_outline_rounded,
-      ),
-      VoiceTone.problem => (AppColors.dangerSoft, AppColors.danger, Icons.mic_off_rounded),
+      VoiceTone.calm => (AppColors.surface, AppColors.textPrimary, Glyph.graphicEq),
+      VoiceTone.warning => (AppColors.accentSoft, AppColors.textPrimary, Glyph.info),
+      VoiceTone.problem => (AppColors.dangerSoft, AppColors.danger, Glyph.micOff),
     };
     final l = AppLocalizations.of(context);
     final actionLabel = switch (copy.action) {
@@ -140,53 +129,60 @@ class _StatusCard extends StatelessWidget {
       VoiceAction.retryPermission => l.tryAgain,
       null => null,
     };
+    final leading = SizedBox.square(
+      dimension: 36,
+      child: Center(
+        child: copy.animation == null
+            ? AppIcon(icon, tint: fg == AppColors.danger ? fg : null, size: 24)
+            : AppLottie(copy.animation!, size: 36),
+      ),
+    );
+    final message = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: copy.title,
+            style: AppText.bodyStrong.copyWith(color: fg),
+          ),
+          if (copy.detail != null)
+            TextSpan(
+              text: '  ${copy.detail}',
+              style: AppText.body.copyWith(color: AppColors.textSecondary, fontSize: 14),
+            ),
+        ],
+      ),
+    );
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(AppSpace.md),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox.square(
-                  dimension: 44,
-                  child: Center(
-                    child: copy.animation == null
-                        ? Icon(icon, color: fg, size: 26)
-                        : AppLottie(copy.animation!, size: 44),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: actionLabel == null
+            ? Row(
+                children: [
+                  leading,
+                  const SizedBox(width: AppSpace.xs),
+                  Expanded(child: message),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Text(copy.title, style: AppText.bodyStrong.copyWith(color: fg)),
-                      if (copy.detail != null) ...[
-                        const SizedBox(height: AppSpace.xxs),
-                        Text(
-                          copy.detail!,
-                          style: AppText.body.copyWith(color: AppColors.textSecondary),
-                        ),
-                      ],
+                      leading,
+                      const SizedBox(width: AppSpace.xs),
+                      Expanded(child: message),
                     ],
                   ),
-                ),
-              ],
-            ),
-            if (actionLabel != null) ...[
-              const SizedBox(height: AppSpace.md),
-              AppButton.secondary(label: actionLabel, onPressed: onAction),
-            ],
-          ],
-        ),
+                  const SizedBox(height: AppSpace.xs),
+                  AppButton.secondary(label: actionLabel, onPressed: onAction),
+                ],
+              ),
       ),
     );
   }
@@ -268,10 +264,10 @@ class TalkButton extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: Icon(
-                          listening ? Icons.graphic_eq_rounded : Icons.mic_rounded,
-                          color: AppColors.onInk,
-                          size: 44,
+                        child: Center(
+                          child: listening
+                              ? WaveMark(size: size * 0.46, level: level)
+                              : MicMark(size: size * 0.46),
                         ),
                       ),
                     ),

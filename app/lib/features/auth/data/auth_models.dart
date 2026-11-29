@@ -47,15 +47,22 @@ enum ApiProblem {
 enum FieldProblem { email, name, password, other }
 
 class ApiException implements Exception {
-  const ApiException(this.problem, {this.status, this.fieldErrors = const {}});
+  const ApiException(this.problem, {this.status, this.fieldErrors = const {}, this.said});
 
   final ApiProblem problem;
   final int? status;
   final Map<String, FieldProblem> fieldErrors;
+  final ({String en, String hi})? said;
 
   bool get isNetwork => problem == ApiProblem.unreachable;
 
-  String message(AppLocalizations l) => switch (problem) {
+  String message(AppLocalizations l) {
+    final said = this.said;
+    if (said != null) return l.localeName == 'hi' ? said.hi : said.en;
+    return _message(l);
+  }
+
+  String _message(AppLocalizations l) => switch (problem) {
     ApiProblem.unreachable => l.errorUnreachable,
     ApiProblem.tooManyRequests => l.errorTooMany,
     ApiProblem.locked => l.errorLocked,
