@@ -136,48 +136,34 @@ def language_bubbles():
 
 
 def thinking_dots():
-    frames = 96
-    iso = Iso(14, (C, 112))
-    platform = layer(
-        [
-            iso.ring(0, 0, 0.42, 3.0, BORDER, 1.6),
-            *iso.cylinder(0, 0, 3.9, 0, 0.42, PAPER, TILE_SIDE_R, n=48),
-            group(path(iso.circle(0.4, 0.4, 0, 4.2, 48), closed=True), fill(SHADOW, opacity=10)),
-        ]
-    )
-    colours = [(INK_SOFT, INK), (MARIGOLD, MARIGOLD_DARK), (INK_SOFT, INK)]
-    balls, shades = [], []
-    for i, (u, v) in enumerate(((-1.9, 1.9), (0, 0), (1.9, -1.9))):
-        start = i * 12
-        bx, by = iso(u, v, 0.42)
-        jump = [(start, 0), (start + 16, -38), (start + 32, 0), (frames, 0)]
-        balls.append(
+    frames = 72
+    colours = [INK_SOFT, MARIGOLD, INK_SOFT]
+    dots = []
+    for i, x in enumerate((C - 58, C, C + 58)):
+        start = i * 8
+        dots.append(
             layer(
-                sphere(0, -11, 11, *colours[i]),
+                [group(ellipse(48), fill(colours[i]))],
                 transform(
-                    position=[(t, (bx, by + dy)) for t, dy in jump],
+                    position=[
+                        (0, (x, C + 18)),
+                        (start, (x, C + 18)),
+                        (start + 12, (x, C - 22)),
+                        (start + 28, (x, C + 18)),
+                        (frames, (x, C + 18)),
+                    ],
                     scale=[
-                        (start, (112, 86)),
-                        (start + 6, (96, 106)),
-                        (start + 16, (100, 100)),
-                        (start + 30, (100, 100)),
-                        (start + 32, (114, 84)),
-                        (start + 38, (100, 100)),
+                        (start, (112, 88)),
+                        (start + 6, (92, 110)),
+                        (start + 12, (100, 100)),
+                        (start + 26, (100, 100)),
+                        (start + 28, (116, 84)),
+                        (start + 34, (100, 100)),
                     ],
                 ),
             )
         )
-        shades.append(
-            layer(
-                [group(ellipse(24, 10), fill(SHADOW, opacity=16))],
-                transform(
-                    position=(bx, by),
-                    scale=[(start, 100), (start + 16, 55), (start + 32, 100)],
-                    opacity=[(start, 100), (start + 16, 50), (start + 32, 100)],
-                ),
-            )
-        )
-    return composition("thinking_dots", frames, [balls[2], balls[1], balls[0], *shades, platform])
+    return composition("thinking_dots", frames, dots)
 
 
 def success_tick():
