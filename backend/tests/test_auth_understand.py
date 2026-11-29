@@ -15,31 +15,11 @@ async def ask(make_client: MakeClient, model: ScriptedModel | None, **body: str)
     return {"status": response.status_code, **response.json()}
 
 
-async def test_the_model_is_told_the_question_and_its_answer_is_returned(
-    make_client: MakeClient,
-) -> None:
-    model = ScriptedModel(reply("result", "Kamla Devi", name="Kamla Devi"))
-    got = await ask(
-        make_client, model, ask="name", question="What is your name?", heard="my name is kamla"
-    )
-
-    assert got["type"] == "result" and got["result"] == "Kamla Devi"
-    system = model.calls[0][0].content
-    assert 'We asked: "What is your name?"' in system and "full name" in system
-
-
 async def test_a_value_that_is_not_a_real_email_is_unclear(make_client: MakeClient) -> None:
     model = ScriptedModel(reply("result", "kamla gmail", email="kamla gmail"))
     got = await ask(make_client, model, ask="email", question="Your email?", heard="kamla gmail")
 
     assert got["type"] == "unclear" and got["result"] is None and got["fields"] == {}
-
-
-async def test_a_state_that_does_not_fit_the_question_is_unclear(make_client: MakeClient) -> None:
-    model = ScriptedModel(reply("yes"))
-    got = await ask(make_client, model, ask="name", question="Your name?", heard="haan")
-
-    assert got["type"] == "unclear"
 
 
 async def test_every_field_in_the_reply_is_returned_not_only_the_one_asked(

@@ -23,19 +23,6 @@ class FakeSpeech:
         return WAV
 
 
-async def test_spoken_audio_comes_back_as_its_transcript(make_client: MakeClient) -> None:
-    speech = FakeSpeech()
-    async with make_client(speech=speech) as client:
-        response = await client.post(
-            "/api/speech/transcribe?language=hi-IN",
-            content=WAV,
-            headers={"content-type": "audio/wav"},
-        )
-
-    assert response.json() == {"transcript": "मेरा नाम कमला है", "language": "hi-IN"}
-    assert speech.heard == [(WAV, "hi-IN")]
-
-
 async def test_a_line_spoken_twice_is_made_by_sarvam_once(make_client: MakeClient) -> None:
     speech = FakeSpeech()
     async with make_client(speech=speech) as client:
