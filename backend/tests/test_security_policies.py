@@ -1,3 +1,5 @@
+from typing import Any
+
 import httpx
 import pytest
 from pydantic import ValidationError
@@ -66,7 +68,7 @@ def test_production_refuses_to_start_without_a_strong_jwt_secret(
     from sahayak.core.config import Settings
 
     monkeypatch.delenv("JWT_SECRET", raising=False)
-    given = {} if secret is None else {"jwt_secret": secret}
+    given: dict[str, Any] = {} if secret is None else {"jwt_secret": secret}
 
     with pytest.raises(ValidationError, match="JWT_SECRET"):
         Settings(_env_file=None, environment="production", **given)
