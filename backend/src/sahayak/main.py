@@ -36,6 +36,11 @@ from sahayak.forms.mine import router as mine_router
 from sahayak.forms.resume import router as resume_router
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
+from sahayak.mockgov import apisetu as mock_apisetu
+from sahayak.mockgov import edistrict as mock_edistrict
+from sahayak.mockgov import index as mock_index
+from sahayak.mockgov import nfsa as mock_nfsa
+from sahayak.mockgov import sspy as mock_sspy
 from sahayak.portal.mock import MockPortal
 from sahayak.portal.routes import conversation_router as portal_conversation_router
 from sahayak.portal.routes import router as portal_router
@@ -173,6 +178,9 @@ def create_app(
     app.include_router(documents_router)
     app.include_router(portal_conversation_router)
     app.include_router(speech_router)
+    if settings.mockgov_on:
+        for mock in (mock_index, mock_sspy, mock_edistrict, mock_nfsa, mock_apisetu):
+            app.include_router(mock.router)
     return app
 
 

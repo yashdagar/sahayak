@@ -23,6 +23,12 @@ CERTIFICATE_STEPS = (
     ("approved", "Approved", "मंज़ूर हुआ"),
     ("first_payment", "Certificate ready", "प्रमाण पत्र तैयार"),
 )
+CARD_STEPS = (
+    ("submitted", "Submitted", "जमा हुआ"),
+    ("block_verification", "Supply inspector is checking", "आपूर्ति निरीक्षक जाँच रहे हैं"),
+    ("approved", "Approved", "मंज़ूर हुआ"),
+    ("first_payment", "Ration card ready", "राशन कार्ड तैयार"),
+)
 CERTIFICATE_SCHEMES = frozenset({"up_income_certificate"})
 
 
@@ -46,7 +52,11 @@ class MockPortal:
         )
 
     async def status(self, filed: Filed, now: datetime) -> Timeline:
-        names = CERTIFICATE_STEPS if filed.scheme_id in CERTIFICATE_SCHEMES else PENSION_STEPS
+        names = PENSION_STEPS
+        if filed.scheme_id in CERTIFICATE_SCHEMES:
+            names = CERTIFICATE_STEPS
+        elif filed.scheme_id == "up_ration_card":
+            names = CARD_STEPS
         steps = []
         for index, (key, en, hi) in enumerate(names):
             due = filed.submitted_at + self.step * index
