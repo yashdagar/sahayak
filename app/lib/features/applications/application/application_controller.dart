@@ -141,3 +141,34 @@ final documentDownloaderProvider = Provider<DocumentDownloader>(
     return ref.read(fileSaverProvider)(bytes, name);
   },
 );
+
+typedef GrievanceDrafter = Future<GrievanceLetter> Function(
+  String id,
+  GrievanceCategory category,
+  String note,
+);
+
+final grievanceDrafterProvider = Provider<GrievanceDrafter>(
+  (ref) =>
+      (id, category, note) => withSession(
+        ref,
+        (token) => ref.read(applicationsApiProvider).grievance(token, id, category, note),
+      ),
+);
+
+typedef GrievanceDownloader = Future<bool> Function(
+  String id,
+  GrievanceCategory category,
+  String note,
+  String name,
+);
+
+final grievanceDownloaderProvider = Provider<GrievanceDownloader>(
+  (ref) => (id, category, note, name) async {
+    final bytes = await withSession(
+      ref,
+      (token) => ref.read(applicationsApiProvider).grievanceDocument(token, id, category, note),
+    );
+    return ref.read(fileSaverProvider)(bytes, name);
+  },
+);

@@ -21,6 +21,7 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.focusNode,
     this.enabled = true,
+    this.maxLength,
   });
 
   final String label;
@@ -36,6 +37,7 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
   final bool enabled;
+  final int? maxLength;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -55,6 +57,7 @@ class _AppTextFieldState extends State<AppTextField> {
           controller: widget.controller,
           focusNode: widget.focusNode,
           enabled: widget.enabled,
+          maxLength: widget.maxLength,
           validator: widget.validator,
           onChanged: widget.onChanged,
           onFieldSubmitted: widget.onSubmitted,
@@ -66,6 +69,7 @@ class _AppTextFieldState extends State<AppTextField> {
           enableSuggestions: !widget.obscure,
           style: AppText.body,
           decoration: InputDecoration(
+            counterText: widget.maxLength == null ? null : '',
             hintText: widget.hint,
             errorText: widget.errorText,
             errorMaxLines: 3,

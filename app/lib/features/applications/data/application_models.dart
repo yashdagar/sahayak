@@ -188,3 +188,31 @@ class TrackStatus {
 }
 
 enum DocumentKind { acknowledgement, certificate }
+
+enum GrievanceCategory {
+  paymentNotReceived('payment_not_received'),
+  statusStuck('status_stuck'),
+  wrongDetails('wrong_details'),
+  bribeDemanded('bribe_demanded'),
+  other('other');
+
+  const GrievanceCategory(this.wire);
+
+  final String wire;
+}
+
+class GrievanceLetter {
+  const GrievanceLetter({required this.reference, required this.letterHi, required this.letterEn});
+
+  factory GrievanceLetter.fromJson(Map<String, dynamic> json) => GrievanceLetter(
+    reference: json['reference'] as String? ?? '',
+    letterHi: json['letter_hi'] as String? ?? '',
+    letterEn: json['letter_en'] as String? ?? '',
+  );
+
+  final String reference;
+  final String letterHi;
+  final String letterEn;
+
+  String text({required bool hindi}) => hindi && letterHi.isNotEmpty ? letterHi : letterEn;
+}

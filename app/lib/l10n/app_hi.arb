@@ -249,5 +249,21 @@
   "downloadCertificate": "प्रमाण पत्र डाउनलोड करें",
   "downloadFailed": "फ़ाइल सेव नहीं हो सकी",
   "stepDone": "हो गया",
-  "stepPending": "अभी नहीं"
+  "stepPending": "अभी नहीं",
+  "complaintLink": "कुछ गलत है? शिकायत लिखें",
+  "complaintTitle": "शिकायत",
+  "complaintAsk": "क्या समस्या है?",
+  "complaintPaymentNotReceived": "पैसा नहीं आया",
+  "complaintStatusStuck": "कई दिनों से रुका है",
+  "complaintWrongDetails": "मेरी जानकारी गलत है",
+  "complaintBribeDemanded": "किसी ने रिश्वत माँगी",
+  "complaintOther": "कुछ और",
+  "complaintNoteLabel": "कुछ और जोड़ना है? (ज़रूरी नहीं)",
+  "complaintReady": "आपका पत्र तैयार है",
+  "complaintNumber": "पत्र संख्या",
+  "complaintCopy": "पत्र कॉपी करें",
+  "complaintCopied": "पत्र कॉपी हो गया",
+  "complaintDownload": "पत्र डाउनलोड करें",
+  "complaintChange": "समस्या बदलें",
+  "complaintTakeIt": "यह डेमो पत्र है। इसे ब्लॉक या तहसील कार्यालय ले जाइए।"
 }

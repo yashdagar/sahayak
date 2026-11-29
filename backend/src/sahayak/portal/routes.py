@@ -13,7 +13,7 @@ from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError, Status
 from sahayak.forms.models import Application
 from sahayak.forms.routes import Clock, get_clock
-from sahayak.portal import pdf
+from sahayak.portal import grievance, pdf
 from sahayak.portal.adapter import Filed, PortalAdapter, Step, Timeline
 from sahayak.schemes.sync import load_schemes
 
@@ -103,6 +103,49 @@ async def application_document(
         body,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{kind}-{state.reference}.pdf"'},
+    )
+
+
+def grievance_letter(
+    state: ApplicationState, filed: Filed, body: grievance.GrievanceIn
+) -> grievance.Letter:
+    snapshot = flow.snapshot(state)
+    name = str(state.values.get("full_name_hi") or state.values.get("full_name_en") or "")
+    return grievance.draft(
+        application_reference=filed.reference,
+        title_hi=snapshot["title_hi"],
+        title_en=snapshot["title_en"],
+        name=name,
+        submitted_at=filed.submitted_at,
+        category=body.category,
+        note=body.note,
+        now=filed.submitted_at,
+    )
+
+
+@router.post("/{application_id}/grievance")
+async def draft_grievance(
+    application_id: str, body: grievance.GrievanceIn, user: CurrentUser, session: SessionDep
+) -> grievance.Letter:
+    _, state, filed = await submitted(session, application_id, user.id)
+    return grievance_letter(state, filed, body)
+
+
+@router.post("/{application_id}/grievance/letter", response_model=None)
+async def grievance_pdf(
+    application_id: str,
+    body: grievance.GrievanceIn,
+    user: CurrentUser,
+    session: SessionDep,
+    clock: ClockDep,
+) -> Response:
+    _, state, filed = await submitted(session, application_id, user.id)
+    letter = grievance_letter(state, filed, body)
+    document = pdf.grievance(letter.letter_hi, letter.letter_en, letter.reference, clock())
+    return Response(
+        document,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="complaint-{letter.reference}.pdf"'},
     )
 
 

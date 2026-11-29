@@ -359,5 +359,21 @@
   "downloadCertificate": "Download your certificate",
   "downloadFailed": "Could not save the file",
   "stepDone": "done",
-  "stepPending": "not yet"
+  "stepPending": "not yet",
+  "complaintLink": "Something wrong? Write a complaint",
+  "complaintTitle": "Complaint",
+  "complaintAsk": "What is the problem?",
+  "complaintPaymentNotReceived": "The money has not come",
+  "complaintStatusStuck": "It is stuck for many days",
+  "complaintWrongDetails": "My details are wrong",
+  "complaintBribeDemanded": "Someone asked for a bribe",
+  "complaintOther": "Something else",
+  "complaintNoteLabel": "Anything to add? (optional)",
+  "complaintReady": "Your letter is ready",
+  "complaintNumber": "Letter number",
+  "complaintCopy": "Copy the letter",
+  "complaintCopied": "Letter copied",
+  "complaintDownload": "Download the letter",
+  "complaintChange": "Change the problem",
+  "complaintTakeIt": "This is a demo letter. Take it to the block or tehsil office."
 }
