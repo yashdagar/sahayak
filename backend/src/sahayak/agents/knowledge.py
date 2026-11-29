@@ -6,7 +6,7 @@ from sahayak.agents.speech import line
 from sahayak.agents.templates import Line, join_pairs, pair
 from sahayak.agents.tools import AnswerAboutScheme
 from sahayak.eligibility.engine import SchemeResult, Status, evaluate, profile_from_facts
-from sahayak.knowledge.retrieve import retrieve
+from sahayak.knowledge.retrieve import retrieve, section
 
 
 def results(ctx: TurnContext) -> list[SchemeResult]:
@@ -75,6 +75,9 @@ def answer(call: AnswerAboutScheme, ctx: TurnContext) -> Line:
             parts = [can_apply(ctx, by_id[i]) for i in ids if i in by_id]
             return join_lines(parts) if parts else line(ctx, "know.unavailable")
         case "benefit":
+            packed = [x for i in ids if (x := section(i, "benefit")) is not None]
+            if packed:
+                return join_lines([x.line for x in packed])
             return join_lines(
                 [pair("know.benefit", name=short_name(i), benefit=benefit(i)) for i in ids]
             )

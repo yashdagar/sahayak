@@ -1,3 +1,8 @@
+## overview
+keywords: details detail jaankari jankari batao bataiye bataye samjhao yojana scheme about tell information kya hai जानकारी डिटेल बताइए बताओ योजना क्या है समझाओ
+en: The widow pension is paid every month into your bank account, for women whose husband has died, with a low family income and no other government pension. Ask me about the papers, where to go, or how to apply.
+hi: विधवा पेंशन हर महीने बैंक खाते में आती है। यह उन महिलाओं के लिए है जिनके पति नहीं रहे, परिवार की आय कम है और कोई दूसरी सरकारी पेंशन नहीं मिलती। कागज़, कहाँ जाना है या कैसे भरना है, यह पूछ सकते हैं।
+
 ## benefit
 keywords: kitna kitni paisa paise pension rupaye amount milta milegi mahina monthly how much benefit कितना कितनी पैसा पेंशन रुपये महीना मिलता
 en: The widow pension is paid every month straight into the bank account.
