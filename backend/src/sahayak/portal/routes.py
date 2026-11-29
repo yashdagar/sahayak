@@ -4,15 +4,18 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from sahayak.auth.routes import CurrentUser
-from sahayak.dialog.routes import SessionDep
+from sahayak.dialog.routes import SessionDep, owned_conversation
+from sahayak.documents.offices import office_for
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError, Status
 from sahayak.forms.models import Application
 from sahayak.forms.routes import Clock, get_clock
 from sahayak.portal import pdf
 from sahayak.portal.adapter import Filed, PortalAdapter, Step, Timeline
+from sahayak.schemes.sync import load_schemes
 
 router = APIRouter(prefix="/api/applications", tags=["portal"])
 
@@ -100,4 +103,58 @@ async def application_document(
         body,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{kind}-{state.reference}.pdf"'},
+    )
+
+
+conversation_router = APIRouter(
+    prefix="/api/conversations/{conversation_id}/application", tags=["portal"]
+)
+
+
+def documents_for(scheme_id: str) -> list[tuple[str, str, bool, str, str]]:
+    entry = next((e for e in load_schemes() if e.id == scheme_id), None)
+    if entry is None:
+        return []
+    rows = []
+    for doc in entry.documents:
+        office = office_for(doc.key)
+        rows.append(
+            (
+                doc.label_hi,
+                doc.label_en,
+                doc.required,
+                office.hi if office else "",
+                office.en if office else "",
+            )
+        )
+    return rows
+
+
+@conversation_router.get("/printable", response_model=None)
+async def printable_form(
+    conversation_id: str, user: CurrentUser, session: SessionDep, clock: ClockDep
+) -> Response:
+    await owned_conversation(session, conversation_id, user.id)
+    row = await session.scalar(
+        select(Application)
+        .where(
+            Application.conversation_id == conversation_id,
+            Application.status != Status.cancelled,
+        )
+        .order_by(Application.created_at.desc())
+        .limit(1)
+    )
+    if row is None:
+        raise FlowError(404, "There is no application yet.", "अभी कोई आवेदन नहीं है।")
+    state = ApplicationState.model_validate(row.state)
+    body = pdf.printable(
+        flow.snapshot(state),
+        documents_for(state.scheme_id),
+        ("पोर्टल अभी नहीं खुल रहा।", "The portal could not be reached."),
+        clock(),
+    )
+    return Response(
+        body,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="printable-form.pdf"'},
     )

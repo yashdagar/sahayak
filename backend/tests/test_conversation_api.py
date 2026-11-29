@@ -123,7 +123,9 @@ PLAN_TO_FORM = [
     YES,
     YES,
 ]
-PLAN_TEXTS = ["haan"] * 11 + ["aap hi batao", "haan", "haan, hai"]
+PLAN_TEXTS = (
+    ["haan", "mera naam Kamla Devi hai"] + ["haan"] * 9 + ["aap hi batao", "haan", "haan, hai"]
+)
 
 
 async def test_the_plan_opens_the_application_on_the_same_path_as_the_route(

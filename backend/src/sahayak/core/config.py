@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     speech_cache_daily_bytes: int = 64 * 1024 * 1024
     widow_age_max: int | None = None
     portal_mock_step_seconds: float = 45.0
+    apisetu_client_id: str | None = None
+    apisetu_api_key: str | None = None
+    apisetu_base_url: str = "https://apisetu.gov.in/edistrictup/v3"
+    portal_mock_down: bool = False
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None

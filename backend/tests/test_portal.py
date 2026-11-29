@@ -161,3 +161,24 @@ async def test_a_clock_behind_the_submission_still_shows_it_submitted() -> None:
     timeline = await MockPortal(60).status(filed(), SENT - timedelta(minutes=5))
 
     assert timeline.current == "submitted"
+
+
+async def test_the_printable_form_lists_what_is_filled_and_what_to_bring(
+    make_client: MakeClient,
+) -> None:
+    ctx, client, headers, cid = await started(make_client)
+    try:
+        await client.post(
+            f"/api/conversations/{cid}/application",
+            json={"scheme_id": "up_widow_pension"},
+            headers=headers,
+        )
+        response = await client.get(
+            f"/api/conversations/{cid}/application/printable", headers=headers
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
