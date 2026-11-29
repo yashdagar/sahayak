@@ -4,12 +4,11 @@ from sahayak.agents.flow.result import results_for
 from sahayak.agents.pipeline import Expects
 from sahayak.agents.schemes import has_form, office, requires, short_name
 from sahayak.agents.session import Session, Task
-from sahayak.agents.speech import add_prefix, cat, line, speak
-from sahayak.agents.states import AgentState, Transition
+from sahayak.agents.speech import add_prefix, line
+from sahayak.agents.states import Transition
 from sahayak.agents.templates import Line, pair
 from sahayak.agents.tools import AnswerAboutScheme, Confirm, Say, Tool
 from sahayak.eligibility.engine import Status, catalog_key
-from sahayak.forms.flow import FlowError
 
 
 def needed(s: Session) -> str | None:
@@ -102,43 +101,4 @@ haan / hai / ban chuka hai -> confirm(answer="yes"). nahi / nahi hai -> confirm(
         return Transition.go("intake.ask", reason="read the value on the certificate")
 
 
-class FormStart(AgentState):
-    name = "form.start"
-
-    async def handle(self, ctx: TurnContext) -> Transition:
-        s = ctx.session
-        task = s.active_task
-        scheme = task.scheme_id if task else s.chosen_scheme
-        if scheme is None:
-            speak(ctx, self.name, "result", line(ctx, "end"), Expects.open.value)
-            return Transition.wait_for_user("done", reason="nothing to start")
-        if not has_form(scheme):
-            speak(ctx, self.name, "result", line(ctx, "result.form_later"), Expects.open.value)
-            return Transition.wait_for_user("done", reason="no form yet")
-        person = s.subject
-        applicant = (person.name_en or person.name_hi or "") if person else ""
-        try:
-            events = await ctx.applications.start(scheme, s.confirmed, applicant)
-        except FlowError as exc:
-            said = pair("form.not_opened", reason=(exc.hi, exc.en))
-            speak(ctx, self.name, "result", said, Expects.open.value)
-            return Transition.wait_for_user("done", reason="application not opened")
-        for event in events:
-            ctx.emit(event.type, **event.payload)
-        waiting = [
-            line(
-                ctx,
-                "plan.wait",
-                doc=short_name(t.waiting_for),
-                office=office(t.waiting_for),
-                name=short_name(t.scheme_id),
-            )
-            for t in s.tasks
-            if t.status == "waiting" and t.waiting_for == scheme
-        ]
-        said = cat(line(ctx, "form.opened", name=short_name(scheme)), *waiting)
-        speak(ctx, self.name, "form", said, Expects.open.value)
-        return Transition.wait_for_user("done", reason="application opened")
-
-
-STATES = (Prerequisites(), FormStart())
+STATES = (Prerequisites(),)

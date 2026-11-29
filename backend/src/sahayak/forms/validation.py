@@ -30,14 +30,19 @@ def clean(field: FormField, raw: object, today: date) -> object:
             return re.sub(r"\s+", " ", text)
         case "number":
             try:
-                value = float(text) if field.id == "land_area" else int(text)
+                number = float(text)
             except ValueError:
                 raise fail("Enter a number.", "संख्या बताइए।") from None
-            if value < 0:
-                raise fail("This cannot be negative.", "यह शून्य से कम नहीं हो सकता।")
-            if field.id == "age" and not 0 < value <= 125:
-                raise fail("Enter a real age.", "सही उम्र बताइए।")
-            return value
+            low = 0 if field.min is None else field.min
+            if number < low or (field.max is not None and number > field.max):
+                raise fail("This number is outside what the form allows.", "यह संख्या सही नहीं लगती।")
+            return int(number) if number.is_integer() else number
+        case "boolean":
+            if isinstance(raw, bool):
+                return raw
+            if text.lower() in {"true", "false"}:
+                return text.lower() == "true"
+            raise fail("Answer yes or no.", "हाँ या नहीं में बताइए।")
         case "choice":
             if text.lower() not in field.choices:
                 raise fail(f"Choose one of: {', '.join(field.choices)}.", "दिए गए विकल्पों में से चुनिए।")
@@ -81,5 +86,8 @@ def clean(field: FormField, raw: object, today: date) -> object:
 def mask(field: FormField, value: object) -> object:
     if not field.sensitive or value is None:
         return value
-    text = str(value)
+    return mask_text(str(value))
+
+
+def mask_text(text: str) -> str:
     return "X" * max(0, len(text) - 4) + text[-4:]

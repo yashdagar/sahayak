@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahayak.agents.applications import DbApplications
+from sahayak.agents.applications import Clock, DbApplications, system_clock
 from sahayak.agents.context import TurnContext
 from sahayak.agents.llm import LanguageModel
 from sahayak.agents.machine import StateMachine, TurnResult
@@ -138,8 +138,17 @@ def machine_of(request: Request) -> StateMachine:
     return machine
 
 
+def clock_of(request: Request) -> Clock:
+    clock: Clock = getattr(request.app.state, "clock", system_clock)
+    return clock
+
+
 def context_for(
-    session: AsyncSession, conversation: Conversation, user_id: str, text: str | None
+    session: AsyncSession,
+    conversation: Conversation,
+    user_id: str,
+    text: str | None,
+    clock: Clock = system_clock,
 ) -> TurnContext:
     stored = stored_state(conversation)
     return TurnContext(
@@ -149,7 +158,7 @@ def context_for(
         memory=stored.memory,
         session=stored.session,
         people=DbPeople(session, user_id),
-        applications=DbApplications(session, conversation.id, user_id),
+        applications=DbApplications(session, conversation.id, user_id, clock),
     )
 
 
@@ -164,7 +173,7 @@ async def create_conversation(
     session.add(conversation)
     await session.flush()
     checkpoint = ConversationCheckpoint(session, conversation)
-    ctx = context_for(session, conversation, user.id, None)
+    ctx = context_for(session, conversation, user.id, None, clock_of(request))
     await checkpoint.save(await machine.run(None, ctx), ctx)
     return EventsOut(conversation=summary(conversation), events=checkpoint.saved)
 
@@ -181,7 +190,7 @@ async def take_turn(
     machine = machine_of(request)
     current = stored_state(conversation)
     checkpoint = ConversationCheckpoint(session, conversation)
-    ctx = context_for(session, conversation, user.id, body.text)
+    ctx = context_for(session, conversation, user.id, body.text, clock_of(request))
     if body.action is not None:
         ctx.action = body.action.model_dump(exclude_none=True)
     if current.closed:

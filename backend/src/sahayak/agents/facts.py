@@ -22,7 +22,6 @@ class Checked:
 
 
 def _bases(token: str) -> int:
-    """Devanagari consonants and independent vowels: one per akshara, ignoring vowel signs."""
     return sum(1 for ch in token if "\u0904" <= ch <= "\u0939" or "\u0958" <= ch <= "\u0961")
 
 
@@ -33,7 +32,6 @@ def _is_letter(token: str) -> bool:
 
 
 def join_spelled(name: str) -> str:
-    """'क म ला देवी' -> 'कमला देवी', 'K A M L A Devi' -> 'Kamla Devi'. Initials ('R K') stay."""
     words: list[str] = []
     run: list[str] = []
 
@@ -99,6 +97,14 @@ def _value(spec: FieldDef, value: object) -> object | None:
         case FieldType.choice:
             allowed = {c.value for c in spec.choices}
             return value if isinstance(value, str) and value in allowed else None
+        case FieldType.date:
+            try:
+                day = date.fromisoformat(str(value).strip())
+            except ValueError:
+                return None
+            return day.isoformat() if day <= date.today() else None
+        case FieldType.phone | FieldType.account | FieldType.ifsc | FieldType.id_number:
+            return None
         case _:
             if not isinstance(value, str) or not value.strip():
                 return None
@@ -122,7 +128,6 @@ def _engine_ok(key: str, value: object) -> bool:
 
 
 def check_facts(raw: dict[str, Any], *, today: date | None = None) -> Checked:
-    """Keep the values the catalog allows. Keys must already have passed `key_problems`."""
     checked = Checked()
     for key, value in raw.items():
         if key in RESERVED:
@@ -146,6 +151,15 @@ def check_facts(raw: dict[str, Any], *, today: date | None = None) -> Checked:
             continue
         checked.facts[key] = clean
     return checked
+
+
+def spoken_facts(facts: dict[str, Any]) -> dict[str, Any]:
+    out = {}
+    for key, value in facts.items():
+        spec = catalog_field(key)
+        if spec is None or spec.storage == Storage.stored:
+            out[key] = value
+    return out
 
 
 def known_unknowns(keys: list[str]) -> list[str]:

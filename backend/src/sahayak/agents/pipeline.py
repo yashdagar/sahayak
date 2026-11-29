@@ -75,15 +75,12 @@ class ToolState(AgentState, ABC):
         return PromptView()
 
     def validate(self, call: Tool, ctx: TurnContext) -> list[str]:
-        """Problems with an allowed call (for example a fact key outside the catalog)."""
         return []
 
     def answer_tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
-        """The tools that carry an answer. A state with none is never rechecked."""
         return ()
 
     def goal(self, ctx: TurnContext) -> str:
-        """What this state is trying to learn, in a sentence, for the recheck."""
         return ""
 
     async def not_understood(self, ctx: TurnContext) -> None:
@@ -100,6 +97,9 @@ class ToolState(AgentState, ABC):
         return None
 
     def action_call(self, action: dict[str, Any], ctx: TurnContext) -> Tool | None:
+        return None
+
+    def read_by_code(self, ctx: TurnContext) -> str | None:
         return None
 
     async def handle(self, ctx: TurnContext) -> Transition:
@@ -178,6 +178,11 @@ class TurnPipeline:
         name = current or self.machine.initial
         state = self.machine.registry.get(name)
         listening = state if isinstance(state, ToolState) else None
+        if listening is not None and ctx.action is None and ctx.user_text:
+            kind = listening.read_by_code(ctx)
+            if kind is not None:
+                ctx.emit("input.masked", state=name, kinds=[kind])
+                return await self.run_call(current, ctx)
         heard = normalise(ctx.user_text, stt_confidence=stt_confidence)
         ctx.user_text = heard.text
         if heard.masked:
@@ -212,7 +217,6 @@ class TurnPipeline:
         )
 
     async def affirms(self, ctx: TurnContext) -> bool:
-        """The model said yes but the words hold no yes word: a second, narrow reading."""
         asked = ctx.session.last.en or ctx.session.last.hi
         prompt = (
             f'We asked a yes or no question: "{asked}"\n'
@@ -264,8 +268,6 @@ class TurnPipeline:
         speak(ctx, state, last.kind, (last.hi, last.en), last.expects, field=last.field)
 
     async def recheck(self, state: ToolState, ctx: TurnContext, first: Tool | None) -> Tool | None:
-        """A second look when the first pass found no answer: does the user's reply answer
-        what this state is trying to learn? The answer is used in the flow; otherwise `first`."""
         allowed: tuple[type[Tool], ...] = (*state.answer_tools(ctx), NoAnswer)
         said = ctx.session.last.en or ctx.session.last.hi
         preface = f"""A first reading found no answer in the user's reply. Read it again.

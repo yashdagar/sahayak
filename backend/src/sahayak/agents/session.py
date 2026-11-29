@@ -31,8 +31,14 @@ class Spoken(BaseModel):
 
 class Task(BaseModel):
     scheme_id: str
-    status: Literal["active", "waiting", "queued", "parked"]
+    status: Literal["active", "waiting", "queued", "parked", "done"]
     waiting_for: str | None = None
+
+
+class Consent(BaseModel):
+    form_hash: str
+    at: str
+    speaker: Literal["self", "relative"] = "self"
 
 
 class Saved(BaseModel):
@@ -69,7 +75,30 @@ class Session(BaseModel):
     misses: int = 0
     name_tries: int = 0
     return_to: str | None = None
+    queued_question: str | None = None
+    lang: Literal["hi", "en"] | None = None
+    consent: Consent | None = None
     last: Spoken = Field(default_factory=Spoken)
+    form_field: str | None = None
+    form_open: list[str] = Field(default_factory=list)
+    form_filled: list[str] = Field(default_factory=list)
+    reference: str | None = None
+    form_pending: dict[str, Any] = Field(default_factory=dict)
+    form_queued: dict[str, Any] = Field(default_factory=dict)
+    form_back: bool = False
+    form_tries: int = 0
+    account_check: bool = False
+    account_ok: bool = False
+    review_group: int | None = None
+    review_which: list[str] = Field(default_factory=list)
+    declare_item: int | None = None
+
+    def clear_form(self) -> None:
+        self.form_field, self.form_pending, self.form_queued = None, {}, {}
+        self.form_open, self.form_filled = [], []
+        self.form_back, self.form_tries = False, 0
+        self.account_check, self.account_ok = False, False
+        self.review_group, self.review_which, self.declare_item = None, [], None
 
     @property
     def other(self) -> bool:
@@ -100,6 +129,7 @@ class Session(BaseModel):
         self.tasks, self.scheme_options = [], []
         self.scheme_candidate, self.chosen_scheme, self.plan_step = None, None, None
         self.asking_also = []
+        self.clear_form()
 
     def restore(self, person_id: str) -> bool:
         saved = self.saved.pop(person_id, None)
@@ -131,7 +161,7 @@ class Stored(BaseModel):
     def phase(self) -> str:
         if self.state in CLOSED_STATES or self.state == "paused":
             return self.state
-        if self.state == "intake.readback" or (
+        if self.state in ("intake.readback", "form.readback") or (
             self.state == "subject.new" and self.session.pending
         ):
             return "readback"

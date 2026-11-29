@@ -139,3 +139,19 @@ async def test_after_the_anonymous_daily_budget_speech_is_unavailable(
     assert first.status_code == 200
     assert second.status_code == 503 and second.json()["code"] == "speech_unavailable"
     assert signed_in.status_code == 200
+
+
+async def test_a_line_with_a_personal_number_is_never_cached_or_logged(
+    make_client: MakeClient, log_lines: list[str]
+) -> None:
+    speech = FakeSpeech()
+    line = "मैंने समझा: मोबाइल नंबर 98765 43210, इस नंबर पर संदेश आएगा। क्या यह सही है?"
+    ctx = make_client(speech=speech)
+    async with ctx as client:
+        for _ in range(2):
+            await client.post("/api/speech/speak", json={"text": line, "language": "hi-IN"})
+        cached = await ctx.redis.keys("speech:tts:*")
+
+    assert len(speech.spoken) == 2
+    assert cached == []
+    assert not any("98765" in entry or "43210" in entry for entry in log_lines)

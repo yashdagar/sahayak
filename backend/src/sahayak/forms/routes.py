@@ -14,7 +14,13 @@ from sahayak.dialog.routes import EventOut, owned_conversation, record_events, s
 from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError
 from sahayak.forms.models import Application
-from sahayak.forms.start import active_application, open_application_for
+from sahayak.forms.start import (
+    cancel_active,
+    consent_to,
+    open_application_for,
+    require_active,
+    set_active_values,
+)
 
 router = APIRouter(prefix="/api/conversations/{conversation_id}/application", tags=["forms"])
 
@@ -59,13 +65,6 @@ def flow_error(exc: FlowError) -> JSONResponse:
     return JSONResponse(body, status_code=exc.status)
 
 
-async def _require_active(session: AsyncSession, conversation_id: str) -> Application:
-    application = await active_application(session, conversation_id)
-    if application is None:
-        raise FlowError(404, "There is no open application.", "कोई खुला आवेदन नहीं है।")
-    return application
-
-
 async def _save(
     session: AsyncSession,
     conversation_id: str,
@@ -75,8 +74,6 @@ async def _save(
     events: list[Event],
 ) -> ApplicationOut:
     conversation = await owned_conversation(session, conversation_id, user_id)
-    application.state = state.model_dump(mode="json")
-    application.status = state.status
     out = await record_events(session, conversation, events)
     return ApplicationOut(id=application.id, application=flow.snapshot(state), events=out)
 
@@ -89,13 +86,19 @@ async def start_application(
     session: SessionDep,
 ) -> ApplicationOut:
     conversation = await owned_conversation(session, conversation_id, user.id, lock=True)
+    stored = stored_state(conversation).session
+    person = stored.subject
+    names = {
+        "full_name_hi": (person.name_hi if person else None) or user.name,
+        "full_name_en": (person.name_en if person else None) or user.name,
+    }
     application, state, events = await open_application_for(
         session,
         conversation_id=conversation_id,
         user_id=user.id,
-        applicant_name=user.name,
-        confirmed=stored_state(conversation).session.confirmed,
+        confirmed=stored.confirmed,
         scheme_id=body.scheme_id,
+        names=names,
     )
     return await _save(session, conversation_id, user.id, application, state, events)
 
@@ -105,7 +108,7 @@ async def get_application(
     conversation_id: str, user: CurrentUser, session: SessionDep
 ) -> dict[str, Any]:
     await owned_conversation(session, conversation_id, user.id)
-    application = await _require_active(session, conversation_id)
+    application = await require_active(session, conversation_id)
     return flow.snapshot(ApplicationState.model_validate(application.state))
 
 
@@ -118,10 +121,9 @@ async def put_values(
     clock: ClockDep,
 ) -> ApplicationOut:
     await owned_conversation(session, conversation_id, user.id, lock=True)
-    application = await _require_active(session, conversation_id)
     today: date = clock().date()
-    state, events = flow.set_values(
-        ApplicationState.model_validate(application.state), body.values, today
+    application, state, events = await set_active_values(
+        session, conversation_id, body.values, today
     )
     return await _save(session, conversation_id, user.id, application, state, events)
 
@@ -135,10 +137,7 @@ async def give_consent(
     clock: ClockDep,
 ) -> ApplicationOut:
     await owned_conversation(session, conversation_id, user.id, lock=True)
-    application = await _require_active(session, conversation_id)
-    state, events = flow.consent(
-        ApplicationState.model_validate(application.state), body.agree, clock()
-    )
+    application, state, events = await consent_to(session, conversation_id, body.agree, clock())
     return await _save(session, conversation_id, user.id, application, state, events)
 
 
@@ -147,6 +146,5 @@ async def cancel_application(
     conversation_id: str, user: CurrentUser, session: SessionDep
 ) -> ApplicationOut:
     await owned_conversation(session, conversation_id, user.id, lock=True)
-    application = await _require_active(session, conversation_id)
-    state, events = flow.cancel(ApplicationState.model_validate(application.state))
+    application, state, events = await cancel_active(session, conversation_id)
     return await _save(session, conversation_id, user.id, application, state, events)

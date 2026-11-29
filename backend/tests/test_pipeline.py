@@ -1,7 +1,5 @@
 import json
-import logging
 import re
-from collections.abc import Iterator
 
 import pytest
 
@@ -19,7 +17,6 @@ from sahayak.agents.providers.chain import ProviderChain
 from sahayak.agents.session import Spoken
 from sahayak.agents.states import AgentState, StateRegistry, Transition
 from sahayak.agents.tools import Confirm, RecordFacts, Say, Tool
-from sahayak.core.logging import JsonFormatter
 from sahayak.dialog.understanding import UnderstandingUnavailable
 from tests.scripted import ScriptedModel, tool_call
 
@@ -83,25 +80,6 @@ def payloads(ctx: TurnContext) -> str:
 
 def model_input(model: ScriptedModel) -> str:
     return " ".join(m.content for call in model.calls for m in call)
-
-
-@pytest.fixture
-def log_lines() -> Iterator[list[str]]:
-    lines: list[str] = []
-
-    class Collect(logging.Handler):
-        def emit(self, record: logging.LogRecord) -> None:
-            lines.append(self.format(record))
-
-    handler = Collect()
-    handler.setFormatter(JsonFormatter())
-    root = logging.getLogger("sahayak")
-    root.addHandler(handler)
-    previous = root.level
-    root.setLevel(logging.DEBUG)
-    yield lines
-    root.removeHandler(handler)
-    root.setLevel(previous)
 
 
 async def test_a_disallowed_tool_is_rejected_retried_and_never_executed() -> None:

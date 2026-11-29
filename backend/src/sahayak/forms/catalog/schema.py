@@ -57,6 +57,7 @@ class FieldDef(BaseModel):
     proof_en: str | None = None
     min: float | None = None
     max: float | None = None
+    same_as: str | None = None
 
     @model_validator(mode="after")
     def choices_match_type(self) -> "FieldDef":
@@ -142,6 +143,9 @@ class Catalog(BaseModel):
             missing = [k for k in form.field_keys() if k not in self.fields]
             if missing:
                 raise ValueError(f"{form.id} uses unknown fields: {missing}")
+        for spec in self.fields.values():
+            if spec.same_as and spec.same_as not in self.fields:
+                raise ValueError(f"{spec.key}: same_as {spec.same_as} is not a field")
         return self
 
 

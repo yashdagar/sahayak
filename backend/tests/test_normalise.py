@@ -26,8 +26,8 @@ def test_a_spoken_aadhaar_number_is_masked_in_any_spacing(spoken: str) -> None:
     assert not TWELVE_DIGITS.search(heard.text)
 
 
-def test_a_ten_digit_mobile_number_is_kept() -> None:
-    heard = normalise("mobile 9876543210")
+def test_a_long_number_that_is_not_aadhaar_is_masked_as_a_number() -> None:
+    heard = normalise("mobile 98765 43210, khata 12345678901, ifsc SBIN0001234, umar 64")
 
-    assert heard.text == "mobile 9876543210"
-    assert heard.masked == ()
+    assert heard.text == "mobile [number], khata [number], ifsc [ifsc], umar 64"
+    assert heard.masked == (Masked.number, Masked.ifsc)
