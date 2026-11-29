@@ -116,21 +116,13 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                 HeardLine(text: said.text),
               if (thinking) const _Thinking(),
               if (current != null && !busy && !listening)
-                if (current.input?.isDocument == true && current.expects == 'document')
-                  DocumentCard(
-                    spec: current.input!,
-                    language: language,
-                    onSample: () => unawaited(
-                      ref
-                          .read(conversationControllerProvider.notifier)
-                          .shareSample(current.input!.doc),
-                    ),
-                    onNone: () => _send(l.documentNone),
-                  )
-                else if (current.input?.isCaptcha == true)
-                  CaptchaCard(imageUrl: current.input!.imageUrl)
-                else
-                  QuickAnswers(line: current, onAnswer: _send),
+                _InputArea(
+                  line: current,
+                  language: language,
+                  onAnswer: _send,
+                  onSample: (doc) =>
+                      unawaited(ref.read(conversationControllerProvider.notifier).shareSample(doc)),
+                ),
               if (current != null && current.options.isNotEmpty && !busy && !listening)
                 ChoiceList(
                   options: current.options,
@@ -448,6 +440,37 @@ class _Notice extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _InputArea extends StatelessWidget {
+  const _InputArea({
+    required this.line,
+    required this.language,
+    required this.onAnswer,
+    required this.onSample,
+  });
+
+  final ChatLine line;
+  final String language;
+  final ValueChanged<String> onAnswer;
+  final ValueChanged<String> onSample;
+
+  @override
+  Widget build(BuildContext context) {
+    final input = line.input;
+    if (input != null && input.isDocument && line.expects == 'document') {
+      return DocumentCard(
+        spec: input,
+        language: language,
+        onSample: () => onSample(input.doc),
+        onNone: () => onAnswer(AppLocalizations.of(context).documentNone),
+      );
+    }
+    if (input != null && input.isCaptcha) {
+      return CaptchaCard(imageUrl: input.imageUrl, step: line.seq ?? 0);
+    }
+    return QuickAnswers(line: line, onAnswer: onAnswer);
+  }
 }
 
 class _TypeInstead extends StatelessWidget {

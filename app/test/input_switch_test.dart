@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahayak/core/language/language.dart';
+import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/conversation/presentation/input_cards.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahayak/features/conversation/data/conversation_models.dart';
 
@@ -130,8 +135,6 @@ void main() {
     expect(find.text('Income certificate'), findsWidgets);
     expect(find.text('Page goes here'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
-    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
     await settle(tester);
 
@@ -174,5 +177,108 @@ void main() {
     await settle(tester);
 
     expect(chat.turns, ['k7Pq']);
+  });
+
+  testWidgets('the document buttons stay above the voice panel on a small phone', (tester) async {
+    await openChat(
+      tester,
+      conversations: asking({
+        'expects': 'document',
+        'input': {
+          'doc': 'income_certificate',
+          'label_hi': 'आय प्रमाण पत्र',
+          'label_en': 'Income certificate',
+          'outline': 'page',
+        },
+      }),
+    );
+    tester.view.physicalSize = const Size(480, 852);
+    tester.view.devicePixelRatio = 1.5;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(OutlinedButton, 'I do not have it'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.widgetWithText(FilledButton, 'Use a sample'), findsOneWidget);
+  });
+
+  testWidgets('the document question works in Hindi', (tester) async {
+    final (_, chat, _, _) = await openChat(
+      tester,
+      language: AppLanguage.hi,
+      conversations: asking({
+        'expects': 'document',
+        'input': {'doc': 'ration_card', 'label_hi': 'राशन कार्ड', 'label_en': 'Ration card'},
+      }),
+    );
+
+    expect(find.text('नमूना इस्तेमाल करें'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'मेरे पास नहीं है'));
+    await settle(tester);
+
+    expect(chat.turns, ['मेरे पास नहीं है']);
+  });
+
+  testWidgets('the sample button goes away while the document is being sent', (tester) async {
+    final conversations = asking({
+      'expects': 'document',
+      'input': {'doc': 'ration_card', 'label_hi': 'राशन कार्ड', 'label_en': 'Ration card'},
+    });
+    final (_, chat, _, _) = await openChat(tester, conversations: conversations);
+    chat.sampleHold = Completer<void>();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
+    await tester.pump();
+    expect(find.widgetWithText(FilledButton, 'Use a sample'), findsNothing);
+    chat.sampleHold!.complete();
+    await settle(tester);
+
+    expect(chat.samples, ['ration_card']);
+  });
+
+  testWidgets('a sample that fails to send says so and keeps the question', (tester) async {
+    final conversations = asking({
+      'expects': 'document',
+      'input': {'doc': 'ration_card', 'label_hi': 'राशन कार्ड', 'label_en': 'Ration card'},
+    });
+    final (_, chat, speaker, _) = await openChat(tester, conversations: conversations);
+    chat.failNext = const ApiException(ApiProblem.unknown, status: 500);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
+    await settle(tester);
+
+    expect(speaker.spoken.last, 'Sorry, that did not go through. Please try again.');
+    expect(find.widgetWithText(FilledButton, 'Use a sample'), findsOneWidget);
+  });
+
+  test('a captcha picture on the API host is allowed and a foreign http one is not', () {
+    expect(
+      resolveCaptchaUrl('/api/captcha.png', 'https://api.example.com'),
+      'https://api.example.com/api/captcha.png',
+    );
+    expect(
+      resolveCaptchaUrl('https://other.example.com/c.png', 'https://api.example.com'),
+      'https://other.example.com/c.png',
+    );
+    expect(resolveCaptchaUrl('http://other.example.com/c.png', 'https://api.example.com'), isNull);
+    expect(
+      resolveCaptchaUrl('http://localhost:8000/c.png', 'http://localhost:8000'),
+      'http://localhost:8000/c.png',
+    );
+    expect(resolveCaptchaUrl('', 'https://api.example.com'), isNull);
+  });
+
+  test('a captcha path without a leading slash stays on the API host', () {
+    expect(
+      resolveCaptchaUrl('captcha/x.png', 'https://api.example.com'),
+      'https://api.example.com/captcha/x.png',
+    );
   });
 }
