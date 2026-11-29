@@ -78,3 +78,13 @@ async def test_e_subject_06_stored_details_are_not_spoken_or_sent_before_confirm
     system = t.model.calls[-1][0].content
     assert "KNOWN FACTS: none yet" in system
     assert "SESSION IS FOR: not chosen yet" in system
+
+
+async def test_a_name_the_user_never_said_is_not_taken_from_an_answer_to_something_else() -> None:
+    t = await started(people=[])
+    await t.turn(YES)
+    await t.turn(name("रामवती", "Ramwati"), text="nahi, koi pension nahi milti")
+
+    assert t.state == "subject.new"
+    assert t.session.pending == {}
+    assert t.of_type("guard.rejected")[-1].payload["problems"] == ["the name was not said"]

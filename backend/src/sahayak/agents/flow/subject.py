@@ -13,6 +13,7 @@ from sahayak.agents.speech import line, profile_changed, speak
 from sahayak.agents.states import AgentState, Transition
 from sahayak.agents.templates import Line, join, pair
 from sahayak.agents.tools import Confirm, PickPerson, RecordFacts, Say, SwitchIntent, Tool
+from sahayak.documents.names import appears_in
 
 RELATIONS = ("mother", "father", "spouse", "son", "daughter", "other")
 RELATION_WORDS = {
@@ -280,6 +281,10 @@ Never guess gender or marital status from a name. A relation said with no name
             names = {k: checked.facts[k] for k in NAME_KEYS if k in checked.facts}
             s.queued.update({k: v for k, v in checked.facts.items() if k not in NAME_KEYS})
             if len(names) < len(NAME_KEYS):
+                return await self.miss(ctx, None)
+            heard = ctx.user_text
+            if heard and not appears_in(str(names["full_name_en"]), heard):
+                ctx.emit("guard.rejected", state=self.name, problems=["the name was not said"])
                 return await self.miss(ctx, None)
             if s.pending and same_name(names, s.pending):
                 # The name read back again is not a correction: a yes confirms it.

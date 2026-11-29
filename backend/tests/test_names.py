@@ -1,6 +1,6 @@
 import pytest
 
-from sahayak.documents.names import same_person, transliterate
+from sahayak.documents.names import appears_in, same_person, transliterate
 
 
 @pytest.mark.parametrize(
@@ -30,3 +30,28 @@ def test_e_check_04_a_different_person_does_not_match(a: str, b: str) -> None:
 def test_hindi_names_are_written_in_latin_letters_without_the_trailing_a() -> None:
     assert transliterate("कमला") == "kamala"
     assert transliterate("राम") == "ram"
+
+
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("Kamla Devi", "mera naam Kamla Devi hai"),
+        ("Kamla Devi", "मेरा नाम कमला देवी है"),
+        ("Kamla Devi", "K A M L A"),
+        ("Ramesh Yadav", "रमेश"),
+    ],
+)
+def test_a_name_said_by_the_person_is_found_in_their_words(name: str, said: str) -> None:
+    assert appears_in(name, said)
+
+
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("Ramwati", "nahi, koi pension nahi milti"),
+        ("Kamla Devi", "haan theek hai"),
+        ("Sunita", "meri umar chausath saal hai"),
+    ],
+)
+def test_a_name_the_model_made_up_is_not_found_in_the_words(name: str, said: str) -> None:
+    assert not appears_in(name, said)

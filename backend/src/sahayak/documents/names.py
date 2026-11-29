@@ -129,3 +129,18 @@ def same_person(a: str, b: str) -> bool:
     if set(left) <= set(right) or set(right) <= set(left):
         return True
     return SequenceMatcher(None, " ".join(left), " ".join(right)).ratio() >= THRESHOLD
+
+
+def appears_in(name: str, text: str) -> bool:
+    """Whether a name the model returned can be found in the words the person said."""
+    spoken = _fold(text)
+    glued = spoken.replace(" ", "")
+    words = spoken.split()
+    for token in tokens(name):
+        if len(token) < 2:
+            continue
+        if token in glued:
+            return True
+        if any(SequenceMatcher(None, token, w).ratio() >= 0.75 for w in words):
+            return True
+    return False
