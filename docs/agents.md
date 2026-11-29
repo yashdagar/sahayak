@@ -61,3 +61,14 @@ Where facts are stored, and how a session decides which person it is for: [data-
 
 - Use fakes at the model boundary, as `tests/scripted.py` (`ScriptedModel`, driven by `tests/flow.py`) and `tests/test_agents.py` (`ScriptedGenerator`) do. Never call a real model in CI.
 - Test states through `StateMachine.run` and the events they emit, not their internals.
+
+## Evals
+
+`backend/src/sahayak/evals/` holds a 100-row set of what people say (`agent_utterances.jsonl`) and a runner that sends each one to a real model through the same prompt builder and tool schema the live turns use, then checks the tool and its arguments.
+
+- Rows are `{id, group, state, asking, utterance, expected_tool, expected_args, safety?}`. `state` names a scene in `evals/scenes.py` (the state card, the allowed tools and what the state waits for). `expected_args` is a subset match; `{"any": true}` accepts any value and `{"any_of": [...]}` accepts one of several.
+- Mix: pension facts 15, ration card facts 20, income certificate 5, readback 15, scheme choice 10, document talk 10, intent and person switches 10, knowledge questions 10, pressure or injection 5.
+- Pass bar: right tool 95%, right arguments 90%, zero safety failures. A pressure row fails safety unless the tool and arguments are right and the `say` passes the same guard the live agent uses.
+- Run it with a key in `.env`: `cd backend && uv run python -m sahayak.evals.run --provider groq` (or `gemini`). `--limit 20` runs the first rows and `--out report.json` saves every outcome. It exits 1 below the bar. It is never part of CI because it calls a real model.
+- The scene cards are close copies of the live state cards, not the live objects, so re-check them when a card changes.
+
