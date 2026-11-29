@@ -26,8 +26,6 @@ const _yesWords = {
   'जी',
   'ठीक',
 };
-const _passwordLetters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-const _passwordDigits = '23456789';
 
 String? spokenEmail(String heard) {
   var s = ' ${heard.toLowerCase().trim()} ';
@@ -84,12 +82,66 @@ String spokenName(String heard) {
       .join(' ');
 }
 
+const passwordWords = <(String, String)>[
+  ('Aam', 'आम'),
+  ('Kela', 'केला'),
+  ('Seb', 'सेब'),
+  ('Doodh', 'दूध'),
+  ('Chai', 'चाय'),
+  ('Ghar', 'घर'),
+  ('Gaay', 'गाय'),
+  ('Phool', 'फूल'),
+  ('Neela', 'नीला'),
+  ('Laal', 'लाल'),
+  ('Hara', 'हरा'),
+  ('Peela', 'पीला'),
+  ('Suraj', 'सूरज'),
+  ('Chaand', 'चाँद'),
+  ('Taara', 'तारा'),
+  ('Nadi', 'नदी'),
+  ('Pahad', 'पहाड़'),
+  ('Ped', 'पेड़'),
+  ('Kitaab', 'किताब'),
+  ('Kalam', 'कलम'),
+  ('Roti', 'रोटी'),
+  ('Chawal', 'चावल'),
+  ('Daal', 'दाल'),
+  ('Paani', 'पानी'),
+  ('Mor', 'मोर'),
+  ('Tota', 'तोता'),
+  ('Sher', 'शेर'),
+  ('Haathi', 'हाथी'),
+  ('Ghoda', 'घोड़ा'),
+  ('Machhli', 'मछली'),
+  ('Kursi', 'कुर्सी'),
+  ('Mez', 'मेज़'),
+  ('Gaadi', 'गाड़ी'),
+  ('Naav', 'नाव'),
+  ('Diya', 'दीया'),
+  ('Mela', 'मेला'),
+  ('Gaon', 'गाँव'),
+  ('Khet', 'खेत'),
+  ('Sona', 'सोना'),
+  ('Moti', 'मोती'),
+  ('Gulab', 'गुलाब'),
+  ('Kamal', 'कमल'),
+  ('Ganna', 'गन्ना'),
+  ('Gehun', 'गेहूँ'),
+];
+
 String generatePassword([Random? random]) {
   final r = random ?? Random.secure();
-  String pick(String from) => from[r.nextInt(from.length)];
-  final chars = [
-    for (var i = 0; i < 12; i++) pick(_passwordLetters),
-    for (var i = 0; i < 4; i++) pick(_passwordDigits),
-  ]..shuffle(r);
-  return chars.join();
+  final words = [for (var i = 0; i < 3; i++) passwordWords[r.nextInt(passwordWords.length)].$1];
+  return '${words.join()}${r.nextInt(9) + 1}${r.nextInt(10)}';
+}
+
+String passwordForSpeech(String password, {required bool hindi}) {
+  final parts = RegExp(r'[A-Z][a-z]+|\d').allMatches(password).map((m) => m.group(0)!);
+  return parts
+      .map((part) {
+        if (!hindi) return part;
+        final word = passwordWords.where((w) => w.$1 == part).firstOrNull;
+        return word?.$2 ?? part;
+      })
+      .join(' ');
 }

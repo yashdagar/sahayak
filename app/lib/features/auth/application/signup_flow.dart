@@ -107,14 +107,24 @@ class SignupFlow extends Notifier<SignupState> {
       unawaited(_levels?.cancel());
       unawaited(speaker.stop());
     });
-    return const SignupState();
+    return SignupState(handsFree: ref.read(handsFreeProvider));
   }
 
   void attach(AppLocalizations l) => _l = l;
 
+  void start() {
+    if (state.handsFree && !state.speaking) unawaited(_ask());
+  }
+
+  bool get _both => state.step == SignupStep.name && state.confirming && state.email.isNotEmpty;
+
   String question(AppLocalizations l, {bool spoken = false}) {
     final s = state;
     final asked = switch (s.step) {
+      SignupStep.name when _both => l.voiceDetailsCheck(
+        s.name,
+        spoken ? spelledEmail(s.email) : s.email,
+      ),
       SignupStep.name => s.confirming ? l.voiceNameCheck(s.name) : l.voiceAskName,
       SignupStep.email =>
         s.confirming
@@ -152,12 +162,16 @@ class SignupFlow extends Notifier<SignupState> {
   Future<void> no() => _answer(_l?.valueNo ?? 'no', typed: true, yesNo: false);
 
   Future<void> makePassword() async {
+    final l = _l;
+    final password = generatePassword();
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    final spoken = passwordForSpeech(password, hindi: language == AppLanguage.hi);
     state = state.copyWith(
-      password: generatePassword(),
+      password: password,
       passwordMade: true,
       step: SignupStep.create,
       heard: () => null,
-      hint: () => null,
+      hint: () => l?.signupPasswordMade(spoken),
     );
     await _ask();
   }
@@ -193,6 +207,7 @@ class SignupFlow extends Notifier<SignupState> {
   }
 
   String _askOf(SignupState s) => switch (s.step) {
+    SignupStep.name when _both => 'confirm_details',
     SignupStep.name => s.confirming ? 'confirm_name' : 'name',
     SignupStep.email => s.confirming ? 'confirm_email' : 'email',
     _ => 'yes_no',
@@ -247,11 +262,11 @@ class SignupFlow extends Notifier<SignupState> {
       case (SignupStep.name || SignupStep.email, _, Reading.result):
         return _fill(l, s, reading.fields, typed: typed, unclear: unclear);
       case (SignupStep.name, true, Reading.yes):
-        return _next(SignupStep.email);
+        return _next(s.email.isNotEmpty ? SignupStep.password : SignupStep.email);
       case (SignupStep.email, true, Reading.yes):
         return _next(SignupStep.password);
       case (SignupStep.name, true, Reading.no):
-        state = state.copyWith(name: '', confirming: false);
+        state = state.copyWith(name: '', email: '', confirming: false);
         return _ask();
       case (SignupStep.email, true, Reading.no):
         state = state.copyWith(email: '', confirming: false);
@@ -307,12 +322,16 @@ class SignupFlow extends Notifier<SignupState> {
         ApiProblem.weakPassword => SignupStep.password,
         _ => null,
       };
+      final l = _l;
       state = state.copyWith(
         busy: false,
         error: () => e,
         step: back,
         confirming: back == null ? null : false,
+        email: back == SignupStep.email ? '' : null,
+        hint: () => l == null ? null : e.message(l),
       );
+      await _ask();
       return;
     }
     if (ref.mounted) state = state.copyWith(busy: false);

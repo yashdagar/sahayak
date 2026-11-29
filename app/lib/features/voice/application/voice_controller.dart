@@ -84,6 +84,17 @@ final microphoneProvider = Provider<Microphone>((ref) {
 
 final voiceConfigProvider = Provider<VoiceConfig>((_) => const VoiceConfig());
 
+final handsFreeProvider = NotifierProvider<HandsFree, bool>(HandsFree.new);
+
+class HandsFree extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void on() => state = true;
+
+  void off() => state = false;
+}
+
 final voiceControllerProvider = NotifierProvider<VoiceController, VoiceState>(VoiceController.new);
 
 class VoiceController extends Notifier<VoiceState> {
@@ -132,6 +143,7 @@ class VoiceController extends Notifier<VoiceState> {
 
   Future<void> startListening() async {
     if (!state.canListen) return;
+    ref.read(handsFreeProvider.notifier).on();
     _go(VoicePhase.listening);
     _levels = _mic.levels.listen(_onLevel);
     _partials = _mic.partials.listen(_onPartial);

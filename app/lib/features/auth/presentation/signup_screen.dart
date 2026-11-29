@@ -36,6 +36,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   void initState() {
     super.initState();
     _input.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(signupFlowProvider.notifier).start();
+    });
   }
 
   @override

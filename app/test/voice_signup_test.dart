@@ -43,13 +43,21 @@ void main() {
     for (var seed = 0; seed < 50; seed++) {
       final password = generatePassword(Random(seed));
       expect(passwordChecks(password, 'kamla@gmail.com').every((c) => c.met), isTrue);
-      expect(password.length, 16);
     }
   });
 
-  testWidgets('a name and email said together fill both and the email is only read back', (
-    tester,
-  ) async {
+  test('a made password is read aloud as three words and two digits', () {
+    final password = generatePassword(Random(7));
+    final english = passwordForSpeech(password, hindi: false).split(' ');
+    final hindi = passwordForSpeech(password, hindi: true).split(' ');
+
+    expect(english.join(), password);
+    expect(english.where((p) => RegExp(r'^[A-Z][a-z]+$').hasMatch(p)), hasLength(3));
+    expect(english.where((p) => RegExp(r'^\d$').hasMatch(p)), hasLength(2));
+    expect(hindi.take(3).every((w) => passwordWords.any((p) => p.$2 == w)), isTrue);
+  });
+
+  testWidgets('a name and email said together are read back in one question', (tester) async {
     final (api, mic, speaker) = await openSignup(tester);
     api.readings.addAll(const [
       Understood(
@@ -62,10 +70,14 @@ void main() {
 
     await tapMic(tester);
     await say(tester, mic, 'mera naam kamla devi hai, email kamla at gmail dot com');
+    expect(
+      speaker.spoken.last,
+      'Your name is Kamla Devi and your email is k a m l a at gmail dot com. Is that right?',
+    );
     await say(tester, mic, 'haan');
 
-    expect(speaker.spoken.last, 'Your email is k a m l a at gmail dot com. Is that right?');
-    expect(find.text('Step 2 of 4'), findsOneWidget);
+    expect(speaker.spoken.last, startsWith('Shall I make a safe password for you?'));
+    expect(find.text('Step 3 of 4'), findsOneWidget);
   });
 
   testWidgets('after one tap the whole account is made by voice alone', (tester) async {
@@ -80,7 +92,8 @@ void main() {
     await say(tester, mic, 'haan');
     expect(speaker.spoken.last, startsWith('Shall I make a safe password for you?'));
     await say(tester, mic, 'haan');
-    expect(speaker.spoken.last, 'All set. Shall I create the account for Kamla Devi?');
+    expect(speaker.spoken.last, startsWith('I made your password: '));
+    expect(speaker.spoken.last, endsWith('All set. Shall I create the account for Kamla Devi?'));
     await say(tester, mic, 'haan');
     await tester.pumpAndSettle();
 

@@ -163,6 +163,17 @@
       }
     }
   },
+  "voiceDetailsCheck": "Your name is {name} and your email is {email}. Is that right?",
+  "@voiceDetailsCheck": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "voiceSayAgain": "Sorry, please say it again.",
   "voiceYesNo": "Please say yes or no.",
   "signupOffTopic": "Let us finish making your account first.",
@@ -180,6 +191,14 @@
   },
   "signupPasswordAsk": "Shall I make a safe password for you? This phone will save it, so you never need to type it. You can also type your own below.",
   "signupPasswordOwn": "All right.",
+  "signupPasswordMade": "I made your password: {password}. This phone will remember it. Keep it in mind if you use another phone.",
+  "@signupPasswordMade": {
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
   "signupMakePassword": "Make one for me",
   "signupCreateAsk": "All set. Shall I create the account for {name}?",
   "@signupCreateAsk": {
