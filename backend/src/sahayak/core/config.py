@@ -2,7 +2,7 @@ import secrets
 from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,10 +60,15 @@ class Settings(BaseSettings):
                 query.append((key, item))
         return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
 
-    @field_validator("jwt_secret")
-    @classmethod
-    def strong_secret(cls, value: str) -> str:
-        return value if len(value) >= 32 else secrets.token_urlsafe(48)
+    @model_validator(mode="after")
+    def strong_secret(self) -> "Settings":
+        given = "jwt_secret" in self.model_fields_set
+        if given and len(self.jwt_secret) >= 32:
+            return self
+        if self.environment == "production":
+            raise ValueError("JWT_SECRET must be set to at least 32 characters in production.")
+        self.jwt_secret = secrets.token_urlsafe(48)
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

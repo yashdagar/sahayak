@@ -1,4 +1,6 @@
 import httpx
+import pytest
+from pydantic import ValidationError
 
 from tests.conftest import MakeClient, signup
 
@@ -49,9 +51,22 @@ async def test_cors_allows_only_configured_origins(make_client: MakeClient) -> N
     assert "access-control-allow-origin" not in blocked.headers
 
 
-def test_a_missing_or_short_jwt_secret_is_replaced_with_a_strong_one() -> None:
+def test_outside_production_a_short_jwt_secret_is_replaced_with_a_strong_one() -> None:
     from sahayak.core.config import Settings
 
     settings = Settings(_env_file=None, jwt_secret="")
 
     assert len(settings.jwt_secret) >= 32
+
+
+@pytest.mark.parametrize("secret", [None, "too-short"])
+def test_production_refuses_to_start_without_a_strong_jwt_secret(
+    secret: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sahayak.core.config import Settings
+
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    given = {} if secret is None else {"jwt_secret": secret}
+
+    with pytest.raises(ValidationError, match="JWT_SECRET"):
+        Settings(_env_file=None, environment="production", **given)
