@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     sarvam_pace: float = 0.9
     speech_rate_limit: int = 60
     speech_cache_daily_bytes: int = 64 * 1024 * 1024
+    widow_age_max: int | None = None
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None
