@@ -37,6 +37,7 @@ from sahayak.forms.resume import router as resume_router
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
 from sahayak.portal.mock import MockPortal
+from sahayak.portal.routes import conversation_router as portal_conversation_router
 from sahayak.portal.routes import router as portal_router
 from sahayak.speech.routes import router as speech_router
 from sahayak.speech.sarvam import SarvamSpeech, Speech, SpeechUnavailable
@@ -94,7 +95,7 @@ def create_app(
     app.state.speech = speech or default_speech(settings)
     app.state.mailer = mailer or default_mailer(settings)
     app.state.machine = build_machine()
-    app.state.portal = MockPortal(settings.portal_mock_step_seconds)
+    app.state.portal = MockPortal(settings.portal_mock_step_seconds, settings.portal_mock_down)
 
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GlobalRateLimitMiddleware)
@@ -170,6 +171,7 @@ def create_app(
     app.include_router(mine_router)
     app.include_router(portal_router)
     app.include_router(documents_router)
+    app.include_router(portal_conversation_router)
     app.include_router(speech_router)
     return app
 

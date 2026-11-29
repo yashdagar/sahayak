@@ -1,7 +1,6 @@
 import hashlib
 import json
-import secrets
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
@@ -12,12 +11,7 @@ from sahayak.dialog.events import Event
 from sahayak.forms.catalog.schema import load_catalog
 from sahayak.forms.definitions import FORMS, FormSpec
 from sahayak.forms.validation import FieldError, clean, mask
-
-CodeMaker = Callable[[], str]
-
-
-def random_code() -> str:
-    return f"{secrets.randbelow(1_000_000):06d}"
+from sahayak.portal.mock import reference_for
 
 
 class Status(StrEnum):
@@ -233,7 +227,6 @@ def consent(
     state: ApplicationState,
     agree: bool,
     now: datetime,
-    make_reference: CodeMaker = random_code,
     speaker: str = "self",
 ) -> tuple[ApplicationState, list[Event]]:
     _require(state, Status.review)
@@ -243,7 +236,7 @@ def consent(
     digest = form_hash(next_state)
     next_state.consent = Consent(form_hash=digest, at=now, speaker=speaker)
     next_state.status = Status.submitted
-    next_state.reference = f"SHY-{now:%y%m%d}-{make_reference()}"
+    next_state.reference = reference_for(digest, now)
     return next_state, [
         Event(
             type="form.consented",

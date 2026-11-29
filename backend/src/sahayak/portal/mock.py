@@ -1,7 +1,15 @@
 import hashlib
 from datetime import datetime, timedelta
 
-from sahayak.portal.adapter import Captcha, Filed, Receipt, Step, Submission, Timeline
+from sahayak.portal.adapter import (
+    Captcha,
+    Filed,
+    PortalUnavailable,
+    Receipt,
+    Step,
+    Submission,
+    Timeline,
+)
 
 PENSION_STEPS = (
     ("submitted", "Submitted", "जमा हुआ"),
@@ -26,10 +34,13 @@ def reference_for(form_hash: str, now: datetime) -> str:
 class MockPortal:
     """A stand-in for the real portals: a fixed timeline that moves on by the clock."""
 
-    def __init__(self, step_seconds: float = 45.0) -> None:
+    def __init__(self, step_seconds: float = 45.0, down: bool = False) -> None:
         self.step = timedelta(seconds=step_seconds)
+        self.down = down
 
     async def submit(self, submission: Submission, now: datetime) -> Receipt:
+        if self.down:
+            raise PortalUnavailable("The portal is not reachable.")
         return Receipt(
             reference=reference_for(submission.form_hash, now), submitted_at=now, simulated=True
         )
