@@ -11,6 +11,10 @@ import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/language/language.dart';
 import '../../conversation/application/conversation_controller.dart';
+import '../../voice/application/voice_controller.dart';
+import '../../voice/presentation/voice_panel.dart';
+import '../application/voice_signup.dart';
+import '../application/auth_controller.dart';
 import '../../voice/data/speaker.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../language/language_screen.dart';
@@ -63,9 +67,61 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     unawaited(context.push(route));
   }
 
+  void _onVoice(VoiceState? previous, VoiceState next) {
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (next.phase == VoicePhase.listening && previous?.phase != VoicePhase.listening) {
+      unawaited(_speaker.stop());
+      return;
+    }
+    if (next.phase != VoicePhase.processing || previous?.phase == VoicePhase.processing) return;
+    ref.read(voiceControllerProvider.notifier).finishProcessing();
+    unawaited(_choose(next.heard?.transcript?.trim() ?? ''));
+  }
+
+  Future<void> _choose(String said) async {
+    final l = AppLocalizations.of(context);
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    String? picked;
+    if (said.isNotEmpty) {
+      try {
+        final reading = await ref
+            .read(authApiProvider)
+            .understand(
+              ask: 'start',
+              question: l.welcomeSpoken,
+              heard: said,
+              language: language.name,
+            )
+            .timeout(const Duration(seconds: 6));
+        picked = reading.result;
+      } on Object {
+        picked = spokenStart(said);
+      }
+    }
+    if (!mounted) return;
+    switch (picked) {
+      case 'signup':
+        return _leave('/signup');
+      case 'login':
+        return _leave('/login');
+    }
+    _speaking = true;
+    try {
+      await _speaker.speak(l.welcomeVoiceChoice, language: language.speechLocale);
+    } on Object {
+      if (!mounted) return;
+    }
+    _speaking = false;
+    await Future<void>.delayed(echoSettle);
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    final voice = ref.read(voiceControllerProvider.notifier);
+    if (ref.read(voiceControllerProvider).canListen) await voice.startListening();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    ref.listen(voiceControllerProvider, _onVoice);
     return Listener(
       onPointerDown: (_) {
         if (!_heard && !_speaking) unawaited(_greet());
@@ -114,7 +170,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       l.welcomeBody,
                       style: AppText.body.copyWith(color: AppColors.textSecondary),
                     ),
-                    const SizedBox(height: AppSpace.xl),
+                    const SizedBox(height: AppSpace.lg),
+                    const VoicePanel(compact: true),
+                    const SizedBox(height: AppSpace.lg),
                     AppButton(label: l.createAccount, onPressed: () => _leave('/signup')),
                     const SizedBox(height: AppSpace.sm),
                     AppButton.secondary(

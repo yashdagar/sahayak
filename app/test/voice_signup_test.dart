@@ -20,6 +20,7 @@ Future<(FakeAuthApi, FakeMicrophone, FakeSpeaker)> openSignup(WidgetTester teste
   final mic = FakeMicrophone();
   final speaker = FakeSpeaker();
   final (api, _) = await pumpApp(tester, mic: mic, speaker: speaker);
+  await tester.ensureVisible(find.text('Create account').last);
   await tester.tap(find.text('Create account').last);
   await tester.pumpAndSettle();
   return (api, mic, speaker);

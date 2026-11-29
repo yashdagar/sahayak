@@ -7,7 +7,7 @@
   "back": "Back",
   "welcomeHeadline": "Speak. We fill the form.",
   "welcomeBody": "Sahayak finds the welfare schemes you qualify for and applies with you, by voice, in Hindi, Awadhi or Bhojpuri.",
-  "welcomeSpoken": "Namaste! I am Sahayak. I find the government schemes you can get, and fill in their forms with you. To begin, tap \"Create account\". If you already have one, tap \"I already have an account\".",
+  "welcomeSpoken": "Namaste! I am Sahayak. I find the government schemes you can get, and fill in their forms with you. Tap the mic and say \"new account\". If you already have one, say \"I have an account\".",
   "createAccount": "Create account",
   "haveAccountButton": "I already have an account",
   "welcomePrivacy": "Free to use. Your details stay private.",
@@ -174,6 +174,11 @@
       }
     }
   },
+  "welcomeVoiceChoice": "Please say \"new account\", or \"I have an account\".",
+  "loginVoiceAskEmail": "Say the email of your account, like kamla at gmail dot com.",
+  "loginVoiceAskPassword": "Now say your password: the three words and two numbers.",
+  "loginVoicePasswordAgain": "I did not catch the password. Please say the three words and two numbers again, slowly.",
+  "loginVoiceWrong": "That password does not match this email.",
   "voiceSayAgain": "Sorry, please say it again.",
   "voiceYesNo": "Please say yes or no.",
   "signupOffTopic": "Let us finish making your account first.",

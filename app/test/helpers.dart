@@ -96,6 +96,7 @@ class FakeAuthApi implements AuthApi {
   Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
 
   final readings = <Understood>[];
+  final understood = <String>[];
 
   @override
   Future<Understood> understand({
@@ -104,6 +105,7 @@ class FakeAuthApi implements AuthApi {
     required String heard,
     required String language,
   }) async {
+    understood.add(heard);
     if (readings.isEmpty) {
       throw const ApiException(ApiProblem.understandingUnavailable, status: 503);
     }

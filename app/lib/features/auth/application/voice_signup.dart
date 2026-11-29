@@ -52,6 +52,41 @@ String spelledEmail(String email) {
   return '$local at $domain';
 }
 
+const _newWords = {
+  'naya',
+  'nayi',
+  'new',
+  'create',
+  'banana',
+  'banao',
+  'banaiye',
+  'नया',
+  'नई',
+  'बनाना',
+  'बनाओ',
+  'बनाइए',
+};
+const _haveWords = {
+  'login',
+  'log',
+  'already',
+  'have',
+  'pehle',
+  'purana',
+  'hai',
+  'लॉगिन',
+  'पहले',
+  'पुराना',
+  'है',
+};
+
+String? spokenStart(String heard) {
+  final words = heard.toLowerCase().split(RegExp(r'[\s,.!?।]+')).where((w) => w.isNotEmpty);
+  if (words.any(_newWords.contains)) return 'signup';
+  if (words.any(_haveWords.contains)) return 'login';
+  return null;
+}
+
 bool? yesOrNo(String heard) {
   final words = heard.toLowerCase().split(RegExp(r'[\s,.!?।]+')).where((w) => w.isNotEmpty);
   if (words.any(_noWords.contains)) return false;
@@ -129,6 +164,48 @@ const passwordWords = <(String, String)>[
   ('Gehun', 'गेहूँ'),
 ];
 
+const _digitWords = {
+  'zero': '0',
+  'shunya': '0',
+  'शून्य': '0',
+  'one': '1',
+  'ek': '1',
+  'एक': '1',
+  'two': '2',
+  'do': '2',
+  'दो': '2',
+  'three': '3',
+  'teen': '3',
+  'तीन': '3',
+  'four': '4',
+  'char': '4',
+  'chaar': '4',
+  'चार': '4',
+  'five': '5',
+  'paanch': '5',
+  'panch': '5',
+  'पाँच': '5',
+  'पांच': '5',
+  'six': '6',
+  'chhah': '6',
+  'chhe': '6',
+  'chah': '6',
+  'छह': '6',
+  'छः': '6',
+  'seven': '7',
+  'saat': '7',
+  'sat': '7',
+  'सात': '7',
+  'eight': '8',
+  'aath': '8',
+  'aat': '8',
+  'आठ': '8',
+  'nine': '9',
+  'nau': '9',
+  'no': '9',
+  'नौ': '9',
+};
+
 String generatePassword([Random? random]) {
   final r = random ?? Random.secure();
   final words = [for (var i = 0; i < 3; i++) passwordWords[r.nextInt(passwordWords.length)].$1];
@@ -144,4 +221,29 @@ String passwordForSpeech(String password, {required bool hindi}) {
         return word?.$2 ?? part;
       })
       .join(' ');
+}
+
+String? spokenPassword(String heard) {
+  String plain(String w) => w.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+  final byWord = <String, String>{
+    for (final (latin, hindi) in passwordWords) ...{plain(latin): latin, plain(hindi): latin},
+  };
+  final out = StringBuffer();
+  var words = 0;
+  for (final raw in heard.split(RegExp(r'[\s,.।-]+'))) {
+    final w = plain(raw);
+    if (w.isEmpty) continue;
+    if (RegExp(r'^\d+$').hasMatch(w)) {
+      out.write(w);
+    } else if (_digitWords.containsKey(w)) {
+      out.write(_digitWords[w]);
+    } else if (byWord.containsKey(w)) {
+      out.write(byWord[w]);
+      words++;
+    } else {
+      return null;
+    }
+  }
+  final password = out.toString();
+  return words >= 1 && RegExp(r'\d').hasMatch(password) ? password : null;
 }

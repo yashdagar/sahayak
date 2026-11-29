@@ -16,9 +16,9 @@ import '../../../core/design/tokens.dart';
 import '../../conversation/presentation/conversation_view.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/presentation/voice_panel.dart';
-import '../../voice/presentation/voice_wave.dart';
 import '../application/signup_flow.dart';
 import '../data/validation.dart';
+import 'voice_question.dart';
 import '../../../l10n/app_localizations.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -92,7 +92,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     : flow.valueOf(done)!,
                 onChange: flow.busy ? null : () => control.edit(done),
               ),
-          _Question(
+          VoiceQuestion(
             key: ValueKey(('signup-question', step, flow.confirming)),
             text: control.question(l),
             speaking: flow.speaking,
@@ -113,7 +113,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           ],
           const SizedBox(height: AppSpace.md),
           if (flow.confirming)
-            _YesNo(
+            YesNoButtons(
               yes: l.valueYes,
               no: l.valueNo,
               onYes: () => unawaited(control.yes()),
@@ -232,94 +232,4 @@ class _Progress extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Question extends StatelessWidget {
-  const _Question({
-    super.key,
-    required this.text,
-    required this.speaking,
-    required this.level,
-    required this.onReplay,
-  });
-
-  final String text;
-  final bool speaking;
-  final double level;
-  final VoidCallback onReplay;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpace.lg),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      border: Border.all(color: speaking ? AppColors.ink : AppColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Semantics(liveRegion: true, child: Text(text, style: AppText.heading)),
-            ),
-            IconButton(
-              tooltip: AppLocalizations.of(context).replay,
-              onPressed: onReplay,
-              icon: const Icon(Icons.volume_up_rounded, color: AppColors.textPrimary),
-            ),
-          ],
-        ),
-        AnimatedSize(
-          duration: AppMotion.base,
-          child: speaking
-              ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpace.sm),
-                  child: VoiceWave(level: level, height: 36),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
-    ),
-  );
-}
-
-class _YesNo extends StatelessWidget {
-  const _YesNo({required this.yes, required this.no, required this.onYes, required this.onNo});
-
-  final String yes;
-  final String no;
-  final VoidCallback onYes;
-  final VoidCallback onNo;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: SizedBox(
-          height: 56,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.ink,
-              foregroundColor: AppColors.onInk,
-            ),
-            onPressed: onYes,
-            child: Text(yes, style: AppText.bodyStrong.copyWith(color: AppColors.onInk)),
-          ),
-        ),
-      ),
-      const SizedBox(width: AppSpace.sm),
-      Expanded(
-        child: SizedBox(
-          height: 56,
-          child: OutlinedButton(
-            onPressed: onNo,
-            child: Text(no, style: AppText.bodyStrong),
-          ),
-        ),
-      ),
-    ],
-  );
 }
