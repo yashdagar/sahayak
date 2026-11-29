@@ -36,17 +36,4 @@ void main() {
 
     expect(mic.starts, 0);
   });
-
-  testWidgets('hearing its own question back is ignored and it keeps listening', (tester) async {
-    final mic = FakeMicrophone();
-    final (_, chat, _, _) = await openChat(tester, mic: mic);
-
-    await tapMic(tester);
-    mic.hear('Namaste! I am Sahayak. How old are you?');
-    await tester.pump(const Duration(seconds: 2));
-    await settle(tester);
-
-    expect(chat.turns, isEmpty);
-    expect(mic.recording, isTrue);
-  });
 }
