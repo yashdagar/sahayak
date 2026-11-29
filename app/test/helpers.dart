@@ -43,8 +43,10 @@ class FakeAuthApi implements AuthApi {
 
   void addAccount(AppUser user, String password) => accounts[user.email] = (user, password);
 
+  int _issued = 0;
+
   Session _issue(AppUser user) {
-    final token = 'refresh-${validRefresh.length + 1}';
+    final token = 'refresh-${++_issued}';
     validRefresh[token] = user;
     return sessionFor(user, token);
   }
