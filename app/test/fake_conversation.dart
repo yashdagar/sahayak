@@ -7,12 +7,13 @@ import 'package:sahayak/features/voice/data/speaker.dart';
 
 typedef Reply = List<(String, Map<String, dynamic>)> Function(String text);
 
-Map<String, dynamic> says(String hi, String en, {String kind = 'question'}) => {
-  'kind': kind,
-  'hi': hi,
-  'en': en,
-  'phase': 'asking',
-};
+Map<String, dynamic> says(
+  String hi,
+  String en, {
+  String kind = 'question',
+  String? field,
+  String phase = 'asking',
+}) => {'kind': kind, 'hi': hi, 'en': en, 'phase': phase, 'field': ?field};
 
 const greetingHi = 'नमस्ते! मैं सहायक हूँ। आपकी उम्र कितनी है?';
 const greetingEn = 'Namaste! I am Sahayak. How old are you?';
@@ -24,6 +25,7 @@ List<(String, Map<String, dynamic>)> readbackOf(String text) => [
       'मैंने समझा: $text। क्या यह सही है?',
       'I understood: $text. Is that right?',
       kind: 'readback',
+      phase: 'readback',
     ),
   ),
   (
@@ -92,12 +94,23 @@ class FakeConversationApi implements ConversationApi {
     keys.add(key);
     starts++;
     log.clear();
-    return _page(_emit([('agent.speaking', says(greetingHi, greetingEn, kind: 'greeting'))]));
+    return _page(
+      _emit([('agent.speaking', says(greetingHi, greetingEn, kind: 'greeting', field: 'name'))]),
+    );
   }
 
+  final actions = <Map<String, Object>>[];
+
   @override
-  Future<ConversationPage> turn(String token, String id, String text, String key) async {
+  Future<ConversationPage> turn(
+    String token,
+    String id,
+    String text,
+    String key, {
+    Map<String, Object>? action,
+  }) async {
     keys.add(key);
+    if (action != null) actions.add(action);
     final seen = _answered[key];
     if (seen != null) return seen;
     if (loseResponse) {

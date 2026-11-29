@@ -9,6 +9,7 @@ import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/auth/application/auth_controller.dart';
 import 'package:sahayak/features/auth/data/auth_api.dart';
 import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/auth/data/password_keeper.dart';
 import 'package:sahayak/features/conversation/application/conversation_controller.dart';
 import 'package:sahayak/features/voice/application/voice_controller.dart';
 
@@ -33,6 +34,22 @@ class FakeHealthProbe implements HealthProbe {
   }
 }
 
+class FakePasswordKeeper implements PasswordKeeper {
+  FakePasswordKeeper([this.login]);
+
+  SavedLogin? login;
+  final kept = <SavedLogin>[];
+
+  @override
+  Future<bool> keep({required String email, required String password, required String name}) async {
+    kept.add((email: email, password: password));
+    return true;
+  }
+
+  @override
+  Future<SavedLogin?> saved() async => login;
+}
+
 class FakeAuthApi implements AuthApi {
   final accounts = <String, (AppUser, String)>{};
   final validRefresh = <String, AppUser>{};
@@ -43,8 +60,10 @@ class FakeAuthApi implements AuthApi {
 
   void addAccount(AppUser user, String password) => accounts[user.email] = (user, password);
 
+  int _issued = 0;
+
   Session _issue(AppUser user) {
-    final token = 'refresh-${validRefresh.length + 1}';
+    final token = 'refresh-${++_issued}';
     validRefresh[token] = user;
     return sessionFor(user, token);
   }
@@ -94,6 +113,45 @@ class FakeAuthApi implements AuthApi {
 
   @override
   Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
+
+  final resetRequests = <String>[];
+  final resetTokens = <String, String>{};
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    calls++;
+    _maybeFail();
+    resetRequests.add(email);
+  }
+
+  @override
+  Future<Session> resetPassword({required String token, required String password}) async {
+    calls++;
+    _maybeFail();
+    final email = resetTokens.remove(token);
+    final entry = email == null ? null : accounts[email];
+    if (entry == null) throw const ApiException(ApiProblem.linkExpired, status: 400);
+    addAccount(entry.$1, password);
+    return _issue(entry.$1);
+  }
+
+  final readings = <Understood>[];
+  final understood = <String>[];
+
+  @override
+  Future<Understood> understand({
+    required String ask,
+    required String question,
+    required String heard,
+    required String language,
+    List<String> options = const [],
+  }) async {
+    understood.add(heard);
+    if (readings.isEmpty) {
+      throw const ApiException(ApiProblem.understandingUnavailable, status: 503);
+    }
+    return readings.removeAt(0);
+  }
 }
 
 Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
@@ -107,6 +165,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
   bool reduceMotion = true,
   FakeConversationApi? conversations,
   FakeSpeaker? speaker,
+  FakePasswordKeeper? keeper,
 }) async {
   AppText.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -131,6 +190,7 @@ Future<(FakeAuthApi, MemorySessionStore)> pumpApp(
         languageStoreProvider.overrideWithValue(languageStore ?? MemoryLanguageStore(language)),
         conversationApiProvider.overrideWithValue(conversations ?? FakeConversationApi()),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
+        passwordKeeperProvider.overrideWithValue(keeper ?? FakePasswordKeeper()),
       ],
       child: const SahayakApp(),
     ),

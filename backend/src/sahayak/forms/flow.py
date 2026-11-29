@@ -1,21 +1,14 @@
-import hashlib
-import hmac
 import secrets
 from collections.abc import Callable, Mapping
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from sahayak.dialog.events import Event
 from sahayak.forms.definitions import FORMS, FormSpec
 from sahayak.forms.validation import FieldError, clean, mask
-
-OTP_TTL = timedelta(minutes=5)
-OTP_RESEND_AFTER = timedelta(seconds=30)
-OTP_MAX_ATTEMPTS = 3
-OTP_MAX_SENDS = 3
 
 CodeMaker = Callable[[], str]
 
@@ -24,33 +17,26 @@ def random_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
-def _hash(code: str) -> str:
-    return hashlib.sha256(code.encode()).hexdigest()
-
-
 class Status(StrEnum):
     collecting = "collecting"
     review = "review"
-    otp_sent = "otp_sent"
-    locked = "locked"
     submitted = "submitted"
     cancelled = "cancelled"
 
 
-class Otp(BaseModel):
-    code_hash: str
-    expires_at: datetime
-    sent_at: datetime
-    attempts_left: int = OTP_MAX_ATTEMPTS
-    sends: int = 1
+RETIRED_STATUSES = frozenset({"otp_sent", "locked"})
 
 
 class ApplicationState(BaseModel):
     scheme_id: str
     status: Status = Status.collecting
     values: dict[str, Any] = Field(default_factory=dict)
-    otp: Otp | None = None
     reference: str | None = None
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def back_to_review(cls, value: object) -> object:
+        return Status.review if value in RETIRED_STATUSES else value
 
 
 class FlowError(Exception):
@@ -181,91 +167,22 @@ def set_values(
     return next_state, events
 
 
-def _send_otp(state: ApplicationState, now: datetime, make_code: CodeMaker) -> list[Event]:
-    code = make_code()
-    sends = state.otp.sends + 1 if state.otp else 1
-    state.otp = Otp(code_hash=_hash(code), expires_at=now + OTP_TTL, sent_at=now, sends=sends)
-    state.status = Status.otp_sent
-    mobile = str(state.values.get("mobile", ""))
-    return [
-        Event(
-            type="otp.requested",
-            payload={
-                "to": "X" * max(0, len(mobile) - 4) + mobile[-4:],
-                "expires_in": int(OTP_TTL.total_seconds()),
-                "resend_after": int(OTP_RESEND_AFTER.total_seconds()),
-                "sends_left": OTP_MAX_SENDS - sends,
-                "_code": code,
-            },
-        )
-    ]
-
-
 def consent(
-    state: ApplicationState, agree: bool, now: datetime, make_code: CodeMaker = random_code
+    state: ApplicationState, agree: bool, now: datetime, make_reference: CodeMaker = random_code
 ) -> tuple[ApplicationState, list[Event]]:
-    _require(state, Status.review, Status.locked)
+    _require(state, Status.review)
     next_state = state.model_copy(deep=True)
-    next_state.otp = None
     if not agree:
-        next_state.status = Status.review
         return next_state, [Event(type="form.consent_declined", payload=snapshot(next_state))]
-    events = [Event(type="form.consented", payload={"at": now.isoformat()})]
-    events += _send_otp(next_state, now, make_code)
-    return next_state, events
-
-
-def resend_otp(
-    state: ApplicationState, now: datetime, make_code: CodeMaker = random_code
-) -> tuple[ApplicationState, list[Event]]:
-    _require(state, Status.otp_sent)
-    assert state.otp is not None
-    wait = state.otp.sent_at + OTP_RESEND_AFTER - now
-    if wait.total_seconds() > 0:
-        seconds = int(wait.total_seconds()) + 1
-        raise FlowError(
-            429, f"Wait {seconds} seconds before asking again.", f"{seconds} सेकंड बाद फिर माँगिए।"
-        )
-    if state.otp.sends >= OTP_MAX_SENDS:
-        raise FlowError(
-            429,
-            "The code was sent too many times. Try again later.",
-            "कोड बहुत बार भेजा जा चुका है। बाद में कोशिश कीजिए।",
-        )
-    next_state = state.model_copy(deep=True)
-    return next_state, _send_otp(next_state, now, make_code)
-
-
-def verify_otp(
-    state: ApplicationState, code: str, now: datetime, make_reference: CodeMaker = random_code
-) -> tuple[ApplicationState, list[Event]]:
-    _require(state, Status.otp_sent)
-    next_state = state.model_copy(deep=True)
-    otp = next_state.otp
-    assert otp is not None
-    if now >= otp.expires_at:
-        return next_state, [Event(type="otp.expired", payload={})]
-    if hmac.compare_digest(otp.code_hash, _hash(code.strip())):
-        next_state.status = Status.submitted
-        next_state.otp = None
-        next_state.reference = f"SHY-{now:%y%m%d}-{make_reference()}"
-        return next_state, [
-            Event(type="otp.verified", payload={}),
-            Event(
-                type="form.submitted",
-                payload={
-                    "reference": next_state.reference,
-                    "simulated": True,
-                    **snapshot(next_state),
-                },
-            ),
-        ]
-    otp.attempts_left -= 1
-    if otp.attempts_left <= 0:
-        next_state.status = Status.locked
-        next_state.otp = None
-        return next_state, [Event(type="otp.locked", payload={})]
-    return next_state, [Event(type="otp.wrong", payload={"attempts_left": otp.attempts_left})]
+    next_state.status = Status.submitted
+    next_state.reference = f"SHY-{now:%y%m%d}-{make_reference()}"
+    return next_state, [
+        Event(type="form.consented", payload={"at": now.isoformat()}),
+        Event(
+            type="form.submitted",
+            payload={"reference": next_state.reference, "simulated": True, **snapshot(next_state)},
+        ),
+    ]
 
 
 def cancel(state: ApplicationState) -> tuple[ApplicationState, list[Event]]:
@@ -273,5 +190,4 @@ def cancel(state: ApplicationState) -> tuple[ApplicationState, list[Event]]:
         raise FlowError(409, "This application is already closed.", "यह आवेदन पहले ही बंद है।")
     next_state = state.model_copy(deep=True)
     next_state.status = Status.cancelled
-    next_state.otp = None
     return next_state, [Event(type="form.cancelled", payload={})]

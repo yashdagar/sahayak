@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/microphone.dart';
-import '../data/platform_speech.dart';
+import 'voice_commands.dart';
+import '../data/sarvam_microphone.dart';
+import '../data/speech_api.dart';
+import '../../../core/config/env.dart';
 import '../../../core/language/language.dart';
 
 enum VoicePhase {
@@ -15,7 +18,7 @@ enum VoicePhase {
   blocked,
   ready,
   listening,
-  tooShort,
+  noAnswer,
   noSpeech,
   processing,
   interrupted,
@@ -25,14 +28,14 @@ enum Interruption { phoneCall, background, deviceChanged, offline, failed }
 
 class VoiceConfig {
   const VoiceConfig({
-    this.minHold = const Duration(milliseconds: 400),
-    this.silenceLimit = const Duration(seconds: 8),
-    this.maxTurn = const Duration(seconds: 60),
+    this.noAnswer = const Duration(seconds: 5),
+    this.endOfSpeech = const Duration(seconds: 2),
+    this.maxTurn = const Duration(seconds: 25),
     this.speechLevel = 0.15,
   });
 
-  final Duration minHold;
-  final Duration silenceLimit;
+  final Duration noAnswer;
+  final Duration endOfSpeech;
   final Duration maxTurn;
   final double speechLevel;
 }
@@ -56,7 +59,7 @@ class VoiceState {
 
   bool get canListen => const {
     VoicePhase.ready,
-    VoicePhase.tooShort,
+    VoicePhase.noAnswer,
     VoicePhase.noSpeech,
     VoicePhase.interrupted,
   }.contains(phase);
@@ -71,14 +74,30 @@ class VoiceState {
   );
 }
 
+final speechApiProvider = Provider<SpeechApi>((ref) => HttpSpeechApi(apiBaseUrl()));
+
 final microphoneProvider = Provider<Microphone>((ref) {
   final language = ref.watch(languageControllerProvider) ?? AppLanguage.hi;
-  final mic = PlatformSpeechMicrophone(localeId: language.recognitionLocale);
+  final mic = SarvamMicrophone(ref.watch(speechApiProvider), language: language.speechLocale);
   ref.onDispose(mic.dispose);
   return mic;
 });
 
 final voiceConfigProvider = Provider<VoiceConfig>((_) => const VoiceConfig());
+
+final handsFreeProvider = NotifierProvider<HandsFree, bool>(HandsFree.new);
+
+class HandsFree extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void on() => state = true;
+
+  void off() => state = false;
+}
+
+const _maxMisses = 2;
+const _settle = Duration(milliseconds: 600);
 
 final voiceControllerProvider = NotifierProvider<VoiceController, VoiceState>(VoiceController.new);
 
@@ -86,13 +105,15 @@ class VoiceController extends Notifier<VoiceState> {
   late Microphone _mic;
   late VoiceConfig _config;
   int _denials = 0;
-  bool _held = false;
-  Timer? _minHoldTimer;
   Timer? _silenceTimer;
   Timer? _maxTurnTimer;
   StreamSubscription<double>? _levels;
   StreamSubscription<String>? _partials;
   StreamSubscription<CaptureEnd>? _endings;
+  int _misses = 0;
+  bool _claimed = false;
+
+  void claim() => _claimed = true;
 
   @override
   VoiceState build() {
@@ -130,8 +151,8 @@ class VoiceController extends Notifier<VoiceState> {
 
   Future<void> startListening() async {
     if (!state.canListen) return;
+    ref.read(handsFreeProvider.notifier).on();
     _go(VoicePhase.listening);
-    _held = false;
     _levels = _mic.levels.listen(_onLevel);
     _partials = _mic.partials.listen(_onPartial);
     _endings = _mic.endings.listen((end) => _interrupt(_fromCapture(end)));
@@ -142,25 +163,19 @@ class VoiceController extends Notifier<VoiceState> {
       return;
     }
     if (!ref.mounted || state.phase != VoicePhase.listening) return;
-    _minHoldTimer = Timer(_config.minHold, () => _held = true);
     _maxTurnTimer = Timer(_config.maxTurn, () => unawaited(stopListening()));
     _armSilence();
   }
 
-  Future<void> stopListening() async {
+  Future<void> stopListening({bool byUser = false}) async {
     if (state.phase != VoicePhase.listening) return;
-    final held = _held;
     final heard = state.heardSpeech;
     _stopTimers();
     _unsubscribe();
-    if (!held) {
-      await _mic.cancel();
-      _go(VoicePhase.tooShort);
-      return;
-    }
     if (!heard) {
       await _mic.cancel();
       _go(VoicePhase.noSpeech);
+      _missed(closed: byUser);
       return;
     }
     final Heard result;
@@ -173,9 +188,36 @@ class VoiceController extends Notifier<VoiceState> {
     if (!ref.mounted) return;
     if (result.isEmpty) {
       _go(VoicePhase.noSpeech);
+      _missed(closed: byUser);
       return;
     }
+    _misses = 0;
+    final words = result.transcript?.trim() ?? '';
+    final commands = ref.read(voiceCommandsProvider);
+    if (words.isNotEmpty && await commands.tapNamed(words)) {
+      if (ref.mounted) _go(VoicePhase.ready);
+      return;
+    }
+    if (!ref.mounted) return;
     state = VoiceState(phase: VoicePhase.processing, heard: result);
+    if (words.isNotEmpty) scheduleMicrotask(() => unawaited(_ifUnclaimed(result, words)));
+  }
+
+  Future<void> _ifUnclaimed(Heard result, String words) async {
+    if (!ref.mounted || state.phase != VoicePhase.processing) return;
+    if (!identical(state.heard, result)) return;
+    finishProcessing();
+    final commands = ref.read(voiceCommandsProvider);
+    if (await commands.tapMeant(words)) return;
+    await commands.sayNotFound();
+  }
+
+  Future<void> cancelListening() async {
+    if (state.phase != VoicePhase.listening) return;
+    _stopTimers();
+    _unsubscribe();
+    await _mic.cancel();
+    _go(VoicePhase.ready);
   }
 
   void finishProcessing() {
@@ -189,27 +231,51 @@ class VoiceController extends Notifier<VoiceState> {
   void _onLevel(double level) {
     if (state.phase != VoicePhase.listening) return;
     final speaking = level >= _config.speechLevel;
-    if (speaking) _armSilence();
     state = state.copyWith(level: level, heardSpeech: state.heardSpeech || speaking);
+    if (speaking) _armSilence();
   }
 
   void _onPartial(String text) {
     if (state.phase != VoicePhase.listening || text.trim().isEmpty) return;
-    _armSilence();
     state = state.copyWith(partial: text, heardSpeech: true);
+    _armSilence();
   }
 
   void _armSilence() {
     _silenceTimer?.cancel();
-    _silenceTimer = Timer(_config.silenceLimit, () => unawaited(_silenceReached()));
+    _silenceTimer = state.heardSpeech
+        ? Timer(_config.endOfSpeech, () => unawaited(stopListening()))
+        : Timer(_config.noAnswer, () => unawaited(_noAnswer()));
   }
 
-  Future<void> _silenceReached() async {
+  Future<void> _noAnswer() async {
     if (state.phase != VoicePhase.listening) return;
     _stopTimers();
     _unsubscribe();
     await _mic.cancel();
-    _go(VoicePhase.noSpeech);
+    _go(VoicePhase.noAnswer);
+    _missed(closed: false);
+  }
+
+  void _missed({required bool closed}) {
+    _claimed = false;
+    scheduleMicrotask(() => unawaited(_sayMissed(closed: closed)));
+  }
+
+  Future<void> _sayMissed({required bool closed}) async {
+    if (!ref.mounted || _claimed) return;
+    final commands = ref.read(voiceCommandsProvider);
+    if (closed) {
+      _misses = 0;
+      await commands.sayMicClosed();
+      return;
+    }
+    _misses++;
+    if (_misses > _maxMisses) return;
+    await commands.sayNotHeard();
+    await Future<void>.delayed(_settle);
+    if (!ref.mounted || !state.canListen || !ref.read(handsFreeProvider)) return;
+    await startListening();
   }
 
   Future<void> _interrupt(Interruption cause) async {
@@ -218,6 +284,9 @@ class VoiceController extends Notifier<VoiceState> {
     _stopTimers();
     _unsubscribe();
     await _mic.cancel();
+    if (cause == Interruption.failed || cause == Interruption.deviceChanged) {
+      _missed(closed: false);
+    }
   }
 
   Interruption _fromCapture(CaptureEnd end) => switch (end) {
@@ -233,7 +302,6 @@ class VoiceController extends Notifier<VoiceState> {
   }
 
   void _stopTimers() {
-    _minHoldTimer?.cancel();
     _silenceTimer?.cancel();
     _maxTurnTimer?.cancel();
   }

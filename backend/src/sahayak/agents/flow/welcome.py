@@ -44,6 +44,13 @@ class Greet(FlowState):
     name = "welcome.greet"
     own_intents = frozenset()
     reserved_keys = frozenset({"scheme_focus"})
+    model_may_clarify = False
+
+    def goal(self, ctx: TurnContext) -> str:
+        return (
+            "what the user wants help with: a scheme to apply for, the status of a form, a "
+            "complaint, or someone else to check for. Facts about their own life count too."
+        )
 
     def tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
         return (*BASE_TOOLS, Confirm) if ctx.session.offer else BASE_TOOLS
@@ -70,7 +77,14 @@ class Greet(FlowState):
   "kisan wala paisa", "ration card mein naam judwana") -> ["{UNSUPPORTED}"].
 - They ask about status ("kab aayegi") -> switch_intent(track).
 - They want to complain -> switch_intent(complain).
-- They ask what you can do -> switch_intent(help).
+- They want to find schemes for themselves or ask what they can get ("yojana dhoondhni hai",
+  "mere liye kaun si yojana hai", "mujhe kya mil sakta hai") -> switch_intent(intent="apply",
+  scheme_focus=[]). The facts will decide which schemes fit.
+- They ask what you can do ("aap kya karte ho", "kya kya kar sakte ho") -> switch_intent(help).
+  A need is never help, even when it is said as a question.
+- They want to check someone else ("meri maa ke liye", "kisi aur ka dekhna hai", "someone
+  else") -> switch_intent(switch_person).
+- Nothing more is needed ("nahi", "bas", "kuch nahi", "ho gaya") -> switch_intent(cancel).
 - They ask about a scheme's details -> answer_about_scheme.
 - Only a greeting ("namaste", "haan ji") -> say(purpose="greet").
 - A number from the menu: 1 -> switch_intent(apply), 2 -> switch_intent(track),

@@ -13,6 +13,7 @@ from sahayak.agents.templates import Line
 from sahayak.agents.tools import (
     AnswerAboutScheme,
     Confirm,
+    PickPerson,
     RecordFacts,
     Say,
     SwitchIntent,
@@ -21,6 +22,7 @@ from sahayak.agents.tools import (
 
 logger = logging.getLogger("sahayak.agents")
 
+ANSWER_TOOLS = (RecordFacts, Confirm, PickPerson, SwitchIntent)
 GLOBAL_INTENTS = frozenset(
     {"pause", "help", "cancel", "repeat", "resume", "identity", "undo", "switch_person"}
 )
@@ -34,6 +36,12 @@ class FlowState(ToolState):
     own_intents: ClassVar[frozenset[str]] = frozenset()
     reserved_keys: ClassVar[frozenset[str]] = frozenset()
     model_may_clarify: ClassVar[bool] = True
+
+    def answer_tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
+        return tuple(t for t in self.tools(ctx) if t in ANSWER_TOOLS)
+
+    def goal(self, ctx: TurnContext) -> str:
+        return f'the answer to "{ctx.session.last.en or ctx.session.last.hi}"'
 
     async def without_call(self, ctx: TurnContext) -> Transition:
         return await self.enter(ctx)
@@ -49,6 +57,9 @@ class FlowState(ToolState):
         return Transition.go(name, reason=reason)
 
     async def handle(self, ctx: TurnContext) -> Transition:
+        changed = ctx.scratch.pop("change", None)
+        if changed:
+            return await self.change(ctx, str(changed))
         call = ctx.tool_call
         if call is not None and type(call) in self.tools(ctx):
             ctx.tool_call = None
@@ -95,6 +106,7 @@ class FlowState(ToolState):
             and call.answer == "yes"
             and spoken is not None
             and not said_yes(spoken)
+            and not ctx.scratch.get("affirmed")
         )
 
     def yes_no_line(self, ctx: TurnContext) -> Line:
@@ -198,8 +210,7 @@ class FlowState(ToolState):
         if isinstance(call, Say):
             return await self.on_say(call, ctx)
         if isinstance(call, AnswerAboutScheme):
-            self.say(ctx, "clarify", cat(line(ctx, "know.unavailable"), self.question_line(ctx)))
-            return Transition.stay("knowledge base not built yet")
+            return await self.answer(call, ctx)
         if not isinstance(call, SwitchIntent) or call.intent in self.own_intents:
             return None
         if call.intent not in GLOBAL_INTENTS:
@@ -237,6 +248,38 @@ class FlowState(ToolState):
         if problems or not self.model_may_clarify or call.text_en is None:
             return await self.miss(ctx, None)
         return await self.miss(ctx, (call.text_hi, call.text_en))
+
+    async def answer(self, call: AnswerAboutScheme, ctx: TurnContext) -> Transition:
+        from sahayak.agents.knowledge import answer
+
+        ctx.emit("scheme.answered", state=self.name, topic=call.topic, scheme_id=call.scheme_id)
+        self.say(ctx, "clarify", cat(answer(call, ctx), self.after_answer_line(ctx)))
+        return Transition.stay(f"answered {call.topic}")
+
+    def after_answer_line(self, ctx: TurnContext) -> Line:
+        return self.question_line(ctx)
+
+    async def change(self, ctx: TurnContext, field: str) -> Transition:
+        s = ctx.session
+        if field == "name":
+            if s.subject is None:
+                return await self.enter(ctx)
+            s.candidate, s.renaming, s.pending = s.subject.model_copy(), True, {}
+            s.return_to = None
+            return Transition.go("subject.new", reason="change the name")
+        if field not in s.confirmed and field not in s.unknown and field not in s.pending:
+            return await self.enter(ctx)
+        s.confirmed.pop(field, None)
+        s.queued.pop(field, None)
+        s.queued = {**s.pending, **s.queued}
+        s.queued.pop(field, None)
+        s.pending, s.which_wrong, s.return_to = {}, False, None
+        s.committed = [k for k in s.committed if k != field]
+        s.unknown = [k for k in s.unknown if k != field]
+        s.scheme_options, s.scheme_candidate, s.chosen_scheme, s.plan_step = [], None, None, None
+        profile_changed(ctx)
+        ctx.scratch["ask"] = field
+        return await self.goto(ctx, "intake.ask", reason=f"change {field}")
 
     async def undo(self, ctx: TurnContext) -> Transition:
         s = ctx.session

@@ -9,7 +9,6 @@ from scenes import (
     connecting,
     language_bubbles,
     offline,
-    otp_arrive,
     sound_waves,
     splash_pulse,
     success_tick,
@@ -25,7 +24,6 @@ ANIMATIONS = {
     "offline": offline,
     "sound_waves": sound_waves,
     "call_cut": call_cut,
-    "otp_arrive": otp_arrive,
     "form_fill": form_fill,
 }
 

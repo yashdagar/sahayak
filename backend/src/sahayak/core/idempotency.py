@@ -8,7 +8,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from sahayak.core.middleware import _send_json
 
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
-EXEMPT_PREFIXES = ("/api/auth/",)
+EXEMPT_PREFIXES = ("/api/auth/", "/api/speech/")
 KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{8,128}")
 PENDING_SECONDS = 60
 KEEP_SECONDS = 24 * 3600

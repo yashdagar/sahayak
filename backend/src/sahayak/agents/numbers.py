@@ -125,7 +125,13 @@ MULTIPLIERS: dict[str, int] = {
 }
 FRACTIONS: dict[str, float] = {"dhai": 2.5, "dhaai": 2.5, "ढाई": 2.5, "dedh": 1.5, "डेढ़": 1.5}
 PLUS_HALF = frozenset({"saadhe", "sadhe", "साढ़े"})
+PLUS_QUARTER = frozenset({"sava", "savaa", "sawa", "सवा"})
 LESS_QUARTER = frozenset({"paune", "पौने"})
+ADJUSTS = {
+    **dict.fromkeys(PLUS_HALF, 0.5),
+    **dict.fromkeys(PLUS_QUARTER, 0.25),
+    **dict.fromkeys(LESS_QUARTER, -0.25),
+}
 # Everyday words that are also numbers: the hint says so.
 AMBIGUOUS = frozenset({"saath", "sath", "das", "so"})
 MAX_VALUE = 1_000_000_000
@@ -164,11 +170,11 @@ def number_words(text: str | None) -> list[tuple[str, int]]:
         scaled = False
 
     for token in tokens:
-        if token in PLUS_HALF or token in LESS_QUARTER:
+        if token in ADJUSTS:
             if current:
                 close()
             run.append(token)
-            adjust = 0.5 if token in PLUS_HALF else -0.25
+            adjust = ADJUSTS[token]
         elif token in NUMBERS:
             if current and not scaled and run and run[-1] in NUMBERS:
                 close()
@@ -178,7 +184,8 @@ def number_words(text: str | None) -> list[tuple[str, int]]:
         elif token in MULTIPLIERS and (current or run):
             run.append(token)
             unit = MULTIPLIERS[token]
-            current = (current or 1) * unit
+            current = (current or 1 + adjust) * unit
+            adjust = 0.0
             scaled = True
             if unit >= 1000:
                 total += current

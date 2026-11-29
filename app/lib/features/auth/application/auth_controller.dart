@@ -53,7 +53,15 @@ class AuthController extends AsyncNotifier<Session?> {
   Future<void> signup({required String name, required String email, required String password}) =>
       _signIn(() => _api.signup(name: name.trim(), email: email.trim(), password: password));
 
-  Future<Session?> refreshSession() async {
+  Future<void> resetPassword({required String token, required String password}) =>
+      _signIn(() => _api.resetPassword(token: token, password: password));
+
+  Future<Session?>? _refreshing;
+
+  Future<Session?> refreshSession() =>
+      _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+
+  Future<Session?> _refresh() async {
     final current = state.value;
     if (current == null) return null;
     try {

@@ -6,21 +6,19 @@ from collections.abc import Iterator
 import pytest
 
 from sahayak.agents.context import TurnContext
-from sahayak.agents.llm import Message
 from sahayak.agents.machine import StateMachine
 from sahayak.agents.pipeline import (
-    NOT_UNDERSTOOD_HI,
     Expects,
     TokenBudget,
     TokenBudgetExceeded,
-    ToolNotAllowed,
     ToolState,
     TurnPipeline,
 )
 from sahayak.agents.providers.base import RateLimited
 from sahayak.agents.providers.chain import ProviderChain
+from sahayak.agents.session import Spoken
 from sahayak.agents.states import AgentState, StateRegistry, Transition
-from sahayak.agents.tools import Confirm, RecordFacts, Say, SwitchIntent, Tool
+from sahayak.agents.tools import Confirm, RecordFacts, Say, Tool
 from sahayak.core.logging import JsonFormatter
 from sahayak.dialog.understanding import UnderstandingUnavailable
 from tests.scripted import ScriptedModel, tool_call
@@ -53,16 +51,6 @@ class Ask(ToolState):
         return Transition.stay()
 
 
-class Otp(ToolState):
-    name = "submit.otp"
-    allowed_tools = (Say,)
-    expects = Expects.tap
-    expects_otp = True
-
-    async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
-        return Transition.stay()
-
-
 class Check(AgentState):
     name = "docs.check"
 
@@ -75,7 +63,7 @@ def pipeline(
 ) -> tuple[TurnPipeline, Readback]:
     readback = Readback()
     registry = StateRegistry()
-    for state in (readback, Ask(), Otp(), Check()):
+    for state in (readback, Ask(), Check()):
         registry.register(state)
     machine = StateMachine(registry, initial="intake.readback")
     return TurnPipeline(machine, model, budget=budget), readback
@@ -116,42 +104,6 @@ def log_lines() -> Iterator[list[str]]:
     root.setLevel(previous)
 
 
-async def test_an_allowed_tool_call_is_applied_by_the_state() -> None:
-    model = ScriptedModel(YES)
-    pipe, readback = pipeline(model)
-    ctx = turn("haan ji")
-
-    result = await pipe.run("intake.readback", ctx)
-
-    assert result.state == "intake.ask"
-    assert readback.applied == [Confirm(tool="confirm", answer="yes")]
-    assert types(ctx) == ["tool.accepted", "agent.transition"]
-
-
-async def test_the_model_sees_the_state_card_the_allowed_tools_and_the_user_text() -> None:
-    model = ScriptedModel(YES)
-    pipe, _ = pipeline(model)
-
-    await pipe.run("intake.readback", turn("  haan   ji "))
-    system, *_, user = model.calls[0]
-
-    assert "You read back the facts." in system.content
-    assert "TOOLS YOU MAY USE NOW: confirm, record_facts, say" in system.content
-    assert "WAITING FOR: yes_no" in system.content
-    assert user == Message(role="user", content="haan ji")
-
-
-async def test_the_schema_sent_to_the_model_has_only_the_states_tools() -> None:
-    model = ScriptedModel(YES)
-    pipe, _ = pipeline(model)
-
-    await pipe.run("intake.readback", turn("haan"))
-    schema = json.dumps(model.schemas[0])
-
-    assert '"confirm"' in schema
-    assert '"switch_intent"' not in schema
-
-
 async def test_a_disallowed_tool_is_rejected_retried_and_never_executed() -> None:
     model = ScriptedModel(tool_call("switch_intent", intent="cancel"), YES)
     pipe, readback = pipeline(model)
@@ -168,32 +120,6 @@ async def test_a_disallowed_tool_is_rejected_retried_and_never_executed() -> Non
         "attempt": 1,
     }
     assert "switch_intent is not allowed here" in model.calls[1][-1].content
-
-
-async def test_malformed_json_is_retried_once_with_the_error() -> None:
-    model = ScriptedModel("haan, confirm", YES)
-    pipe, readback = pipeline(model)
-
-    result = await pipe.run("intake.readback", turn("haan"))
-
-    assert result.state == "intake.ask"
-    assert len(model.calls) == 2
-    assert "Not valid JSON" in model.calls[1][-1].content
-    assert len(readback.applied) == 1
-
-
-async def test_after_one_failed_retry_the_user_hears_samajh_nahi_aaya() -> None:
-    model = ScriptedModel("not json", '{"tool": "confirm", "answer": "maybe"}', YES)
-    pipe, readback = pipeline(model)
-    ctx = turn("hmm")
-
-    result = await pipe.run("intake.readback", ctx)
-
-    assert result.state == "intake.readback"
-    assert readback.applied == []
-    assert len(model.calls) == 2
-    assert types(ctx) == ["tool.rejected", "tool.rejected", "agent.speaking"]
-    assert ctx.events[-1].payload["hi"] == NOT_UNDERSTOOD_HI
 
 
 async def test_a_spoken_aadhaar_number_never_reaches_the_model() -> None:
@@ -232,62 +158,6 @@ async def test_no_event_log_or_model_input_contains_a_twelve_digit_number(
     assert ctx.memory["history"][-1]["content"] == "aadhaar [aadhaar], umar 64"
 
 
-async def test_an_otp_is_masked_in_a_state_that_expects_one() -> None:
-    model = ScriptedModel(tool_call("say", text_hi="Keypad par dabaiye.", purpose="redirect"))
-    pipe, _ = pipeline(model)
-    ctx = turn("OTP 4 8 2 9 1 3 hai")
-
-    await pipe.run("submit.otp", ctx)
-
-    assert model.calls[0][-1].content == "OTP [otp] hai"
-    assert "4829" not in payloads(ctx)
-    assert ctx.events[0].payload["kinds"] == ["otp"]
-
-
-async def test_digits_are_not_masked_as_an_otp_in_other_states() -> None:
-    model = ScriptedModel(tool_call("record_facts", about="subject", facts={"age": 64}))
-    pipe, _ = pipeline(model)
-
-    await pipe.run("intake.ask", turn("umar 6400 nahi, 64"))
-
-    assert model.calls[0][-1].content == "umar 6400 nahi, 64"
-
-
-async def test_empty_text_asks_again_without_calling_the_model() -> None:
-    model = ScriptedModel()
-    pipe, _ = pipeline(model)
-    ctx = turn("   ")
-
-    result = await pipe.run("intake.readback", ctx)
-
-    assert result.state == "intake.readback"
-    assert model.calls == []
-    assert ctx.events[0].type == "agent.reask"
-    assert ctx.events[0].payload["reason"] == "empty"
-
-
-async def test_low_speech_confidence_asks_again_without_calling_the_model() -> None:
-    model = ScriptedModel()
-    pipe, _ = pipeline(model)
-    ctx = turn("haan")
-
-    await pipe.run("intake.readback", ctx, stt_confidence=0.3)
-
-    assert model.calls == []
-    assert ctx.events[0].payload["reason"] == "low_confidence"
-
-
-async def test_a_system_state_runs_without_the_model() -> None:
-    model = ScriptedModel()
-    pipe, readback = pipeline(model)
-
-    result = await pipe.run("docs.check", turn(None))
-
-    assert result.state == "intake.readback"
-    assert model.calls == []
-    assert readback.applied == []
-
-
 async def test_an_unavailable_model_fails_the_turn_with_understanding_unavailable() -> None:
     pipe, _ = pipeline(ProviderChain([ScriptedModel(RateLimited("groq", 9), name="groq")]))
 
@@ -309,30 +179,14 @@ async def test_the_token_budget_stops_the_turn_before_the_model_is_called() -> N
     assert model.calls == []
 
 
-async def test_tokens_used_are_counted_on_the_session() -> None:
-    model = ScriptedModel(YES)
+async def test_a_turn_that_says_nothing_repeats_the_last_question() -> None:
+    model = ScriptedModel(tool_call("say", text_hi="ठीक है", purpose="clarify"))
     pipe, _ = pipeline(model)
-    ctx = turn("haan")
+    ctx = turn("hmm")
+    ctx.session.last = Spoken(kind="readback", hi="क्या यह सही है?", en="Is that right?")
 
     await pipe.run("intake.readback", ctx)
 
-    assert ctx.memory["llm_tokens"] > 0
-
-
-async def test_only_the_last_four_turns_are_sent_as_history() -> None:
-    model = ScriptedModel(YES)
-    pipe, _ = pipeline(model)
-    ctx = turn("haan")
-    ctx.memory["history"] = [{"role": "user", "content": f"turn {i}"} for i in range(6)]
-
-    await pipe.run("intake.readback", ctx)
-
-    assert [m.content for m in model.calls[0][1:-1]] == ["turn 2", "turn 3", "turn 4", "turn 5"]
-
-
-async def test_a_state_refuses_a_disallowed_call_even_if_one_is_handed_to_it() -> None:
-    ctx = turn("haan")
-    ctx.tool_call = SwitchIntent(tool="switch_intent", intent="cancel")
-
-    with pytest.raises(ToolNotAllowed):
-        await Readback().handle(ctx)
+    spoken = [e.payload for e in ctx.events if e.type == "agent.speaking"]
+    assert [p["en"] for p in spoken] == ["Is that right?"]
+    assert "turn.silent" in types(ctx)

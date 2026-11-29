@@ -21,6 +21,7 @@ class TurnContext:
     people: PeopleDirectory = field(default_factory=MemoryPeople)
     applications: Applications = field(default_factory=MemoryApplications)
     scratch: dict[str, Any] = field(default_factory=dict)
+    action: dict[str, Any] | None = None
 
     def emit(self, type_: str, **payload: Any) -> None:
         self.events.append(Event(type=type_, payload=payload))

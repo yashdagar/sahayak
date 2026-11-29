@@ -62,6 +62,8 @@ class Session(BaseModel):
     plan_step: Literal["have", "plan", "certificate"] | None = None
     tasks: list[Task] = Field(default_factory=list)
     asking: str | None = None
+    asking_also: list[str] = Field(default_factory=list)
+    renaming: bool = False
     which_wrong: bool = False
     offer: str | None = None
     misses: int = 0
@@ -97,6 +99,7 @@ class Session(BaseModel):
         self.asking, self.which_wrong, self.offer = None, False, None
         self.tasks, self.scheme_options = [], []
         self.scheme_candidate, self.chosen_scheme, self.plan_step = None, None, None
+        self.asking_also = []
 
     def restore(self, person_id: str) -> bool:
         saved = self.saved.pop(person_id, None)

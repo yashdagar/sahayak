@@ -41,20 +41,99 @@ class ConversationPage {
 
 enum Who { agent, user }
 
+class ChoiceOption {
+  const ChoiceOption({required this.n, required this.hi, required this.en, this.isNew = false});
+
+  factory ChoiceOption.fromJson(Map<String, dynamic> json) => ChoiceOption(
+    n: json['n'] as int,
+    hi: json['hi'] as String? ?? '',
+    en: json['en'] as String? ?? '',
+    isNew: json['new'] == true,
+  );
+
+  final int n;
+  final String hi;
+  final String en;
+  final bool isNew;
+
+  String inLanguage(String languageCode) => languageCode == 'en' && en.isNotEmpty ? en : hi;
+}
+
+class FormEntry {
+  const FormEntry({required this.id, required this.labelHi, required this.labelEn, this.value});
+
+  final String id;
+  final String labelHi;
+  final String labelEn;
+  final String? value;
+
+  FormEntry filledWith(String? v) =>
+      FormEntry(id: id, labelHi: labelHi, labelEn: labelEn, value: v);
+}
+
+class OpenedForm {
+  const OpenedForm({
+    required this.schemeId,
+    required this.titleHi,
+    required this.titleEn,
+    required this.fields,
+  });
+
+  factory OpenedForm.fromJson(Map<String, dynamic> json) => OpenedForm(
+    schemeId: json['scheme_id'] as String? ?? '',
+    titleHi: json['title_hi'] as String? ?? '',
+    titleEn: json['title_en'] as String? ?? '',
+    fields: [
+      for (final f in (json['fields'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+        if (f['at_portal'] != true)
+          FormEntry(
+            id: f['id'] as String,
+            labelHi: f['label_hi'] as String? ?? '',
+            labelEn: f['label_en'] as String? ?? '',
+            value: f['filled'] == true ? '${f['value'] ?? ''}' : null,
+          ),
+    ],
+  );
+
+  final String schemeId;
+  final String titleHi;
+  final String titleEn;
+  final List<FormEntry> fields;
+
+  int get left => fields.where((f) => f.value == null).length;
+
+  OpenedForm fill(String id, String? value) => OpenedForm(
+    schemeId: schemeId,
+    titleHi: titleHi,
+    titleEn: titleEn,
+    fields: [for (final f in fields) f.id == id ? f.filledWith(value ?? '') : f],
+  );
+}
+
 class ChatLine {
   const ChatLine({
     required this.who,
     required this.text,
     this.english = '',
     this.kind = '',
+    this.field,
+    this.expects,
+    this.phase,
     this.seq,
+    this.options = const [],
   });
 
   final Who who;
   final String text;
   final String english;
   final String kind;
+  final String? field;
+  final String? expects;
+  final String? phase;
   final int? seq;
+  final List<ChoiceOption> options;
+
+  bool get confirming => kind == 'readback' || phase == 'readback';
 
   String inLanguage(String languageCode) =>
       languageCode == 'en' && english.isNotEmpty ? english : text;

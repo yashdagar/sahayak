@@ -30,10 +30,6 @@ services:
         sync: false
       - key: SARVAM_API_KEY
         sync: false
-      - key: SMS_API_KEY
-        sync: false
-      - key: DEMO_OTP
-        value: "true"
 
   - type: keyvalue
     name: sahayak-redis

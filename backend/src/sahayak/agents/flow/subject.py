@@ -1,5 +1,7 @@
 """Who this session is for. No fact is kept and no stored detail is spoken until this settles."""
 
+from typing import Any
+
 from sahayak.agents.affirm import said_yes
 from sahayak.agents.context import TurnContext
 from sahayak.agents.facts import NAME_KEYS, check_facts
@@ -34,6 +36,7 @@ RELATION_WORDS = {
 }
 RELATION_LIST = ", ".join(RELATIONS)
 SOMEONE_NEW = "someone_new"
+SHOWN = 4
 
 
 def relation_of(said: str | None) -> str | None:
@@ -59,6 +62,18 @@ def option_line(person: Person) -> Line:
     if person.is_self:
         return pair("subject.option.self")
     return pair("subject.option.person", name=name_line(person), relation=relation_line(person))
+
+
+def option_items(people: list[Person], *, someone_else: bool = True) -> list[dict[str, object]]:
+    items: list[dict[str, object]] = []
+    for n, person in enumerate(people, start=1):
+        name = name_line(person)
+        who = pair("subject.item.self") if person.is_self else relation_line(person)
+        items.append({"n": n, "hi": f"{name[0]} ({who[0]})", "en": f"{name[1]} ({who[1]})"})
+    if someone_else:
+        hi, en = pair("subject.item.someone_new")
+        items.append({"n": len(people) + 1, "hi": hi, "en": en, "new": True})
+    return items
 
 
 def options_line(people: list[Person], *, someone_else: bool = True) -> Line:
@@ -100,14 +115,15 @@ class CheckPeople(AgentState):
     async def handle(self, ctx: TurnContext) -> Transition:
         s = ctx.session
         people = await ctx.people.people()
-        s.options = people
-        if len(people) <= 1:
-            me = people[0] if people else Person(is_self=True)
-            s.candidate = me
-            if me.used and me.name_hi and me.name_en:
-                return Transition.go("subject.active", reason="the only person, used before")
-            return Transition.go("subject.confirm_self", reason="the only person")
+        named = [p for p in people if p.name_hi and p.name_en]
+        s.options = named
+        if not named:
+            s.candidate = people[0] if people else Person(is_self=True)
+            return Transition.go("subject.confirm_self", reason="nobody known yet")
         work = await ctx.people.open_work()
+        if work is not None and len(named) == 1:
+            s.candidate = named[0]
+            return Transition.go("subject.active", reason="the only person, with open work")
         if work is not None:
             s.candidate, s.open_work = work.person, [work.scheme_id]
             return Transition.go("subject.offer_open_work", reason="unfinished application")
@@ -206,10 +222,21 @@ Return pick_person(relation=<one of: {RELATION_LIST}>)."""
         return f"""You asked for {whose} name.
 Return record_facts(about="subject", facts={{"full_name_hi": "<the name in Devanagari>",
 "full_name_en": "<the same name in Latin letters>"}}).
+A name said or typed in English letters ("Yash", "my name is Ravi") is still the answer:
+write it in Devanagari for full_name_hi. Never reply with say when a name was given.
 Keep every part of the name ("Devi", "Kumari", "Singh", "Prasad"); drop honorifics
 (ji, shri, smt). Letters spelt one at a time ("क म ला", "K A M L A") are joined into the name.
 Never guess gender or marital status from a name. A relation said with no name
 ("meri maa") -> pick_person(relation=<one of: {RELATION_LIST}>)."""
+
+    def goal(self, ctx: TurnContext) -> str:
+        whose = "the user's own" if self.person(ctx).is_self else "the person's"
+        match self.step(ctx):
+            case "readback":
+                return f"whether {whose} name, as read back, is right (yes or no)"
+            case "relation":
+                return f"how {self.person(ctx).name_en} is related to the user"
+        return f"{whose} name. Any name counts, said in any language or spelling."
 
     def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
         match self.step(ctx):
@@ -301,7 +328,13 @@ class Choose(FlowState):
     expects = Expects.choice
 
     def shown(self, ctx: TurnContext) -> list[Person]:
-        return ctx.session.options[:3]
+        return ctx.session.options[:SHOWN]
+
+    def action_call(self, action: dict[str, Any], ctx: TurnContext) -> Tool | None:
+        ordinal = action.get("ordinal")
+        if action.get("type") != "choose" or not isinstance(ordinal, int) or ordinal < 1:
+            return None
+        return PickPerson(tool="pick_person", ordinal=ordinal)
 
     def state_card(self, ctx: TurnContext) -> str:
         shown = self.shown(ctx)
@@ -321,10 +354,11 @@ A relation word ("maa", "beta") -> pick_person(relation=<one of: {RELATION_LIST}
 
     async def enter(self, ctx: TurnContext) -> Transition:
         options = options_line(self.shown(ctx))
+        items = option_items(self.shown(ctx))
         if not ctx.session.last.hi:
-            self.say(ctx, "greeting", pair("greet.choose", options=options))
+            self.say(ctx, "greeting", pair("greet.choose", options=options), options=items)
         else:
-            self.say(ctx, "question", pair("subject.choose", options=options))
+            self.say(ctx, "question", pair("subject.choose", options=options), options=items)
         return Transition.stay()
 
     async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
@@ -340,7 +374,7 @@ class Resolve(AgentState):
     async def handle(self, ctx: TurnContext) -> Transition:
         s = ctx.session
         pick: PickPerson = ctx.scratch.pop("pick")
-        shown, everyone = s.options[:3], await ctx.people.people()
+        shown, everyone = s.options[:SHOWN], await ctx.people.people()
         relation = relation_of(pick.relation)
         if pick.ordinal is not None:
             if pick.ordinal == len(shown) + 1:
@@ -383,7 +417,7 @@ class Disambiguate(Choose):
             name=name_line(shown[0]),
             options=options_line(shown, someone_else=False),
         )
-        self.say(ctx, "question", said)
+        self.say(ctx, "question", said, options=option_items(shown, someone_else=False))
         return Transition.stay()
 
 
@@ -445,6 +479,11 @@ class Active(AgentState):
         person = await ctx.people.save(s.candidate or Person())
         s.subject, s.candidate, s.options, s.open_work = person, None, [], []
         assert person.person_id is not None
+        if s.renaming:
+            s.renaming = False
+            profile_changed(ctx)
+            back = "intake.ask" if s.confirmed or s.scheme_focus else "welcome.greet"
+            return Transition.go(back, reason="name changed")
         s.offer = "resume" if s.restore(person.person_id) else None
         ctx.emit("subject.selected", person_id=person.person_id, relation=person.relation)
         profile_changed(ctx)

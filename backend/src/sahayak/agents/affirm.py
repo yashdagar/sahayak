@@ -27,6 +27,13 @@ YES_WORDS = frozenset(
         "ok",
         "okay",
         "correct",
+        "right",
+        "sure",
+        "yep",
+        "yup",
+        "exactly",
+        "absolutely",
+        "true",
         "हाँ",
         "हां",
         "हा",
@@ -37,7 +44,23 @@ YES_WORDS = frozenset(
         "बिलकुल",
     ]
 )
-NO_WORDS = frozenset(["nahi", "nahin", "nahee", "nhi", "nai", "galat", "नहीं", "नही", "नहि", "गलत"])
+NO_WORDS = frozenset(
+    [
+        "nahi",
+        "nahin",
+        "nahee",
+        "nhi",
+        "nai",
+        "galat",
+        "no",
+        "nope",
+        "wrong",
+        "नहीं",
+        "नही",
+        "नहि",
+        "गलत",
+    ]
+)
 # Phrases built from "no" words that mean yes. "na" alone is a tag word ("theek hai na").
 YES_PHRASES = (
     "koi galti nahi",
@@ -76,6 +99,11 @@ def said_yes(text: str | None) -> bool:
     phrase, tokens = _split(text)
     affirmed = phrase or any(t in YES_WORDS for t in tokens)
     return affirmed and not any(t in NO_WORDS for t in tokens)
+
+
+def said_no(text: str | None) -> bool:
+    _, tokens = _split(text)
+    return any(t in NO_WORDS for t in tokens)
 
 
 def bare_yes(text: str | None) -> bool:

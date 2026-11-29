@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -92,6 +93,37 @@ class AuthService:
             await self.sessions.revoke_family(info.family_id)
             raise AuthError(401, "Session expired. Please log in again.")
         return await self._issue(user, family_id=info.family_id)
+
+    def _reset_key(self, raw: str) -> str:
+        return f"pwreset:{security.hash_token(raw)}"
+
+    async def start_reset(self, email: str) -> tuple[User, str] | None:
+        user = await self.session.scalar(select(User).where(User.email == email))
+        if user is None:
+            return None
+        raw = secrets.token_urlsafe(32)
+        seconds = self.settings.reset_token_minutes * 60
+        await self.sessions.redis.set(self._reset_key(raw), user.id, ex=seconds)
+        return user, raw
+
+    async def reset_password(self, raw: str, password: str) -> IssuedTokens:
+        expired = AuthError(400, "This reset link has expired. Ask for a new one.")
+        key = self._reset_key(raw)
+        user_id = await self.sessions.redis.get(key)
+        user = await self.session.get(User, str(user_id)) if user_id else None
+        if user is None:
+            raise expired
+        problems = security.password_problems(password, user.email)
+        if problems:
+            raise AuthError(422, problems)
+        if await self.sessions.redis.getdel(key) != user_id:
+            raise expired
+        user.password_hash = security.hash_password(password)
+        user.failed_logins = 0
+        user.locked_until = None
+        tokens = await self._issue(user, family_id=str(uuid.uuid4()))
+        await self.session.commit()
+        return tokens
 
     async def logout(self, raw_token: str) -> None:
         await self.sessions.revoke(raw_token)

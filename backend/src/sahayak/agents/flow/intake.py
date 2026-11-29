@@ -11,7 +11,7 @@ from sahayak.agents.facts import (
     proof_of,
 )
 from sahayak.agents.flow.base import FlowState
-from sahayak.agents.intake import candidates, next_question, question_keys
+from sahayak.agents.intake import candidates, next_questions, question_keys
 from sahayak.agents.pipeline import Expects
 from sahayak.agents.speech import cat, line, profile_changed
 from sahayak.agents.states import Transition
@@ -27,7 +27,7 @@ from sahayak.agents.tools import (
 from sahayak.eligibility.engine import catalog_key
 from sahayak.forms.catalog.schema import FieldType
 
-MAX_READBACK = 3
+MAX_READBACK = 6
 YES_NO_QUESTIONS = frozenset({"marital_status"})
 HINTS = {
     "gender": (
@@ -99,7 +99,17 @@ def thresholds(ctx: TurnContext, field: str) -> list[int]:
     return sorted(v for v in found if isinstance(v, int))
 
 
-def ask_line(ctx: TurnContext, key: str) -> Line:
+def asked_keys(ctx: TurnContext) -> list[str]:
+    s = ctx.session
+    return [s.asking, *s.asking_also] if s.asking else []
+
+
+def ask_line(ctx: TurnContext, key: str, also: list[str] | None = None) -> Line:
+    if also:
+        together = "_".join([key, *also])
+        if has(f"ask.{together}"):
+            return line(ctx, f"ask.{together}")
+        return cat(ask_line(ctx, key), *(ask_line(ctx, k) for k in also))
     if has(f"ask.{key}"):
         return line(ctx, f"ask.{key}")
     spec = catalog_field(key)
@@ -158,6 +168,13 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
     if merge and (facts or new_unknown):
         hold(ctx, facts, checked.approx)
         return await state.goto(ctx, "intake.readback", reason="facts heard mid-readback")
+    if facts and answers_yes_no(state, ctx, facts):
+        key, value = next(iter(facts.items()))
+        s.confirmed[key] = value
+        s.committed.append(key)
+        s.unknown = [u for u in s.unknown if u != key]
+        profile_changed(ctx)
+        return await state.goto(ctx, "intake.ask", reason="yes/no answered")
     if facts:
         s.pending = facts
         s.approx = [k for k in s.approx if k in s.confirmed] + checked.approx
@@ -167,6 +184,14 @@ async def take(state: FlowState, call: RecordFacts, ctx: TurnContext, *, merge: 
         profile_changed(ctx)
         return await state.goto(ctx, "intake.ask", reason="not known")
     return await state.miss(ctx, None)
+
+
+def answers_yes_no(state: FlowState, ctx: TurnContext, facts: dict[str, Any]) -> bool:
+    """A yes or no to a yes/no question is its own confirmation: no readback."""
+    s = ctx.session
+    if state.name != "intake.ask" or s.asking is None or s.asking_also:
+        return False
+    return expects_for(s.asking) == Expects.yes_no and list(facts) == [s.asking]
 
 
 def hold(ctx: TurnContext, facts: dict[str, Any], approx: list[str] | None = None) -> None:
@@ -182,18 +207,19 @@ def hold(ctx: TurnContext, facts: dict[str, Any], approx: list[str] | None = Non
     s.which_wrong = False
 
 
-def intake_card(ctx: TurnContext, question_hi: str, key: str | None) -> str:
+def intake_card(ctx: TurnContext, question_hi: str, asked: list[str]) -> str:
     about = "subject"
     keys = question_keys(candidates(ctx.session.scheme_focus))
-    asked = [key] if key else []
     others = [k for k in keys if k not in asked and k not in ctx.session.confirmed]
     ages = thresholds(ctx, "age")
     return f"""You asked: "{question_hi}".
 This question fills these catalog fields, about {about}:
 {chr(10).join(field_spec(k) for k in asked) or "- (none)"}
 The user may also say these, fill them too: {", ".join(others) or "none"}.
-Put each value the user gave into record_facts(about="{about}", facts={{...}}). Money is rupees
-per YEAR: monthly x12, daily wage x26 x12. "Koi kamai nahi" -> annual_income 0.
+Put EVERY value the user gave in this message into ONE record_facts(about="{about}",
+facts={{...}}), including ones said in passing ("pati guzar gaye" -> marital_status "widow",
+"gaon mein rehti hoon" -> area_type "rural" and gender "female"). Never leave one out.
+Money is rupees per YEAR: monthly x12, daily wage x26 x12. "Koi kamai nahi" -> annual_income 0.
 "Pata nahi" -> unknown=[<key>]. A birth year ("1962 mein paida hui") -> facts.date_of_birth="1962".
 An age range: if the whole range is on one side of every age limit ({ages}), record its lower
 bound; otherwise put "age" in unknown.
@@ -207,13 +233,16 @@ class Ask(FlowState):
 
     def expecting(self, ctx: TurnContext) -> Expects:
         key = ctx.session.asking
+        if ctx.session.asking_also:
+            return Expects.open
         return expects_for(key) if key else Expects.open
 
     def state_card(self, ctx: TurnContext) -> str:
-        return intake_card(ctx, ctx.session.last.hi, ctx.session.asking)
+        return intake_card(ctx, ctx.session.last.hi, asked_keys(ctx))
 
     def example(self, ctx: TurnContext) -> Line | None:
-        key = ctx.session.asking
+        keys = asked_keys(ctx)
+        key = "_".join(keys) if keys else None
         if key and has(f"ask.{key}.example"):
             return line(ctx, f"ask.{key}.example")
         return line(ctx, "ask.generic.example")
@@ -242,14 +271,19 @@ class Ask(FlowState):
             keys = list(s.queued)[:MAX_READBACK]
             s.pending = {k: s.queued.pop(k) for k in keys}
             return Transition.go("intake.readback", reason="queued facts")
-        key = ctx.scratch.pop("ask", None) or next_question(
-            s.scheme_focus, s.confirmed, skip=[*s.unknown, *s.pending]
+        again = ctx.scratch.pop("ask", None)
+        keys = (
+            [again]
+            if again
+            else next_questions(s.scheme_focus, s.confirmed, skip=[*s.unknown, *s.pending])
         )
-        if key is None:
-            s.asking = None
+        if not keys:
+            s.asking, s.asking_also = None, []
             return Transition.go("elig.result", reason="nothing left to ask")
-        s.asking, s.misses = key, 0
-        self.say(ctx, "question", ask_line(ctx, key), expects=expects_for(key), field=key)
+        key, also = keys[0], keys[1:]
+        s.asking, s.asking_also, s.misses = key, also, 0
+        expects = Expects.open if also else expects_for(key)
+        self.say(ctx, "question", ask_line(ctx, key, also), expects=expects, field=key)
         return Transition.stay()
 
     async def apply(self, call: Tool, ctx: TurnContext) -> Transition:

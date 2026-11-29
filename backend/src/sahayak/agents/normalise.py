@@ -5,17 +5,14 @@ from enum import StrEnum
 
 MIN_STT_CONFIDENCE = 0.6
 AADHAAR_MASK = "[aadhaar]"
-OTP_MASK = "[otp]"
 
 SEPARATOR = r"\s?-?\s?"
 AADHAAR_LIKE = re.compile(rf"(?<!\d)\d(?:{SEPARATOR}\d){{11,}}(?!\d)")
-OTP_LIKE = re.compile(rf"(?<!\d)\d(?:{SEPARATOR}\d){{3,5}}(?!\d)")
 SPACES = re.compile(r"\s+")
 
 
 class Masked(StrEnum):
     aadhaar = "aadhaar"
-    otp = "otp"
 
 
 class Reask(StrEnum):
@@ -42,18 +39,12 @@ def mask_aadhaar(text: str) -> str:
     return AADHAAR_LIKE.sub(AADHAAR_MASK, ascii_digits(text))
 
 
-def normalise(
-    text: str | None, *, expects_otp: bool = False, stt_confidence: float | None = None
-) -> NormalisedInput:
+def normalise(text: str | None, *, stt_confidence: float | None = None) -> NormalisedInput:
     clean = SPACES.sub(" ", ascii_digits(text or "")).strip()
     masked: list[Masked] = []
     clean, aadhaar_hits = AADHAAR_LIKE.subn(AADHAAR_MASK, clean)
     if aadhaar_hits:
         masked.append(Masked.aadhaar)
-    if expects_otp:
-        clean, otp_hits = OTP_LIKE.subn(OTP_MASK, clean)
-        if otp_hits:
-            masked.append(Masked.otp)
     reask = None
     if not clean:
         reask = Reask.empty

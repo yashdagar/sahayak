@@ -68,26 +68,14 @@ Tests: `backend/tests/test_flow_*.py` (one test per edge case ID), `test_convers
 
 - `collecting(field i of n)` → `readback` → `confirmed` or `correcting`.
 - `filling`: field-by-field animation, each field draws its line and ticks a checkbox as the backend reports `form.field_filled`.
-- `reviewing` → `awaitingConsent` ("haan, bhej do") → `submitting` → `otp` → `captcha` → `submitted`.
+- `reviewing` → `awaitingConsent` ("haan, bhej do") → `submitting` → `captcha` → `submitted`.
 - `nameMismatch` blocks before filling and explains the fix.
 - `portalError` → `printableForm` with a one-visit message.
 - `interrupted` (app killed, reload, call) → resumes at `readback`, never submits silently.
 
 Tests: transition tests, animation state tests (each field event ticks exactly one row), consent required before submit, resume after kill.
 
-## 6. OTP
-
-- `requested` → `waiting` (countdown, resend disabled for 30 s).
-- Auto-read, only with permission asked up front:
-  - Android: SMS User Consent API, one "Allow" tap, then the code fills itself.
-  - Web on Chrome Android: WebOTP API.
-  - iOS and other web: the field uses one-time-code autofill so the keyboard offers the code.
-- `received` → `filled` (animated digits) → `verifying` → `verified`.
-- `wrongCode` → retry (max 3), `expired` → resend, `permissionDenied` → manual entry with a large keypad, `smsNeverArrives` → resend then "help from a relative" path.
-
-Tests: fake SMS source for each path, countdown with fake clock, max attempts.
-
-## 7. App lifecycle
+## 6. App lifecycle
 
 - `foreground` → `background`: stop listening, stop speaking, checkpoint.
 - `background` → `foreground`: show where we were and repeat the last question.

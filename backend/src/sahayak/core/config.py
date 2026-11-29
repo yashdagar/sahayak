@@ -2,7 +2,7 @@ import secrets
 from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,14 +30,28 @@ class Settings(BaseSettings):
     global_rate_window_seconds: float = 60
     auth_rate_limit: int = 10
     auth_rate_window_seconds: float = 60
+    understand_rate_limit: int = 40
+    anonymous_daily_budget: int = 3000
 
     sarvam_api_key: str | None = None
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_tts_model: str = "bulbul:v4-flash"
+    sarvam_voice_hi: str = "ritu_hi_conversation"
+    sarvam_voice_en: str = "ritu_en_edtech"
+    sarvam_pace: float = 0.9
+    speech_rate_limit: int = 60
+    speech_cache_daily_bytes: int = 64 * 1024 * 1024
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    mail_from: str | None = None
+    app_url: str | None = None
+    reset_token_minutes: int = 30
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-3.5-flash-lite"
-    sms_api_key: str | None = None
-    demo_otp: bool = False
 
     @field_validator("database_url")
     @classmethod
@@ -53,22 +67,30 @@ class Settings(BaseSettings):
                 query.append((key, item))
         return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
 
-    @field_validator("jwt_secret")
-    @classmethod
-    def strong_secret(cls, value: str) -> str:
-        return value if len(value) >= 32 else secrets.token_urlsafe(48)
+    @model_validator(mode="after")
+    def strong_secret(self) -> "Settings":
+        given = "jwt_secret" in self.model_fields_set
+        if given and len(self.jwt_secret) >= 32:
+            return self
+        if self.environment == "production":
+            raise ValueError("JWT_SECRET must be set to at least 32 characters in production.")
+        self.jwt_secret = secrets.token_urlsafe(48)
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
-    def has_llm(self) -> bool:
-        return bool(self.groq_api_key or self.gemini_api_key)
+    def public_url(self) -> str:
+        if self.app_url:
+            return self.app_url.rstrip("/")
+        origins = self.cors_origin_list
+        return origins[0].rstrip("/") if origins else "http://localhost:3000"
 
     @property
-    def shows_demo_otp(self) -> bool:
-        return self.environment != "production" or self.demo_otp
+    def has_llm(self) -> bool:
+        return bool(self.groq_api_key or self.gemini_api_key)
 
     @property
     def features(self) -> dict[str, bool]:
@@ -76,8 +98,7 @@ class Settings(BaseSettings):
             "sarvam": bool(self.sarvam_api_key),
             "llm": self.has_llm,
             "memory": self.has_llm,
-            "sms": bool(self.sms_api_key),
-            "demo_otp": self.sms_api_key is None and self.shows_demo_otp,
+            "password_reset": bool(self.smtp_host and self.mail_from),
         }
 
 
