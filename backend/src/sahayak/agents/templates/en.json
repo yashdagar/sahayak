@@ -49,8 +49,6 @@
  "welcome.complain": "I cannot write complaints yet. Please complain at your nearest service centre. Do you need any other help?",
  "stage.collecting": "filling in details",
  "stage.review": "review",
- "stage.otp_sent": "OTP",
- "stage.locked": "locked",
  "stage.submitted": "submitted",
  "ask.age": "How old are you?",
  "ask.age.other": "How old are they?",

@@ -51,15 +51,6 @@ def ready() -> ApplicationState:
     return state
 
 
-def otp_sent(code: str = "123456") -> ApplicationState:
-    state, _ = flow.consent(ready(), True, NOW, make_code=lambda: code)
-    return state
-
-
-def types(events: list[Any]) -> list[str]:
-    return [e.type for e in events]
-
-
 def test_aadhaar_is_never_collected_and_is_left_for_the_portal() -> None:
     state = opened()
 
@@ -77,24 +68,15 @@ def test_sensitive_values_are_masked_everywhere_they_are_shown() -> None:
     assert fields["mobile"]["value"] == "XXXXXX3210"
 
 
-def test_consent_is_needed_before_any_code_is_sent() -> None:
+def test_an_application_with_details_missing_cannot_be_submitted() -> None:
     with pytest.raises(FlowError):
         flow.consent(opened(), True, NOW)
 
 
-def test_the_code_itself_is_never_stored() -> None:
-    state = otp_sent("908172")
+def test_an_application_saved_while_waiting_for_an_otp_comes_back_for_review() -> None:
+    saved = ready().model_dump(mode="json") | {"status": "otp_sent", "otp": {"code_hash": "x"}}
 
-    assert "908172" not in state.model_dump_json()
-
-
-def test_three_wrong_codes_lock_the_otp() -> None:
-    state = otp_sent()
-    for _ in range(3):
-        state, events = flow.verify_otp(state, "000000", NOW)
-
-    assert state.status == Status.locked
-    assert types(events) == ["otp.locked"]
+    assert ApplicationState.model_validate(saved).status == Status.review
 
 
 async def started(
@@ -142,18 +124,15 @@ async def test_full_application_over_the_api_ends_submitted(make_client: MakeCli
     try:
         await client.post(base, json={"scheme_id": "up_widow_pension"}, headers=headers)
         filled = await client.put(f"{base}/values", json={"values": DETAILS}, headers=headers)
-        consent = await client.post(f"{base}/consent", json={"agree": True}, headers=headers)
-        code = consent.json()["demo_code"]
-        done = await client.post(f"{base}/otp", json={"code": code}, headers=headers)
+        done = await client.post(f"{base}/consent", json={"agree": True}, headers=headers)
         replay = await client.get(f"/api/conversations/{cid}/events", headers=headers)
     finally:
         await ctx.__aexit__()
 
     assert filled.json()["application"]["status"] == "review"
     assert done.json()["application"]["status"] == "submitted"
-    stored = replay.json()["events"]
-    assert "form.submitted" in [e["type"] for e in stored]
-    assert all(code not in str(e["payload"]) for e in stored)
+    assert done.json()["application"]["reference"]
+    assert "form.submitted" in [e["type"] for e in replay.json()["events"]]
 
 
 async def test_another_users_application_is_not_found(make_client: MakeClient) -> None:

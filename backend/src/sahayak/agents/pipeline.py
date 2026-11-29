@@ -59,7 +59,6 @@ class ToolState(AgentState, ABC):
     allowed_tools: ClassVar[tuple[type[Tool], ...]]
     card: ClassVar[str] = ""
     expects: ClassVar[Expects] = Expects.open
-    expects_otp: ClassVar[bool] = False
 
     def tools(self, ctx: TurnContext) -> tuple[type[Tool], ...]:
         return self.allowed_tools
@@ -177,11 +176,7 @@ class TurnPipeline:
         name = current or self.machine.initial
         state = self.machine.registry.get(name)
         listening = state if isinstance(state, ToolState) else None
-        heard = normalise(
-            ctx.user_text,
-            expects_otp=listening is not None and listening.expects_otp,
-            stt_confidence=stt_confidence,
-        )
+        heard = normalise(ctx.user_text, stt_confidence=stt_confidence)
         ctx.user_text = heard.text
         if heard.masked:
             ctx.emit("input.masked", state=name, kinds=[kind.value for kind in heard.masked])

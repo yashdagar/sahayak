@@ -45,8 +45,6 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-3.5-flash-lite"
-    sms_api_key: str | None = None
-    demo_otp: bool = False
 
     @field_validator("database_url")
     @classmethod
@@ -81,17 +79,11 @@ class Settings(BaseSettings):
         return bool(self.groq_api_key or self.gemini_api_key)
 
     @property
-    def shows_demo_otp(self) -> bool:
-        return self.environment != "production" or self.demo_otp
-
-    @property
     def features(self) -> dict[str, bool]:
         return {
             "sarvam": bool(self.sarvam_api_key),
             "llm": self.has_llm,
             "memory": self.has_llm,
-            "sms": bool(self.sms_api_key),
-            "demo_otp": self.sms_api_key is None and self.shows_demo_otp,
         }
 
 

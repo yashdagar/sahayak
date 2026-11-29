@@ -74,7 +74,7 @@ Read the generated file before committing it: autogenerate misses renames and da
 
 - Eligibility is decided only by `sahayak.eligibility`. No agent or prompt decides it.
 - No silent fallbacks. If a dependency is down or a key is missing, fail clearly.
-- Aadhaar numbers and OTPs are never stored, logged or sent to a model.
+- Aadhaar numbers are never stored, logged or sent to a model.
 - Every greeting or welcome ends with a question.
 - Every mutating API call outside `/api/auth` needs an `Idempotency-Key` header.
 

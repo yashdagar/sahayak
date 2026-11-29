@@ -15,7 +15,6 @@ enum AppAnimation {
   offline('offline', still: 0.45),
   soundWaves('sound_waves', still: 0.35),
   callCut('call_cut', still: 0.6),
-  otpArrive('otp_arrive', still: 0.75),
   formFill('form_fill', still: 0.8);
 
   const AppAnimation(this.file, {required this.still, this.loops = true});

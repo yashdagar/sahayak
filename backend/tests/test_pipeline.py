@@ -51,16 +51,6 @@ class Ask(ToolState):
         return Transition.stay()
 
 
-class Otp(ToolState):
-    name = "submit.otp"
-    allowed_tools = (Say,)
-    expects = Expects.tap
-    expects_otp = True
-
-    async def apply(self, call: Tool, ctx: TurnContext) -> Transition:
-        return Transition.stay()
-
-
 class Check(AgentState):
     name = "docs.check"
 
@@ -73,7 +63,7 @@ def pipeline(
 ) -> tuple[TurnPipeline, Readback]:
     readback = Readback()
     registry = StateRegistry()
-    for state in (readback, Ask(), Otp(), Check()):
+    for state in (readback, Ask(), Check()):
         registry.register(state)
     machine = StateMachine(registry, initial="intake.readback")
     return TurnPipeline(machine, model, budget=budget), readback

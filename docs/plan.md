@@ -29,7 +29,7 @@ Deadline: 30 Nov 2026, 11:59 pm. One submission per team, final once verified.
 2. feat/connectivity: health polling, offline banner, reconnect replay.
 3. feat/voice: audio session, mic permission, interruptions, Sarvam and platform STT/TTS, benchmark.
 4. feat/conversation: event stream, agent orchestrator, rules engine, speaking bubble.
-5. feat/form-fill: form animation, consent, OTP with auto-read, CAPTCHA, printable fallback.
+5. feat/form-fill: form animation, consent, CAPTCHA, printable fallback.
 6. feat/memory: Mem0 integration.
 7. feat/deploy: Netlify web, hosted backend, live link.
 8. content: demo script, video, deck.

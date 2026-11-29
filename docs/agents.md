@@ -9,7 +9,7 @@ Where facts are stored, and how a session decides which person it is for: [data-
 - Eligibility is decided only by `sahayak.eligibility.engine`. An agent may explain a result, never produce one.
 - No silent fallbacks. If the language model or the backend is unavailable, the turn fails with a clear error (`503`, `code: understanding_unavailable`) and the app stops until it is back.
 - Every greeting or welcome ends with a question, in Hindi and English. `OpeningEndsWithQuestion` enforces it; a draft that keeps failing is rejected, never sent.
-- Aadhaar numbers and OTPs are never stored or sent to a model.
+- Aadhaar numbers are never stored or sent to a model.
 
 ## Pieces
 
@@ -36,10 +36,10 @@ Where facts are stored, and how a session decides which person it is for: [data-
   - `GroqModel`, `GeminiModel`: `LanguageModel` clients. A timeout is retried once; 429 raises `RateLimited(retry_after)`, 5xx `ProviderDown`, 404 `ModelNotFound` (names the model and its `GROQ_MODEL` or `GEMINI_MODEL` variable), other 4xx `ProviderRejected`. The model names come from those variables.
   - `ProviderChain`: tries each provider in order, moving on only on a rate limit or a server error, and skips a rate-limited provider until its `Retry-After` passes. Logs `llm.provider_switched`.
   - `select.language_model(settings)`: Groq, then Gemini; no Groq or Gemini key raises `UnderstandingUnavailable`. Sarvam is used only for speech, never as a text model.
-- `agents/normalise.py`: `normalise(text, expects_otp, stt_confidence)` trims, turns any script's digits to ASCII, collapses spaces, masks any 12-digit run (spaces or hyphens allowed) and, when the state expects an OTP, any 4 to 6 digit run. Empty text or confidence below 0.6 asks again.
+- `agents/normalise.py`: `normalise(text, stt_confidence)` trims, turns any script's digits to ASCII, collapses spaces and masks any 12-digit run (spaces or hyphens allowed). Empty text or confidence below 0.6 asks again.
 - `agents/tools.py`: the 11 tools of the design as Pydantic models, `tool_schema(allowed)` for the model and `parse_tool_call(raw, allowed)`, which rejects bad JSON, bad arguments, a tool not allowed here, or any 12-digit number.
 - `agents/pipeline.py`
-  - `ToolState`: a user-facing state with `allowed_tools`, `card`, `expects` and `expects_otp`. Implement `apply(call, ctx) -> Transition`; it refuses a call outside `allowed_tools`.
+  - `ToolState`: a user-facing state with `allowed_tools`, `card` and `expects`. Implement `apply(call, ctx) -> Transition`; it refuses a call outside `allowed_tools`.
   - `TurnPipeline(machine, model)`: normalise, ask the model for one tool call, validate it, then run the `StateMachine` so the state applies it. An invalid or disallowed call is retried once with the error (`tool.rejected`), then the user hears "samajh nahi aaya". A `TokenBudget` caps model tokens per session.
 - `agents/flow/`: the live states (`build_machine()`): `subject.*`, `welcome.greet`, `intake.ask`, `intake.readback`, `elig.result`, `scheme.choose`, `scheme.confirm`, `plan.prerequisites`, the interim `form.start`, and the overlays `paused`, `help`, `cancel.confirm`.
   - `elig.result` runs the engine on confirmed facts only and speaks the rules' own reasons from templates. The options are the eligible schemes, plus any that are only missing a fact a certificate Sahayak can make settles (`proves` in `schemes.json`). A scheme without engine rules (ration card, income certificate) is offered only when the user asked for it.
