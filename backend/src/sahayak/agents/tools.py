@@ -94,6 +94,7 @@ class SwitchIntent(Tool):
         "undo",
         "identity",
         "cancel",
+        "delete_data",
         "switch_person",
     ]
     scheme_focus: list[Text] = Field(default_factory=list, max_length=4)

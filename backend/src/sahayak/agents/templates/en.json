@@ -256,5 +256,7 @@
  "submit.number": "The application number again: {ref}.",
  "pressure": "I need your yes before anything is sent.",
  "know.not_in_kb": "I am not sure about that. Please ask at {office}.",
- "submit.fallback": "The portal is not opening right now, but your form is saved. I made a printable {name} form to take to {office}. Shall I try again?"
+ "submit.fallback": "The portal is not opening right now, but your form is saved. I made a printable {name} form to take to {office}. Shall I try again?",
+ "delete.ask": "Shall I erase everything saved about you and your family? It cannot be brought back.",
+ "delete.done": "All right, everything is erased. You can start again whenever you like."
 }
