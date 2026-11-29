@@ -104,9 +104,7 @@ class AgentBubble extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Semantics(liveRegion: true, child: _Paragraphs(text)),
-                  ),
+                  Expanded(child: Semantics(liveRegion: true, child: _Paragraphs(text))),
                   IconButton(
                     tooltip: replayLabel,
                     onPressed: onReplay,
