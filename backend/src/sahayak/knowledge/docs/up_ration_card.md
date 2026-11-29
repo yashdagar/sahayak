@@ -1,3 +1,8 @@
+## overview
+keywords: details detail jaankari jankari batao bataiye bataye samjhao yojana scheme about tell information kya hai जानकारी डिटेल बताइए बताओ योजना क्या है समझाओ
+en: A ration card gives subsidised rations every month. The eldest woman of the household applies. Ask me about the papers or where to go.
+hi: राशन कार्ड पर हर महीने सस्ता राशन मिलता है। परिवार की सबसे बड़ी महिला आवेदन करती हैं। कागज़ या कहाँ जाना है, यह पूछ सकते हैं।
+
 ## benefit
 keywords: kya milta fayda labh ration anaaj gehu chawal rashan what benefit सस्ता राशन अनाज गेहूँ चावल राशन फायदा
 en: A ration card gives subsidised rations every month under the National Food Security Act.

@@ -177,6 +177,9 @@ A yes with a question ("haan, kitne din mein milega?") -> confirm(answer="yes").
         scheme = ctx.session.scheme_candidate or ""
         return pair("scheme.confirm", name=short_name(scheme), benefit=benefit(scheme))
 
+    def after_answer_line(self, ctx: TurnContext) -> Line:
+        return pair("scheme.confirm.short")
+
     def fallback(self, ctx: TurnContext) -> tuple[Line, Expects]:
         return line(ctx, "fallback.yes_no"), Expects.yes_no
 

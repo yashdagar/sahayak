@@ -1,3 +1,8 @@
+## overview
+keywords: details detail jaankari jankari batao bataiye bataye samjhao yojana scheme about tell information kya hai जानकारी डिटेल बताइए बताओ योजना क्या है समझाओ
+en: The old age pension is Rs 1,000 a month paid into your bank account, for people aged 60 or more with a low family income and no other government pension. Ask me about the papers, where to go, or how to apply.
+hi: वृद्धावस्था पेंशन हर महीने 1,000 रुपये है, बैंक खाते में आती है। यह 60 साल या उससे ज़्यादा उम्र वालों के लिए है जिनके परिवार की आय कम है और कोई दूसरी सरकारी पेंशन नहीं मिलती। कागज़, कहाँ जाना है या कैसे भरना है, यह पूछ सकते हैं।
+
 ## benefit
 keywords: kitna kitni paisa paise pension rupaye rupaiye amount milta milegi mahina mahine monthly how much benefit कितना कितनी पैसा पेंशन रुपये महीना महीने मिलता
 en: The old age pension is Rs 1,000 a month, paid straight into the bank account.

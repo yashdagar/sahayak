@@ -1,3 +1,8 @@
+## overview
+keywords: details detail jaankari jankari batao bataiye bataye samjhao yojana scheme about tell information kya hai जानकारी डिटेल बताइए बताओ योजना क्या है समझाओ
+en: The income certificate shows your family's yearly income. It costs Rs 30, a lekhpal checks and the tehsil issues it. Pensions ask for it. Ask me about the papers or how to apply.
+hi: आय प्रमाण पत्र आपके परिवार की सालाना आय बताता है। इसका शुल्क 30 रुपये है, लेखपाल जाँचते हैं और तहसील जारी करती है। पेंशन में यह माँगा जाता है। कागज़ या कैसे भरना है, यह पूछ सकते हैं।
+
 ## benefit
 keywords: kya kyun kis liye kaam use purpose certificate praman patra what why aay प्रमाण पत्र आय क्या क्यों काम
 en: The income certificate shows the yearly income of your family. Pensions and other schemes ask for it.
