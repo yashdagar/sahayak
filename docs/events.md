@@ -154,9 +154,7 @@ Built:
 - `POST /api/conversations/{id}/application/consent` takes `{agree: bool}`.
 - `POST /api/conversations/{id}/application/cancel`.
 
-Planned:
-
-- `GET /api/applications/{id}/status`: the timeline.
+- `GET /api/applications/{id}/status`: the timeline. Owner only (404 otherwise). `409` until the application is submitted.
 
 ```json
 {
@@ -165,22 +163,22 @@ Planned:
   "simulated": true,
   "current": "block_verification",
   "document_ready": true,
+  "certificate_ready": false,
   "steps": [
     {"key": "submitted", "label_en": "Submitted", "label_hi": "जमा हुआ", "at": "2026-11-29T10:00:00Z", "done": true},
-    {"key": "block_verification", "label_en": "...", "label_hi": "...", "at": null, "done": false},
-    {"key": "approved", "label_en": "...", "label_hi": "...", "at": null, "done": false},
-    {"key": "first_payment", "label_en": "...", "label_hi": "...", "at": null, "done": false}
+    {"key": "block_verification", "label_en": "Block office is checking", "label_hi": "...", "at": null, "done": false},
+    {"key": "approved", "label_en": "Approved", "label_hi": "...", "at": null, "done": false},
+    {"key": "first_payment", "label_en": "First payment sent", "label_hi": "...", "at": null, "done": false}
   ]
 }
 ```
 
-  Owner only, 404 otherwise. Steps are always the same four, in this order. `at` is null until reached.
+  Steps are always the same four keys, in this order; labels change per scheme (an income certificate ends with "Certificate ready"). `at` is null until reached. The mock moves one step every `PORTAL_MOCK_STEP_SECONDS` (45 by default). `simulated` is true until a real portal adapter is on.
 
-- `GET /api/applications/{id}/document`: the acknowledgement once submitted, the certificate once issued.
-  - `200` with `Content-Type: application/pdf` and `Content-Disposition: attachment`.
-  - `?kind=acknowledgement` (default) or `?kind=certificate`.
-  - `404 {"code": "not_available"}` until it exists. The app shows the button only when the status body says `document_ready: true`.
-  - Owner only.
+- `GET /api/applications/{id}/document`: a PDF with Hindi and English text, always labelled as a demo.
+  - `?kind=acknowledgement` (default) is available as soon as the application is submitted (`document_ready`).
+  - `?kind=certificate` is available only for an income certificate once `certificate_ready` is true. Otherwise `404 {"code": "not_available"}`.
+  - `200` with `Content-Type: application/pdf` and `Content-Disposition: attachment`. Masked values only.
 
 ## Scheme questions (planned)
 
