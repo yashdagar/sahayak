@@ -268,5 +268,6 @@
  "docs.later": "All right, you can give this one later.",
  "docs.mismatch": "The {field} on your {doc} looks different from what you told me. Is what you told me right?",
  "docs.kept": "All right, we keep what you told me.",
- "docs.again": "All right, please upload the right paper again."
+ "docs.again": "All right, please upload the right paper again.",
+ "welcome.remembered": "Last time you applied for {scheme}."
 }

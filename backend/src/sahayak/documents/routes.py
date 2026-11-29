@@ -94,6 +94,7 @@ async def deliver(
             None,
             portal=request.app.state.portal,
             collect_documents=request.app.state.settings.collect_documents,
+            memory_store=request.app.state.memory,
         )
         ctx.scratch["document"] = record
         checkpoint = ConversationCheckpoint(session, conversation)

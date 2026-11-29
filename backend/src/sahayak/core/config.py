@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     apisetu_base_url: str = "https://apisetu.gov.in/edistrictup/v3"
     portal_mock_down: bool = False
     portal_mode: str = "mock"
+    mem0_api_key: str | None = None
+    mem0_base_url: str = "https://api.mem0.ai"
     collect_documents: bool = False
     mockgov_enabled: bool | None = None
     mockgov_client_id: str = "demo-client"

@@ -9,6 +9,7 @@ from sahayak.agents.flow import build_machine
 from sahayak.agents.pipeline import TurnPipeline
 from sahayak.agents.session import Person, Session, Stored
 from sahayak.dialog.events import Event
+from sahayak.memory.store import MemoryStore
 from sahayak.people.directory import MemoryPeople, OpenWork
 from sahayak.portal.adapter import PortalAdapter
 from tests.scripted import ScriptedModel, tool_call
@@ -58,6 +59,7 @@ class Talk:
         self.applications = MemoryApplications()
         self.portal: PortalAdapter | None = None
         self.collect_documents = False
+        self.memory_store: MemoryStore | None = None
         self.stored = Stored(state=self.machine.initial)
         self.events: list[Event] = []
         self.all_events: list[Event] = []
@@ -74,6 +76,7 @@ class Talk:
             applications=self.applications,
             portal=self.portal,
             collect_documents=self.collect_documents,
+            memory_store=self.memory_store,
         )
 
     def keep(self, state: str, ctx: TurnContext) -> list[Event]:
