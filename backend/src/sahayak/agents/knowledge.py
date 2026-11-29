@@ -1,10 +1,12 @@
 from sahayak.agents.context import TurnContext
+from sahayak.agents.guards import know_guard
 from sahayak.agents.intake import candidates, scheme_ids
 from sahayak.agents.schemes import benefit, documents, exclusive_group, office, short_name
 from sahayak.agents.speech import line
 from sahayak.agents.templates import Line, join_pairs, pair
 from sahayak.agents.tools import AnswerAboutScheme
 from sahayak.eligibility.engine import SchemeResult, Status, evaluate, profile_from_facts
+from sahayak.knowledge.retrieve import retrieve
 
 
 def results(ctx: TurnContext) -> list[SchemeResult]:
@@ -94,7 +96,26 @@ def answer(call: AnswerAboutScheme, ctx: TurnContext) -> Line:
                 if office(i)[0]
             ]
             return join_lines(places) if places else line(ctx, "know.unavailable")
+    if call.topic == "other":
+        return from_knowledge(ctx, call, ids)
     return line(ctx, "know.unavailable")
+
+
+def from_knowledge(ctx: TurnContext, call: AnswerAboutScheme, ids: list[str]) -> Line:
+    found = [s for i in ids if (s := retrieve(i, call.question)) is not None]
+    if not found:
+        ctx.emit("scheme.answered.not_in_kb", scheme_id=call.scheme_id)
+        where = office(ids[0]) if ids else ("", "")
+        if where[0]:
+            return pair("know.not_in_kb", office=where)
+        return line(ctx, "know.unavailable")
+    hi = " ".join(s.hi for s in found)
+    en = " ".join(s.en for s in found)
+    problems = know_guard(en, " ".join(s.en for s in found))
+    if problems:
+        ctx.emit("guard.rejected", state="know", problems=problems)
+        return line(ctx, "know.unavailable")
+    return hi, en
 
 
 def join_lines(parts: list[Line]) -> Line:
