@@ -10,6 +10,7 @@ from sahayak.agents.pipeline import TurnPipeline
 from sahayak.agents.session import Person, Session, Stored
 from sahayak.dialog.events import Event
 from sahayak.people.directory import MemoryPeople, OpenWork
+from sahayak.portal.adapter import PortalAdapter
 from tests.scripted import ScriptedModel, tool_call
 
 YES = tool_call("confirm", answer="yes")
@@ -55,6 +56,7 @@ class Talk:
             work=work,
         )
         self.applications = MemoryApplications()
+        self.portal: PortalAdapter | None = None
         self.stored = Stored(state=self.machine.initial)
         self.events: list[Event] = []
         self.all_events: list[Event] = []
@@ -69,6 +71,7 @@ class Talk:
             session=restored.session,
             people=self.people,
             applications=self.applications,
+            portal=self.portal,
         )
 
     def keep(self, state: str, ctx: TurnContext) -> list[Event]:

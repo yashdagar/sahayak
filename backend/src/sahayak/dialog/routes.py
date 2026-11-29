@@ -19,6 +19,7 @@ from sahayak.dialog.events import Event
 from sahayak.dialog.models import Conversation, ConversationEvent
 from sahayak.dialog.understanding import NO_LLM_KEY, UnderstandingUnavailable
 from sahayak.people.directory import DbPeople
+from sahayak.portal.adapter import PortalAdapter
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
@@ -149,6 +150,7 @@ def context_for(
     user_id: str,
     text: str | None,
     clock: Clock = system_clock,
+    portal: PortalAdapter | None = None,
 ) -> TurnContext:
     stored = stored_state(conversation)
     return TurnContext(
@@ -159,6 +161,7 @@ def context_for(
         session=stored.session,
         people=DbPeople(session, user_id),
         applications=DbApplications(session, conversation.id, user_id, clock),
+        portal=portal,
     )
 
 
@@ -173,7 +176,9 @@ async def create_conversation(
     session.add(conversation)
     await session.flush()
     checkpoint = ConversationCheckpoint(session, conversation)
-    ctx = context_for(session, conversation, user.id, None, clock_of(request))
+    ctx = context_for(
+        session, conversation, user.id, None, clock_of(request), request.app.state.portal
+    )
     await checkpoint.save(await machine.run(None, ctx), ctx)
     return EventsOut(conversation=summary(conversation), events=checkpoint.saved)
 
@@ -190,7 +195,9 @@ async def take_turn(
     machine = machine_of(request)
     current = stored_state(conversation)
     checkpoint = ConversationCheckpoint(session, conversation)
-    ctx = context_for(session, conversation, user.id, body.text, clock_of(request))
+    ctx = context_for(
+        session, conversation, user.id, body.text, clock_of(request), request.app.state.portal
+    )
     if body.action is not None:
         ctx.action = body.action.model_dump(exclude_none=True)
     if current.closed:

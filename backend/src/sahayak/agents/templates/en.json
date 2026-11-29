@@ -255,5 +255,6 @@
  "submit.waiting": "We will fill the {name} form once the {doc} comes. I cannot say yet when that will be.",
  "submit.number": "The application number again: {ref}.",
  "pressure": "I need your yes before anything is sent.",
- "know.not_in_kb": "I am not sure about that. Please ask at {office}."
+ "know.not_in_kb": "I am not sure about that. Please ask at {office}.",
+ "submit.fallback": "The portal is not opening right now, but your form is saved. I made a printable {name} form to take to {office}. Shall I try again?"
 }
