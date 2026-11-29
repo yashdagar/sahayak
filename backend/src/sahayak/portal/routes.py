@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -13,7 +13,7 @@ from sahayak.forms import flow
 from sahayak.forms.flow import ApplicationState, FlowError, Status
 from sahayak.forms.models import Application
 from sahayak.forms.routes import Clock, get_clock
-from sahayak.portal import pdf
+from sahayak.portal import grievance, pdf
 from sahayak.portal.adapter import Filed, PortalAdapter, Step, Timeline
 from sahayak.schemes.sync import load_schemes
 
@@ -103,6 +103,57 @@ async def application_document(
         body,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{kind}-{state.reference}.pdf"'},
+    )
+
+
+def grievance_letter(
+    state: ApplicationState, filed: Filed, body: grievance.GrievanceIn, now: datetime
+) -> grievance.Letter:
+    snapshot = flow.snapshot(state)
+    name = str(state.values.get("full_name_hi") or state.values.get("full_name_en") or "")
+    return grievance.draft(
+        application_reference=filed.reference,
+        title_hi=snapshot["title_hi"],
+        title_en=snapshot["title_en"],
+        name=name,
+        submitted_at=filed.submitted_at,
+        category=body.category,
+        note=body.note,
+        now=now,
+    )
+
+
+@router.post("/{application_id}/grievance")
+async def draft_grievance(
+    application_id: str,
+    body: grievance.GrievanceIn,
+    user: CurrentUser,
+    session: SessionDep,
+    clock: ClockDep,
+) -> grievance.Letter:
+    _, state, filed = await submitted(session, application_id, user.id)
+    return grievance_letter(state, filed, body, clock())
+
+
+@router.get("/{application_id}/grievance/letter", response_model=None)
+async def grievance_pdf(
+    application_id: str,
+    user: CurrentUser,
+    session: SessionDep,
+    clock: ClockDep,
+    category: grievance.Category,
+    note: Annotated[str, Query(max_length=200)] = "",
+) -> Response:
+    _, state, filed = await submitted(session, application_id, user.id)
+    now = clock()
+    letter = grievance_letter(
+        state, filed, grievance.GrievanceIn(category=category, note=note), now
+    )
+    body = pdf.grievance(letter.letter_hi, letter.letter_en, letter.reference, now)
+    return Response(
+        body,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="complaint-{letter.reference}.pdf"'},
     )
 
 

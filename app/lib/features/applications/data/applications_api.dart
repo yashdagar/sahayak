@@ -16,6 +16,18 @@ abstract interface class ApplicationsApi {
   Future<ApplicationForm> one(String token, String id);
   Future<TrackStatus> track(String token, String id);
   Future<Uint8List> document(String token, String id, DocumentKind kind);
+  Future<GrievanceLetter> grievance(
+    String token,
+    String id,
+    GrievanceCategory category,
+    String note,
+  );
+  Future<Uint8List> grievanceDocument(
+    String token,
+    String id,
+    GrievanceCategory category,
+    String note,
+  );
   Future<ApplicationChange> start(String token, String conversationId, String schemeId);
   Future<ApplicationChange> fill(String token, String conversationId, Map<String, Object> values);
   Future<ApplicationChange> consent(String token, String conversationId, {required bool agree});
@@ -110,6 +122,38 @@ class HttpApplicationsApi implements ApplicationsApi {
     final response = await _dio.get<List<int>>(
       '/api/applications/$id/document',
       queryParameters: {'kind': kind.name},
+      options: _auth(token).copyWith(responseType: ResponseType.bytes),
+    );
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) throw const ApiException(ApiProblem.unknown);
+    return Uint8List.fromList(bytes);
+  });
+
+  @override
+  Future<GrievanceLetter> grievance(
+    String token,
+    String id,
+    GrievanceCategory category,
+    String note,
+  ) => _call(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/applications/$id/grievance',
+      data: {'category': category.wire, 'note': note},
+      options: _auth(token),
+    );
+    return GrievanceLetter.fromJson(response.data!);
+  });
+
+  @override
+  Future<Uint8List> grievanceDocument(
+    String token,
+    String id,
+    GrievanceCategory category,
+    String note,
+  ) => _call(() async {
+    final response = await _dio.get<List<int>>(
+      '/api/applications/$id/grievance/letter',
+      queryParameters: {'category': category.wire, 'note': note},
       options: _auth(token).copyWith(responseType: ResponseType.bytes),
     );
     final bytes = response.data;

@@ -93,3 +93,18 @@ def printable(
         if where_hi:
             _line(pdf, f"    कहाँ मिलेगा: {where_hi} / Where: {where_en}", 10, 5)
     return bytes(pdf.output())
+
+
+def grievance(letter_hi: str, letter_en: str, reference: str, drafted_on: datetime) -> bytes:
+    pdf = _page()
+    _line(pdf, "शिकायत का पत्र / Complaint letter", 18, 10)
+    _line(pdf, NOTICE_HI, 10)
+    _line(pdf, NOTICE_EN, 10, 6)
+    pdf.ln(3)
+    _line(pdf, f"संदर्भ / Reference: {reference}", 12, 8)
+    _line(pdf, f"तारीख / Date: {drafted_on:%d-%m-%Y}", 12, 8)
+    pdf.ln(4)
+    _line(pdf, letter_hi, 12, 7)
+    pdf.ln(6)
+    _line(pdf, letter_en, 12, 7)
+    return bytes(pdf.output())

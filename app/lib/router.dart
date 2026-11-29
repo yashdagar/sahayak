@@ -7,6 +7,7 @@ import 'features/applications/presentation/application_screen.dart';
 import 'features/applications/presentation/applications_screen.dart';
 import 'features/applications/presentation/details_screen.dart';
 import 'features/applications/presentation/profile_screen.dart';
+import 'features/applications/presentation/complaint_screen.dart';
 import 'features/applications/presentation/receipt_screen.dart';
 import 'features/applications/presentation/schemes_screen.dart';
 import 'features/auth/application/auth_controller.dart';
@@ -73,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/application', builder: (_, _) => const ApplicationScreen()),
       GoRoute(path: '/receipt', builder: (_, _) => const ReceiptScreen()),
       GoRoute(path: '/applications', builder: (_, _) => const ApplicationsScreen()),
+      GoRoute(
+        path: '/applications/:id/complaint',
+        builder: (_, state) => ComplaintScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/applications/:id',
         builder: (_, state) => ReceiptScreen(id: state.pathParameters['id']),

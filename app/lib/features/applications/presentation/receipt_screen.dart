@@ -312,6 +312,11 @@ class _TrackState extends ConsumerState<_Track> {
               onPressed: _saving ? null : () => unawaited(_download(DocumentKind.certificate)),
             ),
         ],
+        AppButton.ghost(
+          label: l.complaintLink,
+          icon: Glyph.editNote,
+          onPressed: () => context.push('/applications/${widget.id}/complaint'),
+        ),
       ],
     );
   }

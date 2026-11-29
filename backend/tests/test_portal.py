@@ -182,3 +182,86 @@ async def test_the_printable_form_lists_what_is_filled_and_what_to_bring(
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
     assert response.content.startswith(b"%PDF")
+
+
+async def test_a_complaint_letter_names_the_application_and_the_issue(
+    make_client: MakeClient,
+) -> None:
+    ctx, client, headers, application = await submitted_application(make_client)
+    try:
+        response = await client.post(
+            f"/api/applications/{application}/grievance",
+            json={"category": "payment_not_received", "note": "Teen mahine ho gaye."},
+            headers=headers,
+        )
+        reference = (await client.get("/api/applications", headers=headers)).json()[0]
+    finally:
+        await ctx.__aexit__()
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["reference"].startswith("GRV-")
+    assert body["simulated"] is True
+    assert "Teen mahine ho gaye." in body["letter_en"]
+    assert "पैसा नहीं मिला" in body["letter_hi"]
+    assert reference["reference"] in body["letter_en"]
+
+
+async def test_the_same_complaint_gets_the_same_reference(make_client: MakeClient) -> None:
+    ctx, client, headers, application = await submitted_application(make_client)
+    payload = {"category": "status_stuck", "note": ""}
+    try:
+        first = await client.post(
+            f"/api/applications/{application}/grievance", json=payload, headers=headers
+        )
+        second = await client.post(
+            f"/api/applications/{application}/grievance", json=payload, headers=headers
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert first.json()["reference"] == second.json()["reference"]
+
+
+async def test_another_user_cannot_draft_a_complaint(make_client: MakeClient) -> None:
+    ctx, client, _, application = await submitted_application(make_client)
+    try:
+        other = (await signup(client, email="other@example.com")).json()["access_token"]
+        response = await client.post(
+            f"/api/applications/{application}/grievance",
+            json={"category": "other"},
+            headers={"Authorization": f"Bearer {other}"},
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert response.status_code == 404
+
+
+async def test_a_complaint_needs_a_known_category(make_client: MakeClient) -> None:
+    ctx, client, headers, application = await submitted_application(make_client)
+    try:
+        response = await client.post(
+            f"/api/applications/{application}/grievance",
+            json={"category": "weather"},
+            headers=headers,
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert response.status_code == 422
+
+
+async def test_the_complaint_letter_downloads_as_a_pdf(make_client: MakeClient) -> None:
+    ctx, client, headers, application = await submitted_application(make_client)
+    try:
+        response = await client.get(
+            f"/api/applications/{application}/grievance/letter?category=bribe_demanded",
+            headers=headers,
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
