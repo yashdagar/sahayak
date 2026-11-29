@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -164,6 +165,8 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                 VoicePanel(compact: true, paused: !chat.handsFree),
                 const SizedBox(height: AppSpace.xs),
                 _TypeInstead(
+                  spec: current?.input,
+                  language: language,
                   controller: _typed,
                   focus: _typing,
                   onSend: _sendTyped,
@@ -215,6 +218,10 @@ const yesNoFields = {
 };
 
 List<String> quickAnswersFor(ChatLine line, AppLocalizations l) {
+  if (line.expects == 'tap') {
+    final label = line.input?.label(l.localeName) ?? '';
+    return label.isEmpty ? const [] : [label];
+  }
   if (line.confirming || line.expects == 'yes_no' || yesNoFields.contains(line.field)) {
     return [l.valueYes, l.valueNo];
   }
@@ -426,6 +433,8 @@ class _Notice extends StatelessWidget {
 
 class _TypeInstead extends StatelessWidget {
   const _TypeInstead({
+    required this.spec,
+    required this.language,
     required this.controller,
     required this.focus,
     required this.onSend,
@@ -433,6 +442,8 @@ class _TypeInstead extends StatelessWidget {
     required this.suggested,
   });
 
+  final InputSpec? spec;
+  final String language;
   final TextEditingController controller;
   final FocusNode focus;
   final VoidCallback onSend;
@@ -445,13 +456,21 @@ class _TypeInstead extends StatelessWidget {
     focusNode: focus,
     enabled: enabled,
     minLines: 1,
-    maxLines: 3,
-    maxLength: 1000,
+    maxLines: spec?.masked == true ? 1 : 3,
+    maxLength: spec?.maxLength ?? 1000,
+    obscureText: spec?.masked == true,
+    keyboardType: switch (spec?.type) {
+      'number' => TextInputType.number,
+      'date' => TextInputType.datetime,
+      _ => TextInputType.text,
+    },
+    inputFormatters: [if (spec?.numeric == true) FilteringTextInputFormatter.digitsOnly],
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => onSend(),
     style: AppText.body,
     decoration: InputDecoration(
       counterText: '',
+      labelText: spec?.label(language),
       hintText: suggested
           ? AppLocalizations.of(context).typeSuggested
           : AppLocalizations.of(context).typeHint,

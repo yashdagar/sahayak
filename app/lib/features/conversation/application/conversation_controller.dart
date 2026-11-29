@@ -298,6 +298,10 @@ class ConversationController extends Notifier<ConversationState> {
             expects: p['expects'] as String?,
             phase: p['phase'] as String?,
             seq: event.seq,
+            input: switch (p['input']) {
+              final Map<String, dynamic> m when m.isNotEmpty => InputSpec.fromJson(m),
+              _ => null,
+            },
             options: [
               for (final o
                   in (p['options'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())

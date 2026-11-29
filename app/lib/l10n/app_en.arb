@@ -109,7 +109,7 @@
   "serverDownDetail": "This can take up to a minute. Nothing you said is lost.",
   "conversationStartFailed": "Could not start the conversation.",
   "startAgain": "Start again",
-  "typeHint": "Or type here",
+  "typeHint": "Speak or type",
   "send": "Send",
   "thinking": "Sahayak is thinking",
   "understoodTitle": "What Sahayak understood",
