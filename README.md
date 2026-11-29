@@ -85,6 +85,8 @@ Copy `.env.example` to `.env` to change anything. Every variable is optional.
 - `SARVAM_API_KEY`: enables Sarvam speech-to-text and text-to-speech.
 - `GROQ_API_KEY`: Groq, the fast model that understands each answer.
 - `GEMINI_API_KEY`: Google Gemini. Either key turns the language model features on.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`: send the forgot-password link by email. Without them, forgot password answers that it cannot send right now.
+- `APP_URL`: the site the reset link opens; defaults to the first `CORS_ORIGINS` entry.
 - `SEED_DEMO_DATA`: `true` in Docker Compose, off everywhere else. Loads `backend/src/sahayak/seed/demo.json` into an empty database.
 
 ## Architecture
