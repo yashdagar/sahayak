@@ -11,7 +11,7 @@ A voice-first assistant that helps people who cannot read find the welfare schem
 
 <a href="https://sahayak-voice.netlify.app"><img alt="Open the live app" src="https://img.shields.io/badge/OPEN_THE_LIVE_APP-0B0B0C?style=for-the-badge&logo=googlechrome&logoColor=E8A33D"></a>
 <a href="docs/screens.md"><img alt="See every screen" src="https://img.shields.io/badge/SEE_EVERY_SCREEN-E8A33D?style=for-the-badge&logoColor=0B0B0C"></a>
-<a href="docs/design-system.md"><img alt="Design system" src="https://img.shields.io/badge/DESIGN_SYSTEM-FBEBD3?style=for-the-badge&labelColor=FBEBD3&color=FBEBD3&logoColor=0B0B0C"></a>
+<a href="docs/design-system.md"><img alt="Design system" src="https://img.shields.io/badge/DESIGN_SYSTEM-5E5D63?style=for-the-badge"></a>
 <a href="#run-it-locally"><img alt="Run it locally" src="https://img.shields.io/badge/RUN_IT_IN_ONE_COMMAND-1F7A4D?style=for-the-badge&logo=docker&logoColor=white"></a>
 
 <img src="docs/media/tour.gif" alt="A tour of the app: language, welcome, log in, profile, applications" width="260">
