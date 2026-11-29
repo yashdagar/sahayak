@@ -266,6 +266,8 @@
   "complaintDownload": "पत्र डाउनलोड करें",
   "complaintChange": "समस्या बदलें",
   "complaintTakeIt": "यह डेमो पत्र है। इसे ब्लॉक या तहसील कार्यालय ले जाइए।",
+  "documentCamera": "फोटो खींचिए",
+  "documentFiles": "फ़ाइल चुनिए",
   "documentSample": "नमूना इस्तेमाल करें",
   "documentNone": "मेरे पास नहीं है",
   "documentFrameCard": "कार्ड यहाँ रखें",

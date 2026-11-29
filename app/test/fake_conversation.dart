@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 
 import 'package:sahayak/features/auth/data/auth_models.dart';
@@ -110,6 +111,27 @@ class FakeConversationApi implements ConversationApi {
     await sampleHold?.future;
     await _guard();
     samples.add(doc);
+    return _page(
+      _emit([
+        ('docs.received', {'doc': doc, 'source': 'demo'}),
+        ('agent.speaking', says('दस्तावेज़ मिल गया।', 'Got the document.')),
+      ]),
+    );
+  }
+
+  final uploads = <(String, String, int)>[];
+
+  @override
+  Future<ConversationPage> uploadDocument(
+    String token,
+    String id,
+    String doc,
+    Uint8List bytes,
+    String filename,
+    String key,
+  ) async {
+    await _guard();
+    uploads.add((doc, filename, bytes.length));
     return _page(
       _emit([
         ('docs.received', {'doc': doc, 'source': 'demo'}),

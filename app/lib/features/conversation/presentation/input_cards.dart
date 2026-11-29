@@ -6,6 +6,7 @@ import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/conversation_models.dart';
+import '../data/document_picker.dart';
 
 String? resolveCaptchaUrl(String raw, String base) {
   final parsed = Uri.tryParse(raw.trim());
@@ -24,12 +25,14 @@ class DocumentCard extends StatelessWidget {
     required this.language,
     required this.onSample,
     required this.onNone,
+    required this.onPick,
   });
 
   final InputSpec spec;
   final String language;
   final VoidCallback onSample;
   final VoidCallback onNone;
+  final ValueChanged<PickSource> onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +83,51 @@ class DocumentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.ink,
+                      foregroundColor: AppColors.onInk,
+                    ),
+                    onPressed: () => onPick(PickSource.camera),
+                    icon: const CircleAvatar(
+                      radius: 15,
+                      backgroundColor: AppColors.surface,
+                      child: AppIcon(Glyph.camera, size: 22),
+                    ),
+                    label: Text(
+                      l.documentCamera,
+                      style: AppText.bodyStrong.copyWith(color: AppColors.onInk),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  child: OutlinedButton.icon(
+                    onPressed: () => onPick(PickSource.files),
+                    icon: const AppIcon(Glyph.folderOpen),
+                    label: Text(
+                      l.documentFiles,
+                      style: AppText.bodyStrong,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.xs),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.ink,
-                foregroundColor: AppColors.onInk,
-              ),
+            child: OutlinedButton(
               onPressed: onSample,
               child: Text(
                 l.documentSample,

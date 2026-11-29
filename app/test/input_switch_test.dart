@@ -1,13 +1,16 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/core/language/language.dart';
 import 'package:sahayak/features/auth/data/auth_models.dart';
+import 'package:sahayak/features/conversation/data/document_picker.dart';
 import 'package:sahayak/features/conversation/presentation/input_cards.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahayak/features/conversation/data/conversation_models.dart';
 
 import 'conversation_test.dart';
+import 'helpers.dart';
 import 'fake_conversation.dart';
 
 FakeConversationApi asking(Map<String, Object?> payload) =>
@@ -135,10 +138,50 @@ void main() {
     expect(find.text('Income certificate'), findsWidgets);
     expect(find.text('Page goes here'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Use a sample'));
     await settle(tester);
 
     expect(chat.samples, ['income_certificate']);
+  });
+
+  testWidgets('taking a photo uploads the picked file for that document', (tester) async {
+    final picker = FakeDocumentPicker(
+      PickedDocument(bytes: Uint8List.fromList([1, 2, 3]), name: 'aadhaar.jpg'),
+    );
+    final (_, chat, _, _) = await openChat(
+      tester,
+      picker: picker,
+      conversations: asking({
+        'expects': 'document',
+        'input': {'doc': 'aadhaar_copy', 'label_hi': 'आधार', 'label_en': 'Aadhaar copy'},
+      }),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Take a photo'));
+    await settle(tester);
+
+    expect(picker.asked, [PickSource.camera]);
+    expect(chat.uploads, [('aadhaar_copy', 'aadhaar.jpg', 3)]);
+  });
+
+  testWidgets('choosing a file asks the file picker, and a cancelled pick sends nothing', (
+    tester,
+  ) async {
+    final picker = FakeDocumentPicker();
+    final (_, chat, _, _) = await openChat(
+      tester,
+      picker: picker,
+      conversations: asking({
+        'expects': 'document',
+        'input': {'doc': 'aadhaar_copy', 'label_hi': 'आधार', 'label_en': 'Aadhaar copy'},
+      }),
+    );
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Choose a file'));
+    await settle(tester);
+
+    expect(picker.asked, [PickSource.files]);
+    expect(chat.uploads, isEmpty);
   });
 
   testWidgets('saying there is no document sends that as the answer', (tester) async {
@@ -205,7 +248,7 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.widgetWithText(FilledButton, 'Use a sample'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Use a sample'), findsOneWidget);
   });
 
   testWidgets('the document question works in Hindi', (tester) async {
@@ -234,9 +277,9 @@ void main() {
     final (_, chat, _, _) = await openChat(tester, conversations: conversations);
     chat.sampleHold = Completer<void>();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Use a sample'));
     await tester.pump();
-    expect(find.widgetWithText(FilledButton, 'Use a sample'), findsNothing);
+    expect(find.widgetWithText(OutlinedButton, 'Use a sample'), findsNothing);
     chat.sampleHold!.complete();
     await settle(tester);
 
@@ -251,11 +294,11 @@ void main() {
     final (_, chat, speaker, _) = await openChat(tester, conversations: conversations);
     chat.failNext = const ApiException(ApiProblem.unknown, status: 500);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Use a sample'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Use a sample'));
     await settle(tester);
 
     expect(speaker.spoken.last, 'Sorry, that did not go through. Please try again.');
-    expect(find.widgetWithText(FilledButton, 'Use a sample'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Use a sample'), findsOneWidget);
   });
 
   test('a captcha picture on the API host is allowed and a foreign http one is not', () {
