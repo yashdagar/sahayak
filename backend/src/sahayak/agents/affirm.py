@@ -37,7 +37,23 @@ YES_WORDS = frozenset(
         "बिलकुल",
     ]
 )
-NO_WORDS = frozenset(["nahi", "nahin", "nahee", "nhi", "nai", "galat", "नहीं", "नही", "नहि", "गलत"])
+NO_WORDS = frozenset(
+    [
+        "nahi",
+        "nahin",
+        "nahee",
+        "nhi",
+        "nai",
+        "galat",
+        "no",
+        "nope",
+        "wrong",
+        "नहीं",
+        "नही",
+        "नहि",
+        "गलत",
+    ]
+)
 # Phrases built from "no" words that mean yes. "na" alone is a tag word ("theek hai na").
 YES_PHRASES = (
     "koi galti nahi",
