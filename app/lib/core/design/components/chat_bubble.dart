@@ -104,9 +104,7 @@ class AgentBubble extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Semantics(liveRegion: true, child: Text(text, style: AppText.heading)),
-                  ),
+                  Expanded(child: Semantics(liveRegion: true, child: _Paragraphs(text))),
                   IconButton(
                     tooltip: replayLabel,
                     onPressed: onReplay,
@@ -121,6 +119,28 @@ class AgentBubble extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _Paragraphs extends StatelessWidget {
+  const _Paragraphs(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = text.split('\n\n').where((p) => p.trim().isNotEmpty).toList();
+    if (parts.length < 2) return Text(text, style: AppText.heading);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final part in parts.take(parts.length - 1)) ...[
+          Text(part, style: AppText.body.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(height: AppSpace.sm),
+        ],
+        Text(parts.last, style: AppText.heading),
+      ],
+    );
+  }
 }
 
 class _Avatar extends StatelessWidget {

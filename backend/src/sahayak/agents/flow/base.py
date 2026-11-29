@@ -277,7 +277,8 @@ class FlowState(ToolState):
         from sahayak.agents.knowledge import answer
 
         ctx.emit("scheme.answered", state=self.name, topic=call.topic, scheme_id=call.scheme_id)
-        self.say(ctx, "clarify", cat(answer(call, ctx), self.after_answer_line(ctx)))
+        reply, question = answer(call, ctx), self.after_answer_line(ctx)
+        self.say(ctx, "clarify", (f"{reply[0]}\n\n{question[0]}", f"{reply[1]}\n\n{question[1]}"))
         return Transition.stay(f"answered {call.topic}")
 
     def after_answer_line(self, ctx: TurnContext) -> Line:
