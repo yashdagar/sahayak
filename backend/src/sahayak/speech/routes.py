@@ -1,11 +1,13 @@
 import base64
 import hashlib
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
+from sahayak.core.budget import DAY_SECONDS, anonymous_budget
 from sahayak.core.rate_limit import rate_limit
 from sahayak.speech.sarvam import Heard, Language, Mode, Speech, SpeechUnavailable
 
@@ -13,8 +15,11 @@ logger = logging.getLogger("sahayak.speech")
 router = APIRouter(prefix="/api/speech", tags=["speech"])
 
 NO_SARVAM_KEY = "Speech is off: SARVAM_API_KEY is not set."
-CACHE_SECONDS = 30 * 24 * 3600
+BUSY = "Speech is busy for today."
+CACHE_SECONDS = DAY_SECONDS
+ANONYMOUS_MAX_CHARS = 300
 LIMIT = Depends(rate_limit("speech", "speech_rate_limit"))
+SignedIn = Annotated[bool, Depends(anonymous_budget("speech", lambda: SpeechUnavailable(BUSY)))]
 
 
 class Transcript(BaseModel):
@@ -43,7 +48,7 @@ def cache_key(request: Request, body: SpeakRequest) -> str:
 
 @router.post("/transcribe", dependencies=[LIMIT])
 async def transcribe(
-    request: Request, language: Heard = "hi-IN", mode: Mode = "transcribe"
+    request: Request, _: SignedIn, language: Heard = "hi-IN", mode: Mode = "transcribe"
 ) -> Transcript:
     speech = speech_of(request)
     audio = await request.body()
@@ -53,9 +58,27 @@ async def transcribe(
     return Transcript(transcript=text, language=language)
 
 
+async def cache_audio(request: Request, key: str, audio: bytes) -> None:
+    settings = request.app.state.settings
+    redis = request.app.state.redis
+    encoded = base64.b64encode(audio).decode()
+    budget = "speech:tts:bytes"
+    used = int(await redis.incrby(budget, len(encoded)))
+    if used == len(encoded):
+        await redis.expire(budget, CACHE_SECONDS)
+    if used > settings.speech_cache_daily_bytes:
+        return
+    await redis.set(key, encoded, ex=CACHE_SECONDS)
+
+
 @router.post("/speak", dependencies=[LIMIT])
-async def speak(body: SpeakRequest, request: Request) -> Response:
+async def speak(body: SpeakRequest, request: Request, signed_in: SignedIn) -> Response:
     speech = speech_of(request)
+    if not signed_in and len(body.text) > ANONYMOUS_MAX_CHARS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Without signing in, speak at most {ANONYMOUS_MAX_CHARS} characters at a time.",
+        )
     redis = request.app.state.redis
     key = cache_key(request, body)
     try:
@@ -66,7 +89,7 @@ async def speak(body: SpeakRequest, request: Request) -> Response:
         return Response(base64.b64decode(cached), media_type="audio/wav")
     audio = await speech.speak(body.text, body.language)
     try:
-        await redis.set(key, base64.b64encode(audio).decode(), ex=CACHE_SECONDS)
+        await cache_audio(request, key, audio)
     except RedisError:
         logger.warning("speech.cache_failed")
     return Response(audio, media_type="audio/wav")

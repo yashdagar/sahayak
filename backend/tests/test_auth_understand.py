@@ -76,3 +76,16 @@ async def test_a_correction_while_checking_name_and_email_returns_the_new_email(
 
     assert got["type"] == "result"
     assert got["fields"] == {"email": "kamla.devi@gmail.com"}
+
+
+async def test_after_the_anonymous_daily_budget_understanding_is_unavailable(
+    make_client: MakeClient,
+) -> None:
+    model = ScriptedModel(reply("yes"), reply("yes"))
+    body = {"ask": "yes_no", "question": "Shall I?", "heard": "haan"}
+    async with make_client(model=model, anonymous_daily_budget=1) as client:
+        first = await client.post("/api/auth/understand", json=body)
+        second = await client.post("/api/auth/understand", json=body)
+
+    assert first.status_code == 200
+    assert second.status_code == 503 and second.json()["code"] == "understanding_unavailable"

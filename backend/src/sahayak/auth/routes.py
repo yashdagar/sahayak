@@ -9,10 +9,13 @@ from sahayak.auth.schemas import LoginRequest, RefreshRequest, SignupRequest, To
 from sahayak.auth.service import AuthError, AuthService, IssuedTokens
 from sahayak.auth.sessions import RefreshSessions
 from sahayak.auth.understand import UnderstandRequest, Understood, understand
+from sahayak.core.budget import anonymous_budget
 from sahayak.core.db import get_session
 from sahayak.core.rate_limit import rate_limit
+from sahayak.dialog.understanding import UnderstandingUnavailable
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+BUSY = "Understanding is busy for today. Answers are read on the device."
 bearer = HTTPBearer(auto_error=False)
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -58,7 +61,11 @@ async def signup(body: SignupRequest, service: ServiceDep) -> TokenPair:
 
 
 @router.post(
-    "/understand", dependencies=[Depends(rate_limit("understand", "understand_rate_limit"))]
+    "/understand",
+    dependencies=[
+        Depends(rate_limit("understand", "understand_rate_limit")),
+        Depends(anonymous_budget("understand", lambda: UnderstandingUnavailable(BUSY))),
+    ],
 )
 async def understand_reply(body: UnderstandRequest, request: Request) -> Understood:
     return await understand(request.app.state.model, body)

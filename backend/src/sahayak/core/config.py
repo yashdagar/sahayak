@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     auth_rate_limit: int = 10
     auth_rate_window_seconds: float = 60
     understand_rate_limit: int = 40
+    anonymous_daily_budget: int = 3000
 
     sarvam_api_key: str | None = None
     sarvam_stt_model: str = "saaras:v4"
@@ -39,6 +40,7 @@ class Settings(BaseSettings):
     sarvam_voice_en: str = "ritu_en_edtech"
     sarvam_pace: float = 0.9
     speech_rate_limit: int = 60
+    speech_cache_daily_bytes: int = 64 * 1024 * 1024
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"

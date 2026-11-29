@@ -4,7 +4,7 @@ import json
 import httpx
 
 from sahayak.speech.sarvam import Heard, Language, Mode, SarvamSpeech
-from tests.conftest import MakeClient
+from tests.conftest import MakeClient, bearer
 
 WAV = b"RIFF0000WAVEfmt "
 
@@ -93,3 +93,49 @@ async def test_sarvam_is_sent_the_configured_models_voice_and_key() -> None:
     }
     assert b'name="model"\r\n\r\nsaaras:v4' in stt.content
     assert b'name="language_code"\r\n\r\nhi-IN' in stt.content
+
+
+async def test_without_signing_in_long_text_is_not_spoken(make_client: MakeClient) -> None:
+    speech = FakeSpeech()
+    async with make_client(speech=speech) as client:
+        response = await client.post("/api/speech/speak", json={"text": "क" * 301})
+
+    assert response.status_code == 422
+    assert speech.spoken == []
+
+
+async def test_a_signed_in_person_can_hear_long_text(make_client: MakeClient) -> None:
+    speech = FakeSpeech()
+    async with make_client(speech=speech) as client:
+        response = await client.post(
+            "/api/speech/speak", json={"text": "क" * 301}, headers=await bearer(client)
+        )
+
+    assert response.status_code == 200
+
+
+async def test_speech_is_not_cached_once_the_daily_cache_budget_is_spent(
+    make_client: MakeClient,
+) -> None:
+    speech = FakeSpeech()
+    async with make_client(speech=speech, speech_cache_daily_bytes=1) as client:
+        for _ in range(2):
+            await client.post("/api/speech/speak", json={"text": "नमस्ते", "language": "hi-IN"})
+
+    assert len(speech.spoken) == 2
+
+
+async def test_after_the_anonymous_daily_budget_speech_is_unavailable(
+    make_client: MakeClient,
+) -> None:
+    speech = FakeSpeech()
+    async with make_client(speech=speech, anonymous_daily_budget=1) as client:
+        first = await client.post("/api/speech/speak", json={"text": "नमस्ते"})
+        second = await client.post("/api/speech/speak", json={"text": "राम राम"})
+        signed_in = await client.post(
+            "/api/speech/speak", json={"text": "राम राम"}, headers=await bearer(client)
+        )
+
+    assert first.status_code == 200
+    assert second.status_code == 503 and second.json()["code"] == "speech_unavailable"
+    assert signed_in.status_code == 200
