@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../core/network/idempotency.dart';
@@ -12,6 +14,8 @@ abstract interface class ApplicationsApi {
   Future<OpenApplication?> current(String token);
   Future<List<ApplicationSummary>> mine(String token);
   Future<ApplicationForm> one(String token, String id);
+  Future<TrackStatus> track(String token, String id);
+  Future<Uint8List> document(String token, String id, DocumentKind kind);
   Future<ApplicationChange> start(String token, String conversationId, String schemeId);
   Future<ApplicationChange> fill(String token, String conversationId, Map<String, Object> values);
   Future<ApplicationChange> consent(String token, String conversationId, {required bool agree});
@@ -90,6 +94,28 @@ class HttpApplicationsApi implements ApplicationsApi {
     );
     final data = response.data!;
     return ApplicationForm.fromJson(data['application'] as Map<String, dynamic>, id: id);
+  });
+
+  @override
+  Future<TrackStatus> track(String token, String id) => _call(() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/applications/$id/status',
+      options: _auth(token),
+    );
+    return TrackStatus.fromJson(response.data!);
+  });
+
+  @override
+  Future<Uint8List> document(String token, String id, DocumentKind kind) => _call(() async {
+    final response = await _dio.get<List<int>>(
+      '/api/applications/$id/document',
+      queryParameters: {'kind': kind.name},
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        responseType: ResponseType.bytes,
+      ),
+    );
+    return Uint8List.fromList(response.data ?? const []);
   });
 
   Future<ApplicationChange> _post(String path, String token, Object body, {bool put = false}) =>

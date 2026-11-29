@@ -353,5 +353,9 @@
   "detailsChangeHint": "Tap a detail to change it. Sahayak will ask you again.",
   "profileInvite": "Invite someone",
   "profileInviteCopied": "Invite link copied",
-  "profileInviteFailed": "Could not copy the link"
+  "profileInviteFailed": "Could not copy the link",
+  "trackTitle": "Where it stands",
+  "downloadAcknowledgement": "Download your acknowledgement",
+  "downloadCertificate": "Download your certificate",
+  "downloadFailed": "Could not save the file"
 }

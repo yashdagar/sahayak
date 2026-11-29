@@ -144,3 +144,47 @@ class ApplicationSummary {
 
   String title({required bool hindi}) => hindi && titleHi.isNotEmpty ? titleHi : titleEn;
 }
+
+class TrackStep {
+  const TrackStep({required this.labelEn, required this.labelHi, required this.done, this.at});
+
+  factory TrackStep.fromJson(Map<String, dynamic> json) => TrackStep(
+    labelEn: json['label_en'] as String? ?? '',
+    labelHi: json['label_hi'] as String? ?? '',
+    done: json['done'] == true,
+    at: DateTime.tryParse(json['at'] as String? ?? '')?.toLocal(),
+  );
+
+  final String labelEn;
+  final String labelHi;
+  final bool done;
+  final DateTime? at;
+
+  String label({required bool hindi}) => hindi && labelHi.isNotEmpty ? labelHi : labelEn;
+}
+
+class TrackStatus {
+  const TrackStatus({
+    required this.reference,
+    required this.simulated,
+    required this.steps,
+    required this.certificateReady,
+  });
+
+  factory TrackStatus.fromJson(Map<String, dynamic> json) => TrackStatus(
+    reference: json['reference'] as String? ?? '',
+    simulated: json['simulated'] == true,
+    certificateReady: json['certificate_ready'] == true,
+    steps: [
+      for (final s in (json['steps'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+        TrackStep.fromJson(s),
+    ],
+  );
+
+  final String reference;
+  final bool simulated;
+  final bool certificateReady;
+  final List<TrackStep> steps;
+}
+
+enum DocumentKind { acknowledgement, certificate }
