@@ -6,8 +6,8 @@ from sahayak.agents.flow.intake import field_spec, take
 from sahayak.agents.flow.subject import name_line
 from sahayak.agents.intake import candidates, question_keys, scheme_ids
 from sahayak.agents.pipeline import Expects
-from sahayak.agents.schemes import scheme_name
-from sahayak.agents.speech import line
+from sahayak.agents.schemes import entry, scheme_name
+from sahayak.agents.speech import cat, line
 from sahayak.agents.states import Transition
 from sahayak.agents.templates import Line, pair
 from sahayak.agents.tools import (
@@ -134,8 +134,23 @@ Do not ask which pension they want. The facts will decide."""
             )
             self.say(ctx, "greeting", said)
             return Transition.stay()
-        self.say(ctx, "greeting", line(ctx, "welcome.first", name=name))
+        said = line(ctx, "welcome.first", name=name)
+        last = await self.last_time(ctx)
+        if last is not None:
+            said = cat(said, last)
+        self.say(ctx, "greeting", said)
         return Transition.stay()
+
+    async def last_time(self, ctx: TurnContext) -> Line | None:
+        store = ctx.memory_store
+        if store is None or ctx.session.subject is None or not ctx.session.subject.is_self:
+            return None
+        found = [
+            m for m in await store.recall(ctx.user_id, "applied") if m.get("kind") == "applied"
+        ]
+        if not found or entry(str(found[0].get("scheme_id"))) is None:
+            return None
+        return pair("welcome.remembered", scheme=scheme_name(str(found[0]["scheme_id"])))
 
     def add_focus(self, ctx: TurnContext, values: list[str]) -> list[str]:
         s = ctx.session
