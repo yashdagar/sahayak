@@ -59,6 +59,16 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-3.5-flash-lite"
 
+    @field_validator("*", mode="before")
+    @classmethod
+    def unquote(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+            text = text[1:-1].strip()
+        return text
+
     @field_validator("database_url")
     @classmethod
     def async_driver(cls, value: str) -> str:
