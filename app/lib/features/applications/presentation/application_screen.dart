@@ -6,10 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
-import '../../../core/design/components/app_lottie.dart';
 import '../../../core/design/components/app_text_field.dart';
 import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/page_scaffold.dart';
+import '../../../core/design/components/tick_mark.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/language/language.dart';
@@ -116,7 +116,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
         else if (!open)
           _Closed(form: form)
         else ...[
-          const Center(child: AppLottie(AppAnimation.formFill, size: 112)),
+          const Center(child: LetterMark(glyph: Glyph.assignment, size: 84)),
           const SizedBox(height: AppSpace.sm),
           FormProgress(form: form),
           const SizedBox(height: AppSpace.md),
@@ -180,7 +180,7 @@ class _Review extends StatelessWidget {
         children: [
           Row(
             children: [
-              const AppLottie(AppAnimation.successTick, size: 48),
+              const TickMark(size: 36),
               const SizedBox(width: AppSpace.xs),
               Expanded(child: Text(l.applicationReviewTitle, style: AppText.heading)),
             ],

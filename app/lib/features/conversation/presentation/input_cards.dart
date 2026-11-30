@@ -129,11 +129,7 @@ class DocumentCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             child: OutlinedButton(
               onPressed: onSample,
-              child: Text(
-                l.documentSample,
-                style: AppText.bodyStrong.copyWith(color: AppColors.onInk),
-                textAlign: TextAlign.center,
-              ),
+              child: Text(l.documentSample, style: AppText.bodyStrong, textAlign: TextAlign.center),
             ),
           ),
           const SizedBox(height: AppSpace.xs),

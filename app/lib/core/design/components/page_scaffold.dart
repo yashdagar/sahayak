@@ -5,7 +5,6 @@ import '../../../l10n/app_localizations.dart';
 import '../assets.dart';
 import '../theme.dart';
 import '../tokens.dart';
-import 'app_lottie.dart';
 import 'app_icon.dart';
 
 class PageScaffold extends StatelessWidget {
@@ -43,7 +42,7 @@ class PageScaffold extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpace.xxs),
                     if (animation case final a?) ...[
-                      AppLottie(a, size: 40),
+                      AppIcon(glyphFor(a), size: 28),
                       const SizedBox(width: AppSpace.xs),
                     ],
                     Expanded(
@@ -112,11 +111,11 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: 2),
     decoration: BoxDecoration(
-      color: background,
+      color: background == AppColors.accentSoft ? AppColors.surfaceMuted : background,
       borderRadius: BorderRadius.circular(AppRadius.pill),
     ),
-    child: Text(label, style: AppText.label.copyWith(color: color)),
+    child: Text(label, style: AppText.caption.copyWith(color: color)),
   );
 }

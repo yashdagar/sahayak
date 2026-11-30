@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
-import '../../../core/design/components/app_lottie.dart';
 import '../../../core/design/components/compact.dart';
 import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/page_scaffold.dart';
@@ -24,6 +23,7 @@ import '../application/application_controller.dart';
 import '../data/application_models.dart';
 import 'application_parts.dart';
 import '../../../core/design/components/app_icon.dart';
+import '../../../core/design/components/tick_mark.dart';
 
 class ReceiptScreen extends ConsumerStatefulWidget {
   const ReceiptScreen({super.key, this.id});
@@ -151,24 +151,28 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         spoken: _spokenNumber(reference),
       ),
       const SizedBox(height: AppSpace.md),
-      Row(
-        children: [
-          _Tool(icon: Glyph.volumeUp, label: l.receiptReadAgain, onTap: () => _read(form)),
-          const SizedBox(width: AppSpace.xs),
-          _Tool(
-            icon: Glyph.copy,
-            label: l.receiptCopy,
-            onTap: () async {
-              await Clipboard.setData(ClipboardData(text: reference));
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.receiptCopied)));
-            },
-          ),
-          if (canPrint) ...[
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Tool(icon: Glyph.volumeUp, label: l.receiptReadAgain, onTap: () => _read(form)),
             const SizedBox(width: AppSpace.xs),
-            _Tool(icon: Glyph.print, label: l.receiptPrint, onTap: printPage),
+            _Tool(
+              icon: Glyph.copy,
+              label: l.receiptCopy,
+              onTap: () async {
+                await Clipboard.setData(ClipboardData(text: reference));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(l.receiptCopied)));
+              },
+            ),
+            if (canPrint) ...[
+              const SizedBox(width: AppSpace.xs),
+              _Tool(icon: Glyph.print, label: l.receiptPrint, onTap: printPage),
+            ],
           ],
-        ],
+        ),
       ),
       if (form.id != null) _Track(id: form.id!, reference: reference),
       SectionTitle(l.receiptNext),
@@ -239,7 +243,17 @@ class _TrackState extends ConsumerState<_Track> {
         padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
         child: Row(
           children: [
-            AppIcon(step.done ? Glyph.checkCircle : Glyph.circle),
+            if (step.done)
+              const TickMark()
+            else
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.borderStrong, width: 2),
+                ),
+              ),
             const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Text(
@@ -386,7 +400,7 @@ class _Ticket extends StatelessWidget {
                           color: AppColors.surface,
                           shape: BoxShape.circle,
                         ),
-                        child: const AppLottie(AppAnimation.receiptStamp, size: 68),
+                        child: const LetterMark(glyph: Glyph.receipt, done: true, size: 70),
                       ),
                       const SizedBox(height: AppSpace.sm),
                       Container(

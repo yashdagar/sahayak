@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/design/assets.dart';
-import '../../core/design/components/app_lottie.dart';
 import '../../core/design/theme.dart';
 import '../../core/design/tokens.dart';
 import '../auth/application/auth_controller.dart';
@@ -35,7 +33,15 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      const AppLottie(AppAnimation.homeVoice, size: 44),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.asset(
+                          'assets/illustrations/logo.png',
+                          width: 34,
+                          height: 34,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: Text(

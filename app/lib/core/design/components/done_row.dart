@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../tokens.dart';
 import 'app_icon.dart';
+import 'tick_mark.dart';
 
 class DoneRow extends StatelessWidget {
   const DoneRow({
@@ -11,7 +12,7 @@ class DoneRow extends StatelessWidget {
     required this.value,
     required this.changeLabel,
     this.onChange,
-    this.icon = Glyph.checkCircle,
+    this.icon,
     this.iconColor = AppColors.success,
   });
 
@@ -19,7 +20,7 @@ class DoneRow extends StatelessWidget {
   final String value;
   final String changeLabel;
   final VoidCallback? onChange;
-  final Glyph icon;
+  final Glyph? icon;
   final Color iconColor;
 
   @override
@@ -33,7 +34,7 @@ class DoneRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AppIcon(icon),
+          if (icon case final glyph?) AppIcon(glyph) else TickMark(color: iconColor),
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Column(

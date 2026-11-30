@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
-import '../../../core/design/components/app_lottie.dart';
+import '../../../core/design/components/voice_glyphs.dart';
 import '../../../core/design/components/chat_bubble.dart';
 import '../../../core/design/components/compact.dart';
 import '../../../core/design/theme.dart';
@@ -419,13 +419,13 @@ class _Thinking extends StatelessWidget {
       child: Semantics(
         label: AppLocalizations.of(context).thinking,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.border),
           ),
-          child: const AppLottie(AppAnimation.thinkingDots, size: 56),
+          child: const SoundBars(size: 22),
         ),
       ),
     ),
@@ -536,17 +536,24 @@ class _TypeInstead extends StatelessWidget {
           ? AppLocalizations.of(context).typeSuggested
           : AppLocalizations.of(context).typeHint,
       isDense: true,
-      prefixIcon: const AppIcon(Glyph.keyboard),
+      prefixIcon: const Padding(
+        padding: EdgeInsets.only(left: AppSpace.sm, right: AppSpace.xxs),
+        child: AppIcon(Glyph.keyboard, size: 20),
+      ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       enabledBorder: suggested
           ? OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: const BorderSide(color: AppColors.ink, width: 2),
             )
           : null,
-      suffixIcon: IconButton(
-        tooltip: AppLocalizations.of(context).send,
-        onPressed: enabled ? onSend : null,
-        icon: const AppIcon(Glyph.send),
+      suffixIcon: Padding(
+        padding: const EdgeInsets.only(right: AppSpace.xs),
+        child: IconButton(
+          tooltip: AppLocalizations.of(context).send,
+          onPressed: enabled ? onSend : null,
+          icon: const AppIcon(Glyph.send, size: 22),
+        ),
       ),
     ),
   );
