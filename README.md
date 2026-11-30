@@ -27,7 +27,7 @@ Everything the round asks for, and where to find it.
 
 - **Live link:** [sahayak-voice.netlify.app](https://sahayak-voice.netlify.app). It runs the same code as this repo and stays up until 2 Dec.
 - **Demo video:** [three minutes or less](#demo-video), showing the product working.
-- **Pitch deck:** [submissions/sahayak-pitch-deck.pdf](submissions/sahayak-pitch-deck.pdf), 21 pages and under 5 MB. It covers the problem and solution, users and market size, dependencies with cost and failure plans, and the launch plan.
+- **Pitch deck:** [submissions/sahayak-pitch-deck.pdf](submissions/sahayak-pitch-deck.pdf), 21 pages and about 6 MB, inside the 10 MB limit. It covers the problem and solution, users and market size, dependencies with cost and failure plans, and the launch plan.
 - **Codebase with Docker:** `docker compose up --build` opens the app at http://localhost:3000 (see [Run it locally](#run-it-locally)).
 - **No keys needed:** it starts with no `.env` file. Features that need a key say "key not set", and every answer can still be typed.
 - **Every variable listed:** [.env.example](.env.example), with placeholder values.
