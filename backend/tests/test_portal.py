@@ -126,6 +126,30 @@ async def test_the_acknowledgement_downloads_as_a_pdf_without_full_numbers(
     assert b"123456789012" not in response.content
 
 
+async def test_the_acknowledgement_is_written_in_the_language_asked_for(
+    make_client: MakeClient,
+) -> None:
+    ctx, client, headers, application = await submitted_application(make_client)
+    try:
+        english = await client.get(
+            f"/api/applications/{application}/document", params={"lang": "en"}, headers=headers
+        )
+        hindi = await client.get(
+            f"/api/applications/{application}/document", params={"lang": "hi"}, headers=headers
+        )
+        bad = await client.get(
+            f"/api/applications/{application}/document", params={"lang": "fr"}, headers=headers
+        )
+    finally:
+        await ctx.__aexit__()
+
+    assert english.content.startswith(b"%PDF") and hindi.content.startswith(b"%PDF")
+    assert b"NotoSans-Regular" in english.content or b"NotoSans" in english.content
+    assert b"NotoSansDevanagari" in hindi.content
+    assert b"NotoSansDevanagari" not in english.content
+    assert bad.status_code == 422
+
+
 async def test_a_certificate_is_not_available_for_a_pension(make_client: MakeClient) -> None:
     ctx, client, headers, application = await submitted_application(make_client)
     try:
