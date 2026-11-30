@@ -14,6 +14,7 @@ abstract interface class AuthApi {
     required String language,
     List<String> options = const [],
   });
+  Future<String> sayEmail({required String email, required String language});
   Future<void> forgotPassword(String email);
   Future<Session> resetPassword({required String token, required String password});
 }
@@ -72,6 +73,19 @@ class HttpAuthApi implements AuthApi {
         },
       );
       return Understood.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+
+  @override
+  Future<String> sayEmail({required String email, required String language}) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/auth/say-email',
+        data: {'email': email, 'language': language},
+      );
+      return response.data!['spoken'] as String;
     } on DioException catch (e) {
       throw toApiException(e);
     }

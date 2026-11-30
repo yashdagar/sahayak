@@ -12,6 +12,7 @@ import '../data/auth_models.dart';
 import '../data/password_keeper.dart';
 import '../data/validation.dart';
 import 'auth_controller.dart';
+import 'email_speech.dart';
 import 'voice_signup.dart';
 
 enum SignupStep { name, email, password, create }
@@ -120,18 +121,13 @@ class SignupFlow extends Notifier<SignupState> {
 
   bool get _both => state.step == SignupStep.name && state.confirming && state.email.isNotEmpty;
 
-  String question(AppLocalizations l, {bool spoken = false}) {
+  String question(AppLocalizations l, {String? spokenEmail}) {
     final s = state;
     final asked = switch (s.step) {
-      SignupStep.name when _both => l.voiceDetailsCheck(
-        s.name,
-        spoken ? spelledEmail(s.email) : s.email,
-      ),
+      SignupStep.name when _both => l.voiceDetailsCheck(s.name, spokenEmail ?? s.email),
       SignupStep.name => s.confirming ? l.voiceNameCheck(s.name) : l.voiceAskName,
       SignupStep.email =>
-        s.confirming
-            ? l.voiceEmailCheck(spoken ? spelledEmail(s.email) : s.email)
-            : l.voiceAskEmail,
+        s.confirming ? l.voiceEmailCheck(spokenEmail ?? s.email) : l.voiceAskEmail,
       SignupStep.password => l.signupPasswordAsk,
       SignupStep.create => l.signupCreateAsk(s.name),
     };
@@ -356,6 +352,12 @@ class SignupFlow extends Notifier<SignupState> {
     await _ask();
   }
 
+  Future<String?> _emailForSpeech(AppLanguage language) async {
+    final s = state;
+    if (!((s.step == SignupStep.email && s.confirming) || _both)) return null;
+    return ref.read(emailSpeechProvider).forSpeech(s.email, language);
+  }
+
   Future<void> _ask() async {
     final l = _l;
     if (l == null || !state.handsFree) return;
@@ -363,7 +365,10 @@ class SignupFlow extends Notifier<SignupState> {
     final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
     state = state.copyWith(speaking: true, speakingLevel: 0);
     try {
-      await _speaker.speak(question(l, spoken: true), language: language.speechLocale);
+      await _speaker.speak(
+        question(l, spokenEmail: await _emailForSpeech(language)),
+        language: language.speechLocale,
+      );
     } on Object {
       if (!ref.mounted) return;
     }
