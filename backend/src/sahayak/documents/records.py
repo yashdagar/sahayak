@@ -10,6 +10,8 @@ class DocType(StrEnum):
     income_certificate = "income_certificate"
     ration_card = "ration_card"
     death_certificate = "death_certificate"
+    photo = "photo"
+    other = "other"
     unknown = "unknown"
 
 

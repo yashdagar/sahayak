@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../auth/data/auth_api.dart';
@@ -14,6 +16,15 @@ abstract interface class ConversationApi {
     String key, {
     Map<String, Object>? action,
   });
+  Future<ConversationPage> sampleDocument(String token, String id, String doc, String key);
+  Future<ConversationPage> uploadDocument(
+    String token,
+    String id,
+    String doc,
+    Uint8List bytes,
+    String filename,
+    String key,
+  );
 }
 
 class HttpConversationApi implements ConversationApi {
@@ -66,6 +77,34 @@ class HttpConversationApi implements ConversationApi {
     () => _dio.post(
       '/api/conversations/$id/turns',
       data: {'text': text, 'action': ?action},
+      options: _auth(token, key),
+    ),
+  );
+
+  @override
+  Future<ConversationPage> sampleDocument(String token, String id, String doc, String key) => _call(
+    () => _dio.post(
+      '/api/conversations/$id/documents',
+      data: {'doc': doc, 'demo': true},
+      options: _auth(token, key),
+    ),
+  );
+
+  @override
+  Future<ConversationPage> uploadDocument(
+    String token,
+    String id,
+    String doc,
+    Uint8List bytes,
+    String filename,
+    String key,
+  ) => _call(
+    () => _dio.post(
+      '/api/conversations/$id/documents/upload',
+      data: FormData.fromMap({
+        'doc': doc,
+        'file': MultipartFile.fromBytes(bytes, filename: filename),
+      }),
       options: _auth(token, key),
     ),
   );

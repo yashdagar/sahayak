@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from math import ceil
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,6 +37,13 @@ from sahayak.forms.mine import router as mine_router
 from sahayak.forms.resume import router as resume_router
 from sahayak.forms.routes import flow_error
 from sahayak.forms.routes import router as forms_router
+from sahayak.memory.mem0 import Mem0
+from sahayak.mockgov import apisetu as mock_apisetu
+from sahayak.mockgov import edistrict as mock_edistrict
+from sahayak.mockgov import index as mock_index
+from sahayak.mockgov import nfsa as mock_nfsa
+from sahayak.mockgov import sspy as mock_sspy
+from sahayak.portal.http import HttpPortal
 from sahayak.portal.mock import MockPortal
 from sahayak.portal.routes import conversation_router as portal_conversation_router
 from sahayak.portal.routes import router as portal_router
@@ -95,7 +103,16 @@ def create_app(
     app.state.speech = speech or default_speech(settings)
     app.state.mailer = mailer or default_mailer(settings)
     app.state.machine = build_machine()
+    app.state.memory = (
+        Mem0(settings.mem0_api_key, settings.mem0_base_url, httpx.AsyncClient())
+        if settings.mem0_api_key
+        else None
+    )
     app.state.portal = MockPortal(settings.portal_mock_step_seconds, settings.portal_mock_down)
+    if settings.portal_mode == "mockgov" and settings.mockgov_on:
+        app.state.portal = HttpPortal(
+            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://mockgov")
+        )
 
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GlobalRateLimitMiddleware)
@@ -173,6 +190,9 @@ def create_app(
     app.include_router(documents_router)
     app.include_router(portal_conversation_router)
     app.include_router(speech_router)
+    if settings.mockgov_on:
+        for mock in (mock_index, mock_sspy, mock_edistrict, mock_nfsa, mock_apisetu):
+            app.include_router(mock.router)
     return app
 
 

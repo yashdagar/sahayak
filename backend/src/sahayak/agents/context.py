@@ -5,6 +5,7 @@ from sahayak.agents.applications import Applications, MemoryApplications
 from sahayak.agents.session import Session
 from sahayak.agents.tools import Tool
 from sahayak.dialog.events import Event
+from sahayak.memory.store import MemoryStore
 from sahayak.people.directory import MemoryPeople, PeopleDirectory
 from sahayak.portal.adapter import PortalAdapter
 
@@ -22,6 +23,8 @@ class TurnContext:
     people: PeopleDirectory = field(default_factory=MemoryPeople)
     applications: Applications = field(default_factory=MemoryApplications)
     portal: PortalAdapter | None = None
+    collect_documents: bool = False
+    memory_store: MemoryStore | None = None
     scratch: dict[str, Any] = field(default_factory=dict)
     action: dict[str, Any] | None = None
 

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahayak/features/conversation/data/document_picker.dart';
 import 'package:sahayak/core/language/language.dart';
 import 'package:sahayak/core/network/session_store.dart';
 import 'package:sahayak/features/conversation/data/conversation_models.dart';
@@ -22,6 +23,7 @@ Future<(FakeAuthApi, FakeConversationApi, FakeSpeaker, FakeHealthProbe)> openCha
   FakeMicrophone? mic,
   AppLanguage language = AppLanguage.en,
   List<Override> overrides = const [],
+  DocumentPicker? picker,
 }) async {
   final api = FakeAuthApi();
   api.validRefresh['saved'] = kamla;
@@ -40,6 +42,7 @@ Future<(FakeAuthApi, FakeConversationApi, FakeSpeaker, FakeHealthProbe)> openCha
     probe: probe,
     language: language,
     overrides: overrides,
+    picker: picker,
   );
   await settle(tester);
   return (api, chat, voice, probe);
