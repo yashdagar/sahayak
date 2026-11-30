@@ -50,6 +50,9 @@ class HttpApplicationsApi implements ApplicationsApi {
 
   Options _auth(String token) => Options(headers: {'Authorization': 'Bearer $token'});
 
+  Options _keyed(String token) =>
+      Options(headers: {'Authorization': 'Bearer $token', 'Idempotency-Key': newIdempotencyKey()});
+
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
       return await request();
@@ -151,7 +154,7 @@ class HttpApplicationsApi implements ApplicationsApi {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/applications/$id/grievance',
       data: {'category': category.wire, 'note': note},
-      options: _auth(token),
+      options: _keyed(token),
     );
     return GrievanceLetter.fromJson(response.data!);
   });
@@ -166,7 +169,7 @@ class HttpApplicationsApi implements ApplicationsApi {
     final response = await _dio.post<List<int>>(
       '/api/applications/$id/grievance/letter',
       data: {'category': category.wire, 'note': note},
-      options: _auth(token).copyWith(responseType: ResponseType.bytes),
+      options: _keyed(token).copyWith(responseType: ResponseType.bytes),
     );
     final bytes = response.data;
     if (bytes == null || bytes.isEmpty) throw const ApiException(ApiProblem.unknown);
