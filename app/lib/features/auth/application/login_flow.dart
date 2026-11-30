@@ -12,6 +12,7 @@ import '../data/auth_models.dart';
 import '../data/password_keeper.dart';
 import '../data/validation.dart';
 import 'auth_controller.dart';
+import 'email_speech.dart';
 import 'voice_signup.dart';
 
 enum LoginStep { email, password }
@@ -109,12 +110,10 @@ class LoginFlow extends Notifier<LoginState> {
     }
   }
 
-  String question(AppLocalizations l, {bool spoken = false}) {
+  String question(AppLocalizations l, {String? spokenEmail}) {
     final s = state;
     final asked = switch (s.step) {
-      LoginStep.email when s.confirming => l.voiceEmailCheck(
-        spoken ? spelledEmail(s.email) : s.email,
-      ),
+      LoginStep.email when s.confirming => l.voiceEmailCheck(spokenEmail ?? s.email),
       LoginStep.email => l.loginVoiceAskEmail,
       LoginStep.password => l.loginVoiceAskPassword,
     };
@@ -228,6 +227,12 @@ class LoginFlow extends Notifier<LoginState> {
     await _ask();
   }
 
+  Future<String?> _emailForSpeech(AppLanguage language) async {
+    final s = state;
+    if (!(s.step == LoginStep.email && s.confirming)) return null;
+    return ref.read(emailSpeechProvider).forSpeech(s.email, language);
+  }
+
   Future<void> _ask() async {
     final l = _l;
     if (l == null || !state.handsFree) return;
@@ -235,7 +240,10 @@ class LoginFlow extends Notifier<LoginState> {
     final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
     state = state.copyWith(speaking: true, speakingLevel: 0);
     try {
-      await _speaker.speak(question(l, spoken: true), language: language.speechLocale);
+      await _speaker.speak(
+        question(l, spokenEmail: await _emailForSpeech(language)),
+        language: language.speechLocale,
+      );
     } on Object {
       if (!ref.mounted) return;
     }
