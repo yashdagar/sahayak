@@ -1,6 +1,6 @@
 # Screens
 
-[Back to the README](../README.md) · [Design system](design-system.md)
+[Back to the README](../README.md) · [App showcase](showcase.md) · [Design system](design-system.md)
 
 Every screen of the app at phone width (390 x 844), captured from the running Docker stack with the demo account. English first, Hindi below.
 
