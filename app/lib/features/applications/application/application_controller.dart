@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/language/language.dart';
 import '../../../core/platform/browser.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/auth_models.dart';
@@ -12,7 +13,10 @@ import '../data/application_models.dart';
 import '../data/applications_api.dart';
 
 final applicationsApiProvider = Provider<ApplicationsApi>(
-  (ref) => HttpApplicationsApi(apiBaseUrl()),
+  (ref) => HttpApplicationsApi(
+    apiBaseUrl(),
+    language: () => (ref.read(languageControllerProvider) ?? AppLanguage.hi).name,
+  ),
 );
 
 class ApplicationView {
