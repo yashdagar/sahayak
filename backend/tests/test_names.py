@@ -39,6 +39,10 @@ def test_hindi_names_are_written_in_latin_letters_without_the_trailing_a() -> No
         ("Kamla Devi", "मेरा नाम कमला देवी है"),
         ("Kamla Devi", "K A M L A"),
         ("Ramesh Yadav", "रमेश"),
+        ("Laxmi", "लक्ष्मी"),
+        ("Lakshmi", "लक्ष्मी देवी"),
+        ("Gyanwati", "ज्ञानवती"),
+        ("Gyan Devi", "ज्ञान देवी"),
     ],
 )
 def test_a_name_said_by_the_person_is_found_in_their_words(name: str, said: str) -> None:
