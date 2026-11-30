@@ -143,35 +143,12 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     _readOnce(form);
     final reference = form.reference ?? '';
     return [
-      Container(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        decoration: BoxDecoration(
-          color: AppColors.successSoft,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        child: Column(
-          children: [
-            const AppLottie(AppAnimation.receiptStamp, size: 104),
-            const SizedBox(height: AppSpace.sm),
-            Text(
-              form.title(hindi: hindi),
-              style: AppText.heading,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpace.md),
-            Text(l.receiptNumberLabel, style: AppText.caption),
-            const SizedBox(height: AppSpace.xxs),
-            Semantics(
-              label: '${l.receiptNumberLabel}: ${_spokenNumber(reference)}',
-              excludeSemantics: true,
-              child: SelectableText(
-                reference,
-                style: AppText.title.copyWith(letterSpacing: 1.5),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
+      _Ticket(
+        title: form.title(hindi: hindi),
+        status: l.receiptTitle,
+        label: l.receiptNumberLabel,
+        reference: reference,
+        spoken: _spokenNumber(reference),
       ),
       const SizedBox(height: AppSpace.md),
       Row(
@@ -363,4 +340,140 @@ class _Tool extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _Ticket extends StatelessWidget {
+  const _Ticket({
+    required this.title,
+    required this.status,
+    required this.label,
+    required this.reference,
+    required this.spoken,
+  });
+
+  final String title;
+  final String status;
+  final String label;
+  final String reference;
+  final String spoken;
+
+  @override
+  Widget build(BuildContext context) {
+    const notch = 14.0;
+    final faint = AppColors.onInk.withValues(alpha: 0.7);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: ColoredBox(
+        color: AppColors.ink,
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.lg,
+                    AppSpace.lg,
+                    AppSpace.lg,
+                    AppSpace.md,
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 88,
+                        height: 88,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: AppColors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const AppLottie(AppAnimation.receiptStamp, size: 68),
+                      ),
+                      const SizedBox(height: AppSpace.sm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.sm,
+                          vertical: AppSpace.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.successSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          status,
+                          style: AppText.label.copyWith(color: AppColors.success),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.sm),
+                      Text(
+                        title,
+                        style: AppText.heading.copyWith(color: AppColors.onInk),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: notch * 2,
+                  child: CustomPaint(
+                    size: const Size.fromHeight(notch * 2),
+                    painter: _Perforation(color: faint.withValues(alpha: 0.45)),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.lg,
+                    AppSpace.sm,
+                    AppSpace.lg,
+                    AppSpace.lg,
+                  ),
+                  child: Column(
+                    children: [
+                      Text(label, style: AppText.caption.copyWith(color: faint)),
+                      const SizedBox(height: AppSpace.xs),
+                      Semantics(
+                        label: '$label: $spoken',
+                        excludeSemantics: true,
+                        child: SelectableText(
+                          reference,
+                          style: AppText.title.copyWith(
+                            color: AppColors.onInk,
+                            letterSpacing: 2.5,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Perforation extends CustomPainter {
+  const _Perforation({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5;
+    for (var x = 28.0; x < size.width - 28; x += 12) {
+      canvas.drawLine(Offset(x, y), Offset(x + 6, y), paint);
+    }
+    final cut = Paint()..color = AppColors.canvas;
+    canvas.drawCircle(Offset(0, y), 14, cut);
+    canvas.drawCircle(Offset(size.width, y), 14, cut);
+  }
+
+  @override
+  bool shouldRepaint(_Perforation old) => old.color != color;
 }

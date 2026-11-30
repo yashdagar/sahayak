@@ -36,8 +36,9 @@ abstract interface class ApplicationsApi {
 }
 
 class HttpApplicationsApi implements ApplicationsApi {
-  HttpApplicationsApi(String baseUrl)
-    : _dio = Dio(
+  HttpApplicationsApi(String baseUrl, {String Function()? language})
+    : _language = language ?? (() => 'hi'),
+      _dio = Dio(
         BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 10),
@@ -47,6 +48,7 @@ class HttpApplicationsApi implements ApplicationsApi {
       );
 
   final Dio _dio;
+  final String Function() _language;
 
   Options _auth(String token) => Options(headers: {'Authorization': 'Bearer $token'});
 
@@ -125,7 +127,7 @@ class HttpApplicationsApi implements ApplicationsApi {
   Future<Uint8List> document(String token, String id, DocumentKind kind) => _call(() async {
     final response = await _dio.get<List<int>>(
       '/api/applications/$id/document',
-      queryParameters: {'kind': kind.name},
+      queryParameters: {'kind': kind.name, 'lang': _language()},
       options: _auth(token).copyWith(responseType: ResponseType.bytes),
     );
     final bytes = response.data;
@@ -168,6 +170,7 @@ class HttpApplicationsApi implements ApplicationsApi {
   ) => _call(() async {
     final response = await _dio.post<List<int>>(
       '/api/applications/$id/grievance/letter',
+      queryParameters: {'lang': _language()},
       data: {'category': category.wire, 'note': note},
       options: _keyed(token).copyWith(responseType: ResponseType.bytes),
     );
