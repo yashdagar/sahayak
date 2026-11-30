@@ -37,3 +37,53 @@ hi: आवेदन के बाद आपका फ़ॉर्म जाँ�
 keywords: dono saath ek widow vidhwa other doosri dusri another both दोनों साथ दूसरी विधवा
 en: Only one of the old age pension and the widow pension can be taken at a time.
 hi: वृद्धावस्था पेंशन और विधवा पेंशन में से एक ही समय पर एक ही मिल सकती है।
+
+## income
+keywords: income aay aamdani limit seema salana yearly family kamai gaon shahar village town आय आमदनी सीमा सालाना परिवार कमाई गाँव शहर
+en: The yearly family income must be at most Rs 46,080 in a village and Rs 56,460 in a town. The income certificate from the tehsil shows this figure.
+hi: परिवार की सालाना आय गाँव में 46,080 रुपये और शहर में 56,460 रुपये से ज़्यादा नहीं होनी चाहिए। तहसील का आय प्रमाण पत्र यह रकम दिखाता है।
+
+## age
+keywords: age umar saal minimum 60 sixty proof pramaan janm birth certificate उम्र आयु साल सबूत प्रमाण जन्म
+en: You must be 60 years or older. A school record, a birth certificate or a certificate from a medical officer can show your age.
+hi: आपकी उम्र 60 साल या उससे ज़्यादा होनी चाहिए। उम्र का सबूत स्कूल का रिकॉर्ड, जन्म प्रमाण पत्र या चिकित्सा अधिकारी का प्रमाण पत्र हो सकता है।
+
+## resident
+keywords: resident nivasi permanent sthayi uttar pradesh up state domicile bahar doosre rajya निवासी स्थायी उत्तर प्रदेश राज्य बाहर दूसरे
+en: You must live permanently in Uttar Pradesh to get this pension. A person from another state should apply in their own state.
+hi: यह पेंशन पाने के लिए आपको उत्तर प्रदेश का स्थायी निवासी होना चाहिए। दूसरे राज्य के व्यक्ति को अपने राज्य में आवेदन करना चाहिए।
+
+## bank
+keywords: bank khata account passbook ifsc aadhaar link seeding dbt खाता बैंक पासबुक आधार लिंक
+en: The pension goes into a bank account, so you need an account with the first page of the passbook showing the IFSC. Keep it linked to your Aadhaar so the money can reach you.
+hi: पेंशन बैंक खाते में आती है, इसलिए पासबुक का पहला पन्ना चाहिए जिस पर IFSC लिखा हो। खाते को आधार से जोड़कर रखें ताकि पैसा पहुँचे।
+
+## fee
+keywords: fee fees charge paisa dena rishwat bribe free muft shulk lagta फीस शुल्क मुफ्त रिश्वत पैसा देना लगता
+en: Applying is free. No one may ask you for money to take or pass your form. If someone does, I can help you write a complaint.
+hi: आवेदन करना मुफ़्त है। फ़ॉर्म लेने या आगे बढ़ाने के लिए कोई पैसा नहीं माँग सकता। कोई माँगे तो मैं शिकायत लिखने में मदद कर सकता हूँ।
+
+## status
+keywords: status track check sthiti kya hua kahan tak application number pata aavedan sthiti स्थिति कहाँ तक क्या हुआ नंबर पता
+en: After you apply you get an application number. Keep it, and you can see the steps of your application in this app under your applications.
+hi: आवेदन के बाद आपको आवेदन संख्या मिलती है। उसे संभालकर रखें, और इस ऐप में अपने आवेदन में आप उसके चरण देख सकते हैं।
+
+## rejected
+keywords: reject rejected naamanzoor radd nahi mili galat sudhar complaint shikayat अस्वीकार रद्द नामंज़ूर नहीं मिली शिकायत गलत सुधार
+en: If your form is turned down or the money does not come, ask the office for the reason in writing. I can write a complaint letter for you, and you can apply again once the mistake is fixed.
+hi: अगर आपका फ़ॉर्म नामंज़ूर हो या पैसा न आए, तो दफ़्तर से कारण लिखित में माँगें। मैं आपके लिए शिकायत का पत्र लिख सकता हूँ, और गलती सुधारकर दोबारा आवेदन कर सकते हैं।
+
+## stop
+keywords: stop band rukna kab band cancel hata death mrityu jeevit pramaan verification renew बंद रुक हटा सत्यापन जीवित प्रमाण
+en: The pension can stop if you start another government pension, or if the yearly check of beneficiaries cannot find you. Tell the office when your situation changes.
+hi: दूसरी सरकारी पेंशन शुरू होने, या हर साल की जाँच में आपके न मिलने पर पेंशन बंद हो सकती है। हालात बदलें तो दफ़्तर को बताएँ।
+
+## help
+keywords: help madad sahayata kaun bharega jan seva kendra csc gram panchayat pradhan lekhpal मदद सहायता कौन भरेगा जन सेवा केंद्र ग्राम पंचायत प्रधान लेखपाल
+en: Besides me, the gram panchayat office, a Jan Seva Kendra or the District Probation Officer can help you with the form and the papers.
+hi: मेरे अलावा ग्राम पंचायत कार्यालय, जन सेवा केंद्र या ज़िला प्रोबेशन अधिकारी भी फ़ॉर्म और कागज़ में मदद कर सकते हैं।
+
+## affidavit
+keywords: affidavit shapath patra shapathpatra no other pension declaration doosri pension शपथ पत्र शपथपत्र घोषणा
+en: The affidavit is a signed paper saying you get no other government pension. A notary or the tehsil office can make it, and you upload a photo of it here.
+hi: शपथ पत्र एक हस्ताक्षर किया हुआ कागज़ है जिसमें लिखा होता है कि आपको कोई दूसरी सरकारी पेंशन नहीं मिलती। नोटरी या तहसील कार्यालय इसे बना सकते हैं, और यहाँ उसकी फोटो डालनी है।

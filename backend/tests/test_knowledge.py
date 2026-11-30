@@ -90,3 +90,30 @@ async def test_asking_for_details_gives_the_overview_not_one_line() -> None:
     said = t.last()["en"]
     assert "husband has died" in said
     assert said.endswith("Shall we fill in its form?")
+
+
+def test_a_question_about_income_finds_the_limit_for_each_pension() -> None:
+    old = retrieve(OLD_AGE, "income limit kitni hai")
+    widow = retrieve(WIDOW, "income limit kitni hai")
+
+    assert old is not None and "46,080" in old.en
+    assert widow is not None and "2,00,000" in widow.en
+
+
+def test_a_question_about_a_bribe_finds_that_applying_is_free() -> None:
+    found = retrieve(WIDOW, "koi rishwat maange to")
+
+    assert found is not None and found.key == "fee"
+
+
+def test_a_question_about_remarriage_is_answered_for_the_widow_pension() -> None:
+    found = retrieve(WIDOW, "shadi dobara kar lu to")
+
+    assert found is not None and found.key == "remarriage"
+
+
+def test_each_pension_pack_covers_the_same_everyday_questions() -> None:
+    needed = {"overview", "benefit", "who", "documents", "apply", "income", "age", "fee", "bank"}
+
+    for scheme in (OLD_AGE, WIDOW):
+        assert needed <= {s.key for s in load()[scheme]}
