@@ -431,8 +431,16 @@ class ConversationController extends Notifier<ConversationState> {
       if (!ref.mounted || state.speaking) return;
       if (!state.handsFree || state.finished || state.status != ChatStatus.ready) return;
       if (!ref.read(voiceControllerProvider).canListen) return;
+      if (_awaitingDocument) return;
       unawaited(ref.read(voiceControllerProvider.notifier).startListening());
     });
+  }
+
+  bool get _awaitingDocument {
+    for (final line in state.lines.reversed) {
+      if (line.who == Who.agent) return line.expects == 'document';
+    }
+    return false;
   }
 
   Future<void> _nudge() async {
