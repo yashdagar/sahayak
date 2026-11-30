@@ -7,6 +7,10 @@ services:
         - type=gha,scope=api,mode=max
   web:
     build:
+      args:
+        WEB_BUILD: ${WEB_BUILD:-source}
+      additional_contexts:
+        prebuilt: ./web-prebuilt
       cache_from:
         - type=gha,scope=web
       cache_to:
