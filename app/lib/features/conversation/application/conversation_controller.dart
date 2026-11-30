@@ -14,6 +14,7 @@ import '../../voice/data/speaker.dart';
 import '../data/conversation_api.dart';
 import '../data/conversation_models.dart';
 import '../data/document_picker.dart';
+import '../data/document_voice.dart';
 
 enum ChatStatus { starting, ready, sending, waiting, failed }
 
@@ -492,6 +493,18 @@ class ConversationController extends Notifier<ConversationState> {
       return;
     }
     state = state.copyWith(speechMissing: false);
-    unawaited(send(words));
+    unawaited(_hear(words));
+  }
+
+  Future<void> _hear(String words) async {
+    final ask = state.lines.where((l) => l.who == Who.agent).lastOrNull;
+    final input = ask?.input;
+    final command = ask?.expects == 'document' && input != null ? documentVoice(words) : null;
+    if (command == null || input == null) return send(words);
+    final source = pickSourceOf(command);
+    if (source == null) return shareSample(input.doc);
+    final file = await ref.read(documentPickerProvider).pick(source);
+    if (file == null || !ref.mounted) return;
+    await uploadDocument(input.doc, file);
   }
 }
