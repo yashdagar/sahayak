@@ -102,7 +102,7 @@ class LoginFlow extends Notifier<LoginState> {
     try {
       await ref
           .read(authControllerProvider.notifier)
-          .login(email: saved.email, password: saved.password);
+          .login(email: saved.email, password: saved.password, remember: false);
       return true;
     } on ApiException {
       if (ref.mounted) state = state.copyWith(busy: false, email: '');

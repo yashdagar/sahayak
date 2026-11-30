@@ -154,7 +154,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: switch (step) {
                         SignupStep.name => const [AutofillHints.name],
-                        SignupStep.email => const [AutofillHints.email],
+                        SignupStep.email => const [AutofillHints.username],
                         _ => const [AutofillHints.newPassword],
                       },
                       validator: (v) => switch (step) {
