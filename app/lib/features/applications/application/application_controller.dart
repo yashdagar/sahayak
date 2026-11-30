@@ -172,3 +172,15 @@ final grievanceDownloaderProvider = Provider<GrievanceDownloader>(
     return ref.read(fileSaverProvider)(bytes, name);
   },
 );
+
+typedef PrintableDownloader = Future<bool> Function(String conversationId);
+
+final printableDownloaderProvider = Provider<PrintableDownloader>(
+  (ref) => (conversationId) async {
+    final bytes = await withSession(
+      ref,
+      (token) => ref.read(applicationsApiProvider).printable(token, conversationId),
+    );
+    return ref.read(fileSaverProvider)(bytes, 'printed-form.pdf');
+  },
+);

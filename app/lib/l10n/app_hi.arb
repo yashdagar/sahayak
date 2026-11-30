@@ -274,5 +274,9 @@
   "documentFramePage": "पन्ना यहाँ रखें",
   "captchaHint": "जो अक्षर दिखें वे लिखिए",
   "captchaAlt": "लिखने के अक्षर",
-  "captchaFailed": "तस्वीर नहीं खुली"
+  "captchaFailed": "तस्वीर नहीं खुली",
+  "micVoiceDownTitle": "अभी आवाज़ काम नहीं कर रही",
+  "micVoiceDownDetail": "कृपया अपना जवाब नीचे लिखिए।",
+  "printableDownload": "छपा हुआ फ़ॉर्म डाउनलोड करें",
+  "printableHint": "पोर्टल अभी नहीं खुल रहा। यह छपा फ़ॉर्म दफ़्तर ले जाइए।"
 }

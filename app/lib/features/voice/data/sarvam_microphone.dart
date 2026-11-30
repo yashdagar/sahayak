@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'microphone.dart';
 import 'speech_api.dart';
 
@@ -10,6 +12,15 @@ class SarvamMicrophone implements Microphone {
   final SpeechApi _api;
   final Microphone _recorder;
   final String language;
+
+  static bool _down(DioException e) {
+    final status = e.response?.statusCode ?? 0;
+    return status >= 500 ||
+        status == 429 ||
+        e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.sendTimeout;
+  }
 
   @override
   Future<bool> isSupported() => _api.available();
@@ -27,7 +38,12 @@ class SarvamMicrophone implements Microphone {
   Future<Heard> stop() async {
     final audio = (await _recorder.stop()).audio;
     if (audio == null || audio.length <= _wavHeader) return const Heard();
-    return Heard(transcript: await _api.transcribe(audio, language: language));
+    try {
+      return Heard(transcript: await _api.transcribe(audio, language: language));
+    } on DioException catch (e) {
+      if (_down(e)) throw const VoiceUnavailable();
+      rethrow;
+    }
   }
 
   @override

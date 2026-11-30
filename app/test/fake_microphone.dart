@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:sahayak/features/voice/data/microphone.dart';
+import 'package:sahayak/features/voice/data/speech_api.dart';
 
 class FakeMicrophone implements Microphone {
   FakeMicrophone({this.granted = true, this.grantOnRequest = true});
@@ -9,6 +10,7 @@ class FakeMicrophone implements Microphone {
   bool granted;
   bool grantOnRequest;
   bool failOnStart = false;
+  bool transcriptionDown = false;
   bool supported = true;
   int permissionRequests = 0;
   int starts = 0;
@@ -63,6 +65,7 @@ class FakeMicrophone implements Microphone {
   Future<Heard> stop() async {
     stops++;
     recording = false;
+    if (transcriptionDown) throw const VoiceUnavailable();
     return Heard(audio: audio, transcript: transcript);
   }
 

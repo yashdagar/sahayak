@@ -115,6 +115,27 @@ void main() {
     });
   });
 
+  group('when speech recognition is down', () {
+    test('the turn ends as voice down and the person is left to type', () {
+      withVoice(mic: FakeMicrophone()..transcriptionDown = true, (v) {
+        talkFor(v, const Duration(seconds: 2));
+        release(v);
+        expect(stateOf(v).phase, VoicePhase.interrupted);
+        expect(stateOf(v).interruption, Interruption.voiceDown);
+      });
+    });
+
+    test('it stops listening again on its own', () {
+      withVoice(mic: FakeMicrophone()..transcriptionDown = true, (v) {
+        talkFor(v, const Duration(seconds: 2));
+        release(v);
+        v.async.elapse(const Duration(seconds: 30));
+        expect(v.mic.starts, 1);
+        expect(v.container.read(handsFreeProvider), isFalse);
+      });
+    });
+  });
+
   test('recordings are wrapped as 16 kHz mono WAV', () {
     final wav = wavFromPcm16(Uint8List.fromList([0, 0, 1, 0]), sampleRate: 16000);
     expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');

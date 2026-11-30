@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
 import '../../../core/design/components/app_button.dart';
+import '../../../core/design/components/app_lottie.dart';
 import '../../../core/design/components/app_text_field.dart';
 import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/page_scaffold.dart';
@@ -169,7 +170,7 @@ class _Review extends StatelessWidget {
         children: [
           Row(
             children: [
-              const AppIcon(Glyph.taskAlt),
+              const AppLottie(AppAnimation.successTick, size: 48),
               const SizedBox(width: AppSpace.xs),
               Expanded(child: Text(l.applicationReviewTitle, style: AppText.heading)),
             ],
