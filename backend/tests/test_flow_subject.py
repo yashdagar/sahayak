@@ -88,3 +88,24 @@ async def test_a_name_the_user_never_said_is_not_taken_from_an_answer_to_somethi
     assert t.state == "subject.new"
     assert t.session.pending == {}
     assert t.of_type("guard.rejected")[-1].payload["problems"] == ["the name was not said"]
+
+
+async def test_a_hindi_name_with_a_conjunct_is_kept_when_the_model_spells_it_another_way() -> None:
+    t = await started(people=[])
+    await t.turn(YES)
+    await t.turn(name("ज्ञानवती", "Gyanwati"), text="ज्ञानवती")
+
+    assert t.state == "subject.new"
+    assert t.session.pending == {"full_name_hi": "ज्ञानवती", "full_name_en": "Gyanwati"}
+    assert not t.of_type("guard.rejected")
+
+
+async def test_the_hindi_name_read_back_is_the_one_the_person_said_not_the_models_spelling() -> (
+    None
+):
+    t = await started(people=[])
+    await t.turn(YES)
+    await t.turn(name("लकृशी", "Lakshmi"), text="मेरा नाम लक्ष्मी है")
+
+    assert t.session.pending == {"full_name_hi": "लक्ष्मी", "full_name_en": "Lakshmi"}
+    assert "लक्ष्मी" in t.last()["hi"]

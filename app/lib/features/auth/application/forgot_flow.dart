@@ -11,6 +11,7 @@ import '../../voice/data/speaker.dart';
 import '../data/auth_models.dart';
 import '../data/validation.dart';
 import 'auth_controller.dart';
+import 'email_speech.dart';
 import 'voice_signup.dart';
 
 class ForgotState {
@@ -86,12 +87,12 @@ class ForgotFlow extends Notifier<ForgotState> {
     if (state.handsFree && !state.speaking) unawaited(_ask());
   }
 
-  String question(AppLocalizations l, {bool spoken = false}) {
+  String question(AppLocalizations l, {String? spokenEmail}) {
     final s = state;
     final asked = s.sent
         ? l.forgotSent
         : s.confirming
-        ? l.voiceEmailCheck(spoken ? spelledEmail(s.email) : s.email)
+        ? l.voiceEmailCheck(spokenEmail ?? s.email)
         : l.forgotVoiceAsk;
     final hint = s.hint;
     return hint == null ? asked : '$hint $asked';
@@ -182,6 +183,12 @@ class ForgotFlow extends Notifier<ForgotState> {
     await _ask();
   }
 
+  Future<String?> _emailForSpeech(AppLanguage language) async {
+    final s = state;
+    if (!(s.confirming && !s.sent)) return null;
+    return ref.read(emailSpeechProvider).forSpeech(s.email, language);
+  }
+
   Future<void> _ask({bool listen = true}) async {
     final l = _l;
     if (l == null || !state.handsFree) return;
@@ -189,7 +196,10 @@ class ForgotFlow extends Notifier<ForgotState> {
     final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
     state = state.copyWith(speaking: true, speakingLevel: 0);
     try {
-      await _speaker.speak(question(l, spoken: true), language: language.speechLocale);
+      await _speaker.speak(
+        question(l, spokenEmail: await _emailForSpeech(language)),
+        language: language.speechLocale,
+      );
     } on Object {
       if (!ref.mounted) return;
     }

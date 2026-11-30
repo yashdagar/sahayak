@@ -21,11 +21,14 @@ Future<void> say(WidgetTester tester, FakeMicrophone mic, String words) async {
   await settle(tester);
 }
 
-Future<(FakeAuthApi, FakeMicrophone, FakeSpeaker)> openWelcome(WidgetTester tester) async {
+Future<(FakeAuthApi, FakeMicrophone, FakeSpeaker)> openWelcome(
+  WidgetTester tester, {
+  FakePasswordKeeper? keeper,
+}) async {
   final api = FakeAuthApi()..addAccount(kamlaGmail, 'AamKelaSeb42');
   final mic = FakeMicrophone();
   final speaker = FakeSpeaker();
-  await pumpApp(tester, api: api, mic: mic, speaker: speaker);
+  await pumpApp(tester, api: api, mic: mic, speaker: speaker, keeper: keeper);
   final button = find.byType(TalkButton);
   await tester.ensureVisible(button);
   await tester.tap(button);
@@ -159,5 +162,30 @@ void main() {
       find.text('Say the email of your account, like kamla at gmail dot com.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a spoken login offers the password to the browser to save', (tester) async {
+    final keeper = FakePasswordKeeper();
+    final (_, mic, _) = await openWelcome(tester, keeper: keeper);
+
+    await sayEmail(tester, mic);
+    await say(tester, mic, 'aam kela seb char do');
+    await tester.pumpAndSettle();
+
+    expect(keeper.kept, [(email: 'kamla@gmail.com', password: 'AamKelaSeb42')]);
+  });
+
+  testWidgets('a login from a password already saved is not offered to be saved again', (
+    tester,
+  ) async {
+    final api = FakeAuthApi()..addAccount(kamlaGmail, 'AamKelaSeb42');
+    final keeper = FakePasswordKeeper((email: 'kamla@gmail.com', password: 'AamKelaSeb42'));
+    await pumpApp(tester, api: api, keeper: keeper);
+
+    await tester.ensureVisible(find.text('I already have an account'));
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+
+    expect(keeper.kept, isEmpty);
   });
 }

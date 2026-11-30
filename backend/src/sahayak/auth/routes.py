@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, stat
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sahayak.auth.email_speech import Said, SayRequest, say_email
 from sahayak.auth.mailer import Mailer, MailUnavailable
 from sahayak.auth.models import User
 from sahayak.auth.schemas import (
@@ -80,6 +81,17 @@ async def signup(body: SignupRequest, service: ServiceDep) -> TokenPair:
 )
 async def understand_reply(body: UnderstandRequest, request: Request) -> Understood:
     return await understand(request.app.state.model, body)
+
+
+@router.post(
+    "/say-email",
+    dependencies=[
+        Depends(rate_limit("understand", "understand_rate_limit")),
+        Depends(anonymous_budget("understand", lambda: UnderstandingUnavailable(BUSY))),
+    ],
+)
+async def say_email_aloud(body: SayRequest, request: Request) -> Said:
+    return await say_email(request.app.state.model, body)
 
 
 @router.post("/login", dependencies=[Depends(rate_limit("auth"))])
