@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
-import '../tokens.dart';
 import '../../../l10n/app_localizations.dart';
 
 class AppLogo extends StatelessWidget {
@@ -18,19 +17,14 @@ class AppLogo extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(size * 0.32),
-              border: Border.all(color: AppColors.border),
-            ),
-            alignment: Alignment.center,
-            child: Container(
-              width: size * 0.34,
-              height: size * 0.34,
-              decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(size * 0.28),
+            child: Image.asset(
+              'assets/illustrations/logo.png',
+              width: size,
+              height: size,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
             ),
           ),
           SizedBox(width: size * 0.32),

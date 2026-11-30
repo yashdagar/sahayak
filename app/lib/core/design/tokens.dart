@@ -52,3 +52,22 @@ abstract final class AppMotion {
   static const slow = Duration(milliseconds: 420);
   static const curve = Curves.easeOutCubic;
 }
+
+abstract final class AppShadow {
+  static const soft = [
+    BoxShadow(color: Color(0x0D16161A), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0F16161A), blurRadius: 8, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x1216161A), blurRadius: 20, offset: Offset(0, 12)),
+  ];
+  static const receipt = [
+    BoxShadow(color: Color(0x0A16161A), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0D16161A), blurRadius: 8, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0F16161A), blurRadius: 20, offset: Offset(0, 10), spreadRadius: -4),
+  ];
+  static const stack = [
+    BoxShadow(color: Color(0x0D16161A), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x1216161A), blurRadius: 12, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x1716161A), blurRadius: 36, offset: Offset(0, 20)),
+    BoxShadow(color: Color(0x1F16161A), blurRadius: 84, offset: Offset(0, 48), spreadRadius: -12),
+  ];
+}

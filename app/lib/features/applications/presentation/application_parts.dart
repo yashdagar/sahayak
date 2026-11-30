@@ -2,7 +2,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/assets.dart';
-import '../../../core/design/components/app_lottie.dart';
 import '../../../core/design/components/compact.dart';
 import '../../../core/design/components/page_scaffold.dart';
 import '../../../core/design/theme.dart';
@@ -11,6 +10,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../conversation/presentation/conversation_view.dart';
 import '../data/application_models.dart';
 import '../../../core/design/components/app_icon.dart';
+import '../../../core/design/components/tick_mark.dart';
+import '../../../core/design/components/mascot.dart';
 
 String choiceLabel(String field, String choice, AppLocalizations l) => switch ((field, choice)) {
   (_, 'female') => l.valueWoman,
@@ -24,6 +25,8 @@ String choiceLabel(String field, String choice, AppLocalizations l) => switch ((
   (_, 'st') => l.choiceSt,
   (_, 'rural') => l.valueVillage,
   (_, 'urban') => l.valueTown,
+  (_, 'true') => l.valueYes,
+  (_, 'false') => l.valueNo,
   _ => choice,
 };
 
@@ -176,14 +179,10 @@ class EmptyState extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpace.xxl),
     child: Column(
       children: [
-        if (animation case final a?)
-          AppLottie(a, size: 120)
+        if (animation == AppAnimation.receiptStamp)
+          const LetterMark(glyph: Glyph.receipt, done: true, size: 96)
         else
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: AppColors.surfaceMuted,
-            child: AppIcon(icon, size: 34),
-          ),
+          const Mascot(size: 150),
         const SizedBox(height: AppSpace.md),
         Text(title, style: AppText.heading, textAlign: TextAlign.center),
         const SizedBox(height: AppSpace.xs),
@@ -193,6 +192,33 @@ class EmptyState extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         if (action != null) ...[const SizedBox(height: AppSpace.lg), action!],
+      ],
+    ),
+  );
+}
+
+class LetterMark extends StatelessWidget {
+  const LetterMark({super.key, required this.glyph, this.done = false, this.size = 96});
+
+  final Glyph glyph;
+  final bool done;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        AppIcon(glyph, size: size * 0.74, tint: const Color(0xFF2A2A30)),
+        if (done)
+          Positioned(
+            right: -size * 0.04,
+            bottom: size * 0.02,
+            child: TickMark(size: size * 0.38),
+          ),
       ],
     ),
   );
