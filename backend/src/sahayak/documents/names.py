@@ -112,7 +112,17 @@ def transliterate(text: str) -> str:
 def _fold(text: str) -> str:
     text = transliterate(text).lower()
     text = re.sub(r"[^a-z\s]", " ", text)
-    for old, new in (("w", "v"), ("z", "j"), ("ee", "i"), ("oo", "u"), ("ph", "f"), ("aa", "a")):
+    for old, new in (
+        ("ksh", "x"),
+        ("ks", "x"),
+        ("jn", "gy"),
+        ("w", "v"),
+        ("z", "j"),
+        ("ee", "i"),
+        ("oo", "u"),
+        ("ph", "f"),
+        ("aa", "a"),
+    ):
         text = text.replace(old, new)
     text = re.sub(r"(.)\1+", r"\1", text)
     return text
@@ -144,3 +154,44 @@ def appears_in(name: str, text: str) -> bool:
         if any(SequenceMatcher(None, token, w).ratio() >= 0.75 for w in words):
             return True
     return False
+
+
+DEVANAGARI = re.compile(r"^[\u0900-\u097f]+$")
+NAME_FILLER = frozenset(
+    {
+        "मेरा",
+        "मेरी",
+        "नाम",
+        "पूरा",
+        "है",
+        "हैं",
+        "हूँ",
+        "हूं",
+        "मैं",
+        "मै",
+        "जी",
+        "श्री",
+        "श्रीमती",
+        "स्मृति",
+        "स्व",
+    }
+)
+
+
+def _words(text: str) -> list[str]:
+    cleaned = re.sub(r"[.,!?।]+", " ", unicodedata.normalize("NFC", text))
+    return cleaned.split()
+
+
+def heard_devanagari_name(text: str) -> str | None:
+    """The name itself when the person answered in Devanagari only, without the filler words."""
+    words = _words(text)
+    if not words or not all(DEVANAGARI.match(w) for w in words):
+        return None
+    kept = [w for w in words if w not in NAME_FILLER]
+    return " ".join(kept) if 1 <= len(kept) <= 4 else None
+
+
+def appears_in_devanagari(name_hi: str, text: str) -> bool:
+    spoken = set(_words(text))
+    return any(w in spoken for w in _words(name_hi) if w not in NAME_FILLER)
