@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#FAFAF8",
     "theme_color": "#0B0B0C",
-    "description": "Speak, and Sahayak fills the welfare form for you.",
+    "description": "You speak. Sahayak fills the form.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
