@@ -50,6 +50,7 @@ def demo_snapshot(title: str) -> dict[str, Any]:
             {
                 "label_hi": "नाम",
                 "label_en": "Name",
+                "section": "applicant",
                 "value": "Kamla Devi",
                 "filled": True,
             }
