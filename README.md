@@ -85,7 +85,7 @@ Video: coming soon. The three-minute walk-through will be linked here.
 
 ## Live app
 
-- Web: https://sahayak-voice.netlify.app. Netlify serves the Flutter build and forwards `/api/` to the backend on Azure Container Apps at https://sahayak-api.wittyground-00d27ea7.malaysiawest.azurecontainerapps.io (Malaysia West, Neon database, Upstash Redis). The Render service at https://sahayak-api-iecz.onrender.com stays as a fallback.
+- Web: https://sahayak-voice.netlify.app. Netlify serves the landing page at `/` and the Flutter build at `/app/` (run `scripts/build-web.sh` and deploy `app/build/site`), and forwards `/api/` to the backend on Azure Container Apps at https://sahayak-api.wittyground-00d27ea7.malaysiawest.azurecontainerapps.io (Malaysia West, Neon database, Upstash Redis). The Render service at https://sahayak-api-iecz.onrender.com stays as a fallback.
 - Backend: Render free tier from [render.yaml](render.yaml) (API and Key Value), with Postgres on Neon free tier, which does not expire. The free API sleeps after 15 idle minutes, so the page pings `/api/health` as soon as it loads to start waking it while Flutter boots.
 - Deploys: merging a change under `backend/src`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/Dockerfile` or `backend/alembic.ini` runs [image.yml](.github/workflows/image.yml). It builds `ghcr.io/yashdagar/sahayak-api:<sha>`, rolls Azure onto that image and waits for `/api/health`, then calls Render's deploy hook. Tests and Markdown never redeploy. Azure signs in with OpenID Connect (repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_API_URL`; no Azure password in GitHub), and Render uses the `RENDER_DEPLOY_HOOK` secret. Each target is skipped while its settings are missing.
 
@@ -179,6 +179,7 @@ The Scaler x Wispr Flow Round 2 rules, and where we stand. The full plan is [doc
 - [docs/screens.md](docs/screens.md): every screen, English and Hindi.
 - [docs/design-system.md](docs/design-system.md): colour, type, icons, illustrations, animation, components.
 - [docs/plan.md](docs/plan.md): the Round 2 rules and build plan.
+- [docs/landing-plan.md](docs/landing-plan.md): the landing page and pitch deck plan, from the research.
 - [docs/state-machines.md](docs/state-machines.md): every state, corner case and the tests that cover it.
 - [docs/agents.md](docs/agents.md) and [docs/agent-lld.md](docs/agent-lld.md): the agents and their low-level design.
 - [docs/events.md](docs/events.md): the typed events the backend streams to the app.
