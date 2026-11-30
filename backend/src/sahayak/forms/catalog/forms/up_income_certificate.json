@@ -90,7 +90,7 @@
     {
      "key": "certificate_purpose",
      "subject": "applicant",
-     "required": true
+     "required": false
     }
    ]
   },
