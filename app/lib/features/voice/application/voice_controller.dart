@@ -24,7 +24,7 @@ enum VoicePhase {
   interrupted,
 }
 
-enum Interruption { phoneCall, background, deviceChanged, offline, failed }
+enum Interruption { phoneCall, background, deviceChanged, offline, failed, voiceDown }
 
 class VoiceConfig {
   const VoiceConfig({
@@ -181,6 +181,10 @@ class VoiceController extends Notifier<VoiceState> {
     final Heard result;
     try {
       result = await _mic.stop();
+    } on VoiceUnavailable {
+      ref.read(handsFreeProvider.notifier).off();
+      _go(VoicePhase.interrupted, interruption: Interruption.voiceDown);
+      return;
     } on Object {
       _go(VoicePhase.interrupted, interruption: Interruption.failed);
       return;

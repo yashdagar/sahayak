@@ -36,4 +36,27 @@ void main() {
 
     expect(mic.starts, 0);
   });
+
+  testWidgets('when speech recognition is down the person is told and the mic stays shut', (
+    tester,
+  ) async {
+    final mic = FakeMicrophone()..transcriptionDown = true;
+    final (_, chat, _, _) = await openChat(tester, mic: mic);
+
+    await tapMic(tester);
+    mic.speak();
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+
+    expect(
+      find.textContaining('Voice is not working right now', findRichText: true),
+      findsOneWidget,
+    );
+
+    await typeAnswer(tester, '64 saal');
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(chat.turns, ['64 saal']);
+    expect(mic.starts, 1);
+  });
 }

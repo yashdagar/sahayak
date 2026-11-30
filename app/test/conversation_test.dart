@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahayak/features/conversation/data/document_picker.dart';
 import 'package:sahayak/core/language/language.dart';
@@ -21,6 +22,7 @@ Future<(FakeAuthApi, FakeConversationApi, FakeSpeaker, FakeHealthProbe)> openCha
   FakeSpeaker? speaker,
   FakeMicrophone? mic,
   AppLanguage language = AppLanguage.en,
+  List<Override> overrides = const [],
   DocumentPicker? picker,
 }) async {
   final api = FakeAuthApi();
@@ -39,6 +41,7 @@ Future<(FakeAuthApi, FakeConversationApi, FakeSpeaker, FakeHealthProbe)> openCha
     speaker: voice,
     probe: probe,
     language: language,
+    overrides: overrides,
     picker: picker,
   );
   await settle(tester);

@@ -384,5 +384,9 @@
   "documentFramePage": "Page goes here",
   "captchaHint": "Type the letters you see",
   "captchaAlt": "The letters to type",
-  "captchaFailed": "The picture did not load"
+  "captchaFailed": "The picture did not load",
+  "micVoiceDownTitle": "Voice is not working right now",
+  "micVoiceDownDetail": "Please type your answer below.",
+  "printableDownload": "Download the printed form",
+  "printableHint": "The portal is not opening. Take this printed form to the office."
 }

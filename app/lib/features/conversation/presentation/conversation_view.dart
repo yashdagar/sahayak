@@ -16,6 +16,7 @@ import '../../voice/presentation/voice_panel.dart';
 import '../../voice/presentation/voice_wave.dart';
 import '../application/conversation_controller.dart';
 import '../data/conversation_models.dart';
+import 'printable_card.dart';
 import '../data/document_picker.dart';
 import 'input_cards.dart';
 import '../../../l10n/app_localizations.dart';
@@ -80,6 +81,13 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
       }
     });
 
+    ref.listen(voiceControllerProvider, (previous, next) {
+      if (next.interruption == Interruption.voiceDown &&
+          previous?.interruption != Interruption.voiceDown) {
+        _typing.requestFocus();
+      }
+    });
+
     final l = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final listening = voice.phase == VoicePhase.listening;
@@ -117,6 +125,8 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                   onReplay: () =>
                       unawaited(ref.read(conversationControllerProvider.notifier).replay()),
                 ),
+              if (chat.printable && !chat.finished && chat.id != null)
+                PrintableCard(conversationId: chat.id!),
               if (listening)
                 HeardLine(text: voice.partial, live: true, level: voice.level)
               else if (said != null && !thinking)
@@ -225,7 +235,7 @@ bool typeSuggested(List<ChatLine> lines) {
     if (line.field != field) break;
     asked++;
   }
-  return asked >= 3;
+  return asked >= (field == 'name' ? 2 : 3);
 }
 
 const yesNoFields = {

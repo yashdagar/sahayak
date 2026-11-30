@@ -88,6 +88,11 @@ VoiceCopy voiceCopyFor(VoiceState state, AppLocalizations l, {required bool web}
           tone: VoiceTone.warning,
           animation: AppAnimation.offline,
         ),
+        Interruption.voiceDown => VoiceCopy(
+          l.micVoiceDownTitle,
+          detail: l.micVoiceDownDetail,
+          tone: VoiceTone.warning,
+        ),
         Interruption.failed ||
         null => VoiceCopy(l.micFailedTitle, detail: l.micFailedDetail, tone: VoiceTone.problem),
       },
