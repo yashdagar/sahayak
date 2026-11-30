@@ -19,14 +19,34 @@
 <link rel="stylesheet" href="landing.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8h6M9 11.5h6M10 8c4.5 0 4.5 5 0 5l4.5 4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-form" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h4M14 17l5-5"/></symbol>
+  <symbol id="i-track" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 018 0v2.5M12 14.5v2.5"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M6 20h12M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 006 0zM19 7l-3 7a3.5 3.5 0 006 0z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 016.5 5H18v3"/><rect x="3.5" y="8" width="17" height="11.5" rx="3"/><circle cx="16.5" cy="13.8" r="1"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0112 7a4.5 4.5 0 018 2.5C20 15.3 12 20 12 20z"/></symbol>
+  <symbol id="i-cert" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14.5l2 2 4-4.5"/></symbol>
+  <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 10h17l-1.7 9.5H5.2z"/><path d="M8 10l3-5.5M16 10l-3-5.5M9.5 14v2.5M14.5 14v2.5"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .3C5.4.3 0 5.7 0 12.3c0 5.3 3.4 9.8 8.2 11.4.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.500-1.300-5.500-5.900 0-1.300.5-2.400 1.200-3.200-.1-.3-.5-1.500.1-3.200 0 0 1-.3 3.300 1.200a11.500 11.500 0 016 0c2.300-1.500 3.300-1.200 3.300-1.200.7 1.700.2 2.900.1 3.200.8.8 1.200 1.900 1.200 3.200 0 4.600-2.800 5.600-5.500 5.900.4.400.8 1.100.8 2.200v3.300c0 .3.2.7.8.6A12 12 0 0024 12.300C24 5.700 18.600.3 12 .3z"/></symbol>
+</svg>
+
 <header class="nav">
   <a class="brand" href="/"><span class="dot"></span>Sahayak</a>
   <nav>
     <a href="#how" data-i="nav_how">How it works</a>
+    <a href="#trust" data-i="nav_trust">Trust</a>
     <a href="#schemes" data-i="nav_schemes">Schemes</a>
-    <a href="#open" data-i="nav_open">Open source</a>
-    <a href="https://github.com/yashdagar/sahayak" rel="noopener">GitHub</a>
   </nav>
+  <a class="gh" href="https://github.com/yashdagar/sahayak" rel="noopener" aria-label="Sahayak on GitHub"><svg class="ic"><use href="#i-github"/></svg></a>
   <button class="lang" id="lang" type="button" aria-label="Switch language">हिंदी</button>
   <a class="btn" href="/app/#/welcome" data-i="cta">Open Sahayak</a>
 </header>
@@ -34,91 +54,156 @@
 <main>
 <section class="hero">
   <div class="copy">
-    <p class="eyebrow" data-i="hero_eyebrow">For people who cannot read a form</p>
+    <p class="eyebrow"><span data-i="hero_eyebrow">For people who cannot read a form</span></p>
     <h1 data-i="hero_h">Speak. We fill the form.</h1>
     <p class="hi" lang="hi">बोलिए, फ़ॉर्म हम भरेंगे।</p>
     <p class="lead" data-i="hero_p">Tell Sahayak about your life in Hindi, Awadhi or Bhojpuri. It finds the government schemes you qualify for and fills the application with you. Nothing is sent until you say yes.</p>
     <div class="row">
       <a class="btn big" href="/app/#/welcome" data-i="cta">Open Sahayak</a>
-      <a class="ghost" href="#demo" data-i="hero_demo">Watch the demo</a>
+      <a class="ghost" href="#demo" data-i="hero_demo">See it work</a>
     </div>
     <p class="fine" data-i="hero_fine">Free. No sign-up needed to look around.</p>
   </div>
-  <div class="phones" aria-hidden="true">
-    <img class="p1" src="img/welcome.jpg" alt="" width="420" height="909">
-    <img class="p2" src="img/home.jpg" alt="" width="420" height="909">
+  <div class="phones">
+    <div class="glow"></div>
+    <img class="p1" src="img/welcome.jpg" alt="Welcome screen with a large microphone" width="420" height="909">
+    <img class="p2" src="img/home.jpg" alt="Conversation screen" width="420" height="909">
+    <div class="float say"><svg class="ic"><use href="#i-mic"/></svg><span data-i="bub1">"Pati guzar gaye, koi pension nahi milti."</span></div>
+    <div class="float ready"><svg class="ic"><use href="#i-hand"/></svg><span data-i="bub2">Widow Pension form is ready</span></div>
   </div>
 </section>
 
-<section class="proof">
-  <div><b>&lt;1%</b><span data-i="proof1">of eligible widows finished the form unaided in a Delhi study (J-PAL)</span></div>
-  <div><b>+41%</b><span data-i="proof2">more applications when someone helped fill the form</span></div>
-  <div><b>1.5 crore</b><span data-i="proof3">people over 60 in Uttar Pradesh</span></div>
-  <div><b>3</b><span data-i="proof4">languages: Hindi, Awadhi, Bhojpuri</span></div>
+<section class="proof-wrap">
+  <div class="proof">
+    <div><b>&lt;1%</b><span data-i="proof1">of eligible widows finished the form unaided in a Delhi study (J-PAL)</span></div>
+    <div><b>+41%</b><span data-i="proof2">more applications when someone helped fill the form</span></div>
+    <div><b>1.5 cr</b><span data-i="proof3">people over 60 in Uttar Pradesh</span></div>
+    <div><b>3</b><span data-i="proof4">languages: Hindi, Awadhi, Bhojpuri</span></div>
+  </div>
 </section>
 
 <section class="band">
-  <h2 data-i="prob_h">The form is the wall, not the scheme</h2>
-  <div class="cols">
-    <p data-i="prob1">Someone eligible for a pension walks to a centre, loses a day's wage, and pays an agent to type what they could simply say.</p>
-    <p data-i="prob2">One silent mistake, like a name spelled differently on two documents, and the application is rejected months later.</p>
-    <p data-i="prob3">Sahayak does the talking, the checking and the typing. The person only has to say haan.</p>
+  <div class="inner">
+    <p class="eyebrow light"><span data-i="prob_eyebrow">The problem</span></p>
+    <h2 data-i="prob_h">The form is the wall, not the scheme</h2>
+    <div class="trio">
+      <article class="glass">
+        <span class="tile"><svg class="ic"><use href="#i-coin"/></svg></span>
+        <h3 data-i="prob1h">A day's wage, every attempt</h3>
+        <p data-i="prob1">Someone eligible for a pension walks to a centre, loses a day's work, and pays an agent to type what they could simply say.</p>
+      </article>
+      <article class="glass">
+        <span class="tile"><svg class="ic"><use href="#i-alert"/></svg></span>
+        <h3 data-i="prob2h">One silent mistake</h3>
+        <p data-i="prob2">A name spelled differently on two documents, and the application is rejected months later with no explanation.</p>
+      </article>
+      <article class="glass hot">
+        <span class="tile"><svg class="ic"><use href="#i-mic"/></svg></span>
+        <h3 data-i="prob3h">Sahayak just listens</h3>
+        <p data-i="prob3">It does the talking, the checking and the typing. The person only has to say haan.</p>
+      </article>
+    </div>
   </div>
 </section>
 
 <section id="how" class="how">
+  <p class="eyebrow"><span data-i="how_eyebrow">How it works</span></p>
   <h2 data-i="how_h">Six steps from speech to a submitted form</h2>
-  <ol>
-    <li><b data-i="s1h">Listens</b><span data-i="s1">"Pati guzar gaye, koi pension nahi milti."</span></li>
-    <li><b data-i="s2h">Asks one thing at a time</b><span data-i="s2">Age, income, land. Each answer is read back for a simple haan.</span></li>
-    <li><b data-i="s3h">Finds schemes</b><span data-i="s3">Fixed rules from official criteria decide eligibility, never an AI guess.</span></li>
-    <li><b data-i="s4h">Checks documents</b><span data-i="s4">Names and numbers come from documents, so mismatches are caught first.</span></li>
-    <li><b data-i="s5h">Fills the form</b><span data-i="s5">Fields fill in front of the user. Nothing goes without a yes.</span></li>
-    <li><b data-i="s6h">Tracks</b><span data-i="s6">Ask when the pension comes. If it is stuck, a complaint letter is drafted.</span></li>
+  <ol class="steps">
+    <li class="card"><span class="tile sm"><svg class="ic"><use href="#i-mic"/></svg></span><b data-i="s1h">Listens</b><span data-i="s1">"Pati guzar gaye, koi pension nahi milti."</span></li>
+    <li class="card"><span class="tile sm"><svg class="ic"><use href="#i-chat"/></svg></span><b data-i="s2h">Asks one thing at a time</b><span data-i="s2">Age, income, land. Each answer is read back for a simple haan.</span></li>
+    <li class="card"><span class="tile sm"><svg class="ic"><use href="#i-search"/></svg></span><b data-i="s3h">Finds schemes</b><span data-i="s3">Fixed rules from official criteria decide eligibility, never an AI guess.</span></li>
+    <li class="card"><span class="tile sm"><svg class="ic"><use href="#i-file"/></svg></span><b data-i="s4h">Checks documents</b><span data-i="s4">Names and numbers come from documents, so mismatches are caught first.</span></li>
+    <li class="card"><span class="tile sm"><svg class="ic"><use href="#i-form"/></svg></span><b data-i="s5h">Fills the form</b><span data-i="s5">Fields fill in front of the user. Nothing goes without a yes.</span></li>
+    <li class="card"><span class="tile sm"><svg class="ic"><use href="#i-track"/></svg></span><b data-i="s6h">Tracks</b><span data-i="s6">Ask when the pension comes. If it is stuck, a complaint letter is drafted.</span></li>
   </ol>
 </section>
 
 <section id="demo" class="demo">
-  <h2 data-i="demo_h">See it work</h2>
-  <div class="shots">
-    <figure><img src="img/home.jpg" alt="Conversation screen with a type-it-instead box" loading="lazy" width="420" height="909"><figcaption data-i="c1">Talk, or type instead</figcaption></figure>
-    <figure><img src="img/application.jpg" alt="An application being filled" loading="lazy" width="420" height="909"><figcaption data-i="c2">The form fills as you talk</figcaption></figure>
-    <figure><img src="img/application-detail.jpg" alt="Application detail with its number and status" loading="lazy" width="420" height="909"><figcaption data-i="c3">Number and status</figcaption></figure>
-    <figure><img src="img/applications.jpg" alt="My applications list" loading="lazy" width="420" height="909"><figcaption data-i="c4">Track every application</figcaption></figure>
+  <div class="stage">
+    <p class="eyebrow"><span data-i="demo_eyebrow">The app</span></p>
+    <h2 data-i="demo_h">See it work</h2>
+    <div class="shots">
+      <figure><img src="img/ask.jpg" alt="Sahayak asking about family income while the details fill in" loading="lazy" width="390" height="844"><figcaption data-i="c1">One question at a time</figcaption></figure>
+      <figure><img src="img/review.jpg" alt="Review card saying everything is filled in" loading="lazy" width="390" height="844"><figcaption data-i="c2">Review, then say yes</figcaption></figure>
+      <figure><img src="img/application-detail.jpg" alt="Application detail with its number and status" loading="lazy" width="420" height="909"><figcaption data-i="c3">Number and status</figcaption></figure>
+      <figure><img src="img/applications.jpg" alt="My applications list" loading="lazy" width="420" height="909"><figcaption data-i="c4">Track every application</figcaption></figure>
+    </div>
   </div>
 </section>
 
-<section class="trust">
-  <h2 data-i="trust_h">You stay in control</h2>
-  <ul>
-    <li><b data-i="t1h">Nothing leaves without yes</b><span data-i="t1">The form is read back and approved by voice before it is sent.</span></li>
-    <li><b data-i="t2h">No Aadhaar stored</b><span data-i="t2">Sahayak never asks for it and keeps no copy.</span></li>
-    <li><b data-i="t3h">No CAPTCHA tricks</b><span data-i="t3">CAPTCHAs and OTPs are shown to the person, never solved by us.</span></li>
-    <li><b data-i="t4h">Rules, not guesses</b><span data-i="t4">Eligibility comes from the official criteria written as code.</span></li>
+<section id="trust" class="trust">
+  <div class="lhs">
+    <p class="eyebrow"><span data-i="trust_eyebrow">Safety</span></p>
+    <h2 data-i="trust_h">You stay in control</h2>
+    <p class="lead" data-i="trust_p">Welfare forms carry real risk. Sahayak is built so that nothing happens behind the person's back.</p>
+  </div>
+  <ul class="grid2">
+    <li class="card"><span class="tile sm green"><svg class="ic"><use href="#i-hand"/></svg></span><b data-i="t1h">Nothing leaves without yes</b><span data-i="t1">The form is read back and approved by voice before it is sent.</span></li>
+    <li class="card"><span class="tile sm green"><svg class="ic"><use href="#i-eyeoff"/></svg></span><b data-i="t2h">No Aadhaar stored</b><span data-i="t2">Sahayak never asks for it and keeps no copy.</span></li>
+    <li class="card"><span class="tile sm green"><svg class="ic"><use href="#i-lock"/></svg></span><b data-i="t3h">No CAPTCHA tricks</b><span data-i="t3">CAPTCHAs and OTPs are shown to the person, never solved by us.</span></li>
+    <li class="card"><span class="tile sm green"><svg class="ic"><use href="#i-scale"/></svg></span><b data-i="t4h">Rules, not guesses</b><span data-i="t4">Eligibility comes from the official criteria written as code.</span></li>
   </ul>
 </section>
 
 <section id="schemes" class="schemes">
-  <h2 data-i="sch_h">Schemes it handles today</h2>
-  <div class="chips"><span>UP Old Age Pension</span><span>UP Widow Pension</span><span>UP Income Certificate</span><span>UP Ration Card</span></div>
-  <p data-i="sch_p">New schemes arrive as packs, so adding one does not mean rebuilding the app.</p>
+  <p class="eyebrow"><span data-i="sch_eyebrow">Schemes</span></p>
+  <h2 data-i="sch_h">What Sahayak can apply for today</h2>
+  <div class="quad">
+    <article class="scheme">
+      <span class="tile"><svg class="ic"><use href="#i-wallet"/></svg></span>
+      <h3 data-i="sc1h">Old Age Pension</h3>
+      <p data-i="sc1">Rs 1,000 a month, paid straight to the bank account.</p>
+      <span class="tag" data-i="tag_up">Uttar Pradesh</span>
+    </article>
+    <article class="scheme">
+      <span class="tile"><svg class="ic"><use href="#i-heart"/></svg></span>
+      <h3 data-i="sc2h">Widow Pension</h3>
+      <p data-i="sc2">A monthly pension for widows, paid to the bank account.</p>
+      <span class="tag" data-i="tag_up">Uttar Pradesh</span>
+    </article>
+    <article class="scheme">
+      <span class="tile"><svg class="ic"><use href="#i-cert"/></svg></span>
+      <h3 data-i="sc3h">Income Certificate</h3>
+      <p data-i="sc3">The yearly family income proof that pensions and other schemes ask for.</p>
+      <span class="tag" data-i="tag_up">Uttar Pradesh</span>
+    </article>
+    <article class="scheme">
+      <span class="tile"><svg class="ic"><use href="#i-basket"/></svg></span>
+      <h3 data-i="sc4h">Ration Card</h3>
+      <p data-i="sc4">Subsidised rations every month under the National Food Security Act.</p>
+      <span class="tag" data-i="tag_up">Uttar Pradesh</span>
+    </article>
+  </div>
+  <p class="more" data-i="sch_p">New schemes arrive as packs, so adding one does not mean rebuilding the app.</p>
 </section>
 
-<section id="open" class="open">
-  <h2 data-i="open_h">Open source, one command</h2>
-  <p data-i="open_p">The whole stack runs locally with no keys. Features that need a key say so.</p>
-  <div class="code"><code id="cmd">git clone https://github.com/yashdagar/sahayak && cd sahayak && docker compose up</code><button id="copy" type="button" data-i="copy">Copy</button></div>
-  <p class="fine" data-i="open_fine">Flutter, FastAPI, Postgres, Redis. Strict typing and tests on every pull request.</p>
-  <a class="ghost" href="https://github.com/yashdagar/sahayak" rel="noopener">github.com/yashdagar/sahayak</a>
+<section class="oss">
+  <div class="ossbox">
+    <div>
+      <h2 data-i="open_h">Free, and open source</h2>
+      <p data-i="open_p">Every line is public. Read the rules, run it yourself, or help add a scheme.</p>
+    </div>
+    <a class="ghbtn" href="https://github.com/yashdagar/sahayak" rel="noopener"><svg class="ic"><use href="#i-github"/></svg><span data-i="gh_btn">View on GitHub</span></a>
+  </div>
 </section>
 
 <section class="final">
-  <h2 data-i="fin_h">Try it in your own words</h2>
-  <a class="btn big" href="/app/#/welcome" data-i="cta">Open Sahayak</a>
+  <div class="cta">
+    <h2 data-i="fin_h">Try it in your own words</h2>
+    <p data-i="fin_p">बोलिए, फ़ॉर्म हम भरेंगे।</p>
+    <a class="btn big light" href="/app/#/welcome" data-i="cta">Open Sahayak</a>
+  </div>
 </section>
 </main>
 
-<footer><span data-i="foot">Made for the India Runs on Voice hackathon.</span> <a href="/invite/">Invite page</a></footer>
+<footer>
+  <div class="frow">
+    <a class="brand" href="/"><span class="dot"></span>Sahayak</a>
+    <span class="fine" data-i="foot">Made for the India Runs on Voice hackathon.</span>
+    <span class="flinks"><a href="/invite/" data-i="f_invite">Invite page</a><a class="gh" href="https://github.com/yashdagar/sahayak" rel="noopener" aria-label="Sahayak on GitHub"><svg class="ic"><use href="#i-github"/></svg></a></span>
+  </div>
+</footer>
 <script src="landing.js"></script>
 </body>
 </html>
