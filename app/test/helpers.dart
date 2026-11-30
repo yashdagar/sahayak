@@ -67,6 +67,9 @@ class FakePasswordKeeper implements PasswordKeeper {
 }
 
 class FakeAuthApi implements AuthApi {
+  final said = <String>[];
+  bool sayFails = false;
+
   final accounts = <String, (AppUser, String)>{};
   final validRefresh = <String, AppUser>{};
   final loggedOut = <String>[];
@@ -153,6 +156,13 @@ class FakeAuthApi implements AuthApi {
 
   final readings = <Understood>[];
   final understood = <String>[];
+
+  @override
+  Future<String> sayEmail({required String email, required String language}) async {
+    said.add(email);
+    if (sayFails) throw const ApiException(ApiProblem.unreachable);
+    return 'spoken ${email.replaceAll('@', ' at ').replaceAll('.', ' dot ')}';
+  }
 
   @override
   Future<Understood> understand({

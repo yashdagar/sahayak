@@ -76,7 +76,7 @@ void main() {
     await say(tester, mic, 'mera naam kamla devi hai, email kamla at gmail dot com');
     expect(
       speaker.spoken.last,
-      'Your name is Kamla Devi and your email is k a m l a at gmail dot com. Is that right?',
+      'Your name is Kamla Devi and your email is spoken kamla at gmail dot com. Is that right?',
     );
     await say(tester, mic, 'haan');
 
@@ -92,7 +92,8 @@ void main() {
     await say(tester, mic, 'haan');
     expect(speaker.spoken.last, 'Now say your email, like kamla at gmail dot com.');
     await say(tester, mic, 'kamla at gmail dot com');
-    expect(speaker.spoken.last, 'Your email is k a m l a at gmail dot com. Is that right?');
+    expect(speaker.spoken.last, 'Your email is spoken kamla at gmail dot com. Is that right?');
+    expect(api.said, ['kamla@gmail.com']);
     await say(tester, mic, 'haan');
     expect(speaker.spoken.last, startsWith('Shall I make a safe password for you?'));
     await say(tester, mic, 'haan');
@@ -120,5 +121,19 @@ void main() {
     expect(keeper.kept, [
       (email: 'kamla@gmail.com', password: api.accounts['kamla@gmail.com']!.$2),
     ]);
+  });
+
+  testWidgets('an email is spelled out letter by letter when the server cannot break it down', (
+    tester,
+  ) async {
+    final (api, mic, speaker) = await openSignup(tester);
+    api.sayFails = true;
+
+    await tapMic(tester);
+    await say(tester, mic, 'kamla devi');
+    await say(tester, mic, 'haan');
+    await say(tester, mic, 'kamla at gmail dot com');
+
+    expect(speaker.spoken.last, 'Your email is k a m l a at gmail dot com. Is that right?');
   });
 }
