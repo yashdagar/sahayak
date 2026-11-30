@@ -19,6 +19,14 @@ OFFICES: dict[str, Office] = {
     "death_certificate": Office(
         key="death_certificate", en="the gram panchayat or nagar nigam", hi="ग्राम पंचायत या नगर निगम"
     ),
+    "age_certificate": Office(
+        key="age_certificate",
+        en="your school or the medical officer",
+        hi="आपका स्कूल या चिकित्सा अधिकारी",
+    ),
+    "affidavit": Office(
+        key="affidavit", en="a notary or the tehsil office", hi="नोटरी या तहसील कार्यालय"
+    ),
     "land_record": Office(key="land_record", en="the lekhpal", hi="लेखपाल"),
 }
 

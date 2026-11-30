@@ -33,18 +33,22 @@ async def give(t: Talk, filename: str = "scan.jpg") -> None:
         "bank_passbook_first_page": DocType.bank_passbook,
         "income_certificate": DocType.income_certificate,
         "applicant_photo": DocType.photo,
+        "age_certificate": DocType.age_certificate,
+        "no_other_pension_affidavit": DocType.affidavit,
     }[need]
     await t.upload(read_demo(kind, filename, known(t)))
 
 
-def test_a_pension_asks_for_the_papers_a_person_must_bring_not_the_ones_we_make() -> None:
+def test_a_pension_asks_for_every_paper_the_portal_wants_uploaded() -> None:
     keys = [n.key for n in needs_for(OLD_AGE)]
 
     assert keys == [
         "aadhaar_copy",
         "bank_passbook_first_page",
+        "age_certificate",
         "income_certificate",
         "applicant_photo",
+        "no_other_pension_affidavit",
     ]
 
 
@@ -71,7 +75,7 @@ async def test_each_upload_is_received_checked_and_the_next_paper_is_asked() -> 
 
 async def test_every_paper_uploaded_opens_the_form_with_the_ifsc_from_the_passbook() -> None:
     t = await at_papers()
-    for _ in range(4):
+    for _ in range(6):
         await give(t)
 
     assert t.state == "form.ask"

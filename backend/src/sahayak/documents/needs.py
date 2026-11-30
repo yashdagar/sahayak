@@ -12,6 +12,8 @@ KINDS: dict[str, DocType] = {
     "applicant_photo": DocType.photo,
     "head_photo": DocType.photo,
     "family_photo": DocType.photo,
+    "age_certificate": DocType.age_certificate,
+    "no_other_pension_affidavit": DocType.affidavit,
     "pension_pay_slip": DocType.other,
 }
 OUTLINES = {
