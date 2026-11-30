@@ -96,6 +96,7 @@ async def application_document(
     session: SessionDep,
     clock: ClockDep,
     kind: Literal["acknowledgement", "certificate"] = "acknowledgement",
+    lang: pdf.Lang = "hi",
 ) -> Response:
     _, state, filed = await submitted(session, application_id, user.id)
     snapshot = flow.snapshot(state)
@@ -105,9 +106,9 @@ async def application_document(
         if not timeline_ready(timeline, state.scheme_id):
             return JSONResponse({"code": "not_available"}, status_code=404)
         last = next(s for s in timeline.steps if s.key == "first_payment")
-        body = pdf.certificate(snapshot, last.at or when)
+        body = pdf.certificate(snapshot, last.at or when, lang)
     else:
-        body = pdf.acknowledgement(snapshot, when)
+        body = pdf.acknowledgement(snapshot, when, lang)
     return Response(
         body,
         media_type="application/pdf",
@@ -147,10 +148,11 @@ async def grievance_pdf(
     user: CurrentUser,
     session: SessionDep,
     clock: ClockDep,
+    lang: pdf.Lang = "hi",
 ) -> Response:
     _, state, filed = await submitted(session, application_id, user.id)
     letter = grievance_letter(state, filed, body)
-    document = pdf.grievance(letter.letter_hi, letter.letter_en, letter.reference, clock())
+    document = pdf.grievance(letter.letter_hi, letter.letter_en, letter.reference, clock(), lang)
     return Response(
         document,
         media_type="application/pdf",
@@ -184,7 +186,11 @@ def documents_for(scheme_id: str) -> list[tuple[str, str, bool, str, str]]:
 
 @conversation_router.get("/printable", response_model=None)
 async def printable_form(
-    conversation_id: str, user: CurrentUser, session: SessionDep, clock: ClockDep
+    conversation_id: str,
+    user: CurrentUser,
+    session: SessionDep,
+    clock: ClockDep,
+    lang: pdf.Lang = "hi",
 ) -> Response:
     await owned_conversation(session, conversation_id, user.id)
     row = await session.scalar(
@@ -204,6 +210,7 @@ async def printable_form(
         documents_for(state.scheme_id),
         ("पोर्टल अभी नहीं खुल रहा।", "The portal could not be reached."),
         clock(),
+        lang,
     )
     return Response(
         body,
