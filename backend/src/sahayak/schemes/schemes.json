@@ -177,6 +177,13 @@
     "made_by_sahayak": false
    },
    {
+    "key": "age_certificate",
+    "label_en": "Age certificate (school record or medical officer)",
+    "label_hi": "आयु प्रमाण पत्र (स्कूल रिकॉर्ड या चिकित्सा अधिकारी)",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
     "key": "income_certificate",
     "label_en": "Income certificate",
     "label_hi": "आय प्रमाण पत्र",
@@ -195,7 +202,7 @@
     "label_en": "Affidavit that no other government pension is paid",
     "label_hi": "कोई दूसरी सरकारी पेंशन न मिलने का शपथ पत्र",
     "required": true,
-    "made_by_sahayak": true
+    "made_by_sahayak": false
    }
   ],
   "nicknames": [
@@ -248,6 +255,13 @@
     "made_by_sahayak": false
    },
    {
+    "key": "age_certificate",
+    "label_en": "Age certificate (school record or medical officer)",
+    "label_hi": "आयु प्रमाण पत्र (स्कूल रिकॉर्ड या चिकित्सा अधिकारी)",
+    "required": true,
+    "made_by_sahayak": false
+   },
+   {
     "key": "income_certificate",
     "label_en": "Income certificate",
     "label_hi": "आय प्रमाण पत्र",
@@ -273,7 +287,7 @@
     "label_en": "Affidavit that no other government pension is paid",
     "label_hi": "कोई दूसरी सरकारी पेंशन न मिलने का शपथ पत्र",
     "required": true,
-    "made_by_sahayak": true
+    "made_by_sahayak": false
    }
   ],
   "nicknames": [

@@ -13,6 +13,14 @@ HINTS: dict[DocType, tuple[str, ...]] = {
         "वार्षिक आय",
     ),
     DocType.ration_card: ("ration card", "राशन कार्ड", "antyodaya", "अंत्योदय", "पात्र गृहस्थी"),
+    DocType.age_certificate: (
+        "age certificate",
+        "date of birth",
+        "जन्म प्रमाण",
+        "आयु प्रमाण",
+        "birth certificate",
+    ),
+    DocType.affidavit: ("affidavit", "शपथ पत्र", "शपथपत्र"),
     DocType.death_certificate: ("death certificate", "मृत्यु प्रमाण", "मृत्यु प्रमाणपत्र"),
 }
 
