@@ -11,6 +11,8 @@ class DocType(StrEnum):
     ration_card = "ration_card"
     death_certificate = "death_certificate"
     photo = "photo"
+    age_certificate = "age_certificate"
+    affidavit = "affidavit"
     other = "other"
     unknown = "unknown"
 
