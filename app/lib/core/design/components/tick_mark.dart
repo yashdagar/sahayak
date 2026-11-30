@@ -13,7 +13,7 @@ class TickMark extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: animate ? 0 : 1, end: 1),
+      tween: Tween(begin: animate && !MediaQuery.disableAnimationsOf(context) ? 0 : 1, end: 1),
       duration: const Duration(milliseconds: 520),
       curve: Curves.easeOutCubic,
       builder: (context, t, _) => CustomPaint(painter: _TickPainter(t, color)),
