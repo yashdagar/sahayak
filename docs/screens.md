@@ -26,8 +26,21 @@ Every screen of the app at phone width (390 x 844), captured from the running Do
 
 | | | |
 |---|---|---|
-| ![Application](screens/en-application.jpg) | ![Receipt](screens/en-application-detail.jpg) | ![My applications](screens/en-applications.jpg) |
-| **Your application**: every field fills in with a tick, then a spoken consent | **Receipt**: application number, hear it again, copy it, print or save, open the official portal | **My applications**: filled-in and submitted, with the reference |
+| ![Application](screens/en-application.jpg) | ![My applications](screens/en-applications.jpg) |
+| **Your application**: every field fills in with a tick, then a spoken consent | **My applications**: filled-in and submitted, with the reference |
+
+## Track and complain
+
+| | | | |
+|---|---|---|---|
+| ![Application submitted](screens/en-application-detail.jpg) | ![Application submitted, lower half](screens/en-application-detail-end.jpg) | ![Complaint](screens/en-complaint.jpg) | ![Complaint letter](screens/en-complaint-letter.jpg) |
+| **Application submitted**: the number, hear it again, copy it, print or save, and where it stands as a timeline | **Next steps**: download the acknowledgement, write a complaint, open the official portal, see what was sent | **Complaint**: pick what went wrong and add a note | **Letter**: a ready complaint letter with its own number, to copy or download |
+
+The same four screens in Hindi:
+
+| | | | |
+|---|---|---|---|
+| ![Application submitted](screens/hi-application-detail.jpg) | ![Next steps](screens/hi-application-detail-end.jpg) | ![Complaint](screens/hi-complaint.jpg) | ![Letter](screens/hi-complaint-letter.jpg) |
 
 ## You
 
@@ -43,6 +56,20 @@ Every screen of the app at phone width (390 x 844), captured from the running Do
 
 More Hindi captures: [language](screens/hi-language.jpg), [sign up](screens/hi-signup.jpg), [forgot password](screens/hi-forgot-password.jpg), [home](screens/hi-home.jpg), [schemes](screens/hi-schemes.jpg), [details](screens/hi-profile-details.jpg), [application](screens/hi-application.jpg), [receipt](screens/hi-receipt.jpg).
 
+## Website
+
+The landing page at `/` and the invite page at `/invite/`. The app lives at `/app/`.
+
+| | |
+|---|---|
+| ![Landing page](screens/landing-desktop.jpg) | ![Landing page in Hindi](screens/landing-desktop-hi.jpg) |
+| **Landing page**: the pitch, how it works, trust, schemes | **Landing page in Hindi**: one tap on the language button |
+
+| | |
+|---|---|
+| ![Landing page on a phone](screens/landing-mobile.jpg) | ![Invite page](screens/invite.jpg) |
+| **On a phone**: the same page, one column | **Invite page**: what a relative opens from a shared link |
+
 ## Try it
 
-Live: https://sahayak-voice.netlify.app. Locally: `docker compose up --build`, then http://localhost:3000. Demo accounts are in the [README](../README.md#run-it-locally).
+Live: https://sahayak-voice.netlify.app. Locally: `docker compose up --build`, then http://localhost:3000 for the landing page and http://localhost:3000/app/ for the app. Demo accounts are in the [README](../README.md#run-it-locally).
