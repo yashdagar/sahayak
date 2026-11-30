@@ -12,7 +12,11 @@ import '../../../core/design/components/inline_message.dart';
 import '../../../core/design/components/page_scaffold.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/language/language.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../conversation/application/conversation_controller.dart';
+import '../../voice/application/voice_controller.dart';
+import '../../voice/presentation/voice_panel.dart';
 import '../application/application_controller.dart';
 import '../data/application_models.dart';
 import 'application_parts.dart';
@@ -205,12 +209,53 @@ class _QuestionState extends ConsumerState<_Question> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
+      if (!mounted) return;
+      _focus.requestFocus();
+      unawaited(_ask());
     });
+  }
+
+  Future<void> _ask() async {
+    final hindi = Localizations.localeOf(context).languageCode == 'hi';
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    final speaker = ref.read(speakerProvider);
+    final said = AppLocalizations.of(context).applicationAsk(widget.field.label(hindi: hindi));
+    await speaker.speak(said, language: language.speechLocale);
+    if (!mounted || !ref.read(handsFreeProvider)) return;
+    final voice = ref.read(voiceControllerProvider.notifier);
+    if (ref.read(voiceControllerProvider).canListen) await voice.startListening();
+  }
+
+  void _heard(VoiceState? previous, VoiceState next) {
+    if (next.phase != VoicePhase.processing || previous?.phase == VoicePhase.processing) return;
+    final words = next.heard?.transcript?.trim() ?? '';
+    ref.read(voiceControllerProvider.notifier).finishProcessing();
+    if (words.isEmpty || widget.saving) return;
+    final l = AppLocalizations.of(context);
+    final field = widget.field;
+    switch (field.kind) {
+      case 'choice':
+        final said = words.toLowerCase();
+        final match = field.choices.where(
+          (c) =>
+              said.contains(c.toLowerCase()) ||
+              said.contains(choiceLabel(field.id, c, l).toLowerCase()),
+        );
+        if (match.isNotEmpty) unawaited(_save(match.first));
+      case 'date':
+        final parts = RegExp(r'(\d{1,2})\D+(\d{1,2})\D+(\d{4})').firstMatch(words);
+        if (parts == null) return;
+        String two(String n) => n.padLeft(2, '0');
+        unawaited(_save('${parts[3]}-${two(parts[2]!)}-${two(parts[1]!)}'));
+      default:
+        _text.text = words;
+        unawaited(_save(_typed(words)));
+    }
   }
 
   @override
   void dispose() {
+    unawaited(ref.read(speakerProvider).stop());
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -248,6 +293,7 @@ class _QuestionState extends ConsumerState<_Question> {
     final hindi = Localizations.localeOf(context).languageCode == 'hi';
     final field = widget.field;
     final label = field.label(hindi: hindi);
+    ref.listen(voiceControllerProvider, _heard);
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.sm),
       padding: const EdgeInsets.all(AppSpace.md),
@@ -261,6 +307,9 @@ class _QuestionState extends ConsumerState<_Question> {
         children: [
           Semantics(liveRegion: true, child: Text(l.applicationAsk(label), style: AppText.heading)),
           const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.sm),
+          const VoicePanel(compact: true, paused: false),
+          const SizedBox(height: AppSpace.sm),
           ...switch (field.kind) {
             'choice' => [
               for (final choice in field.choices)
