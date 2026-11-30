@@ -102,10 +102,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: crazy-max/ghaction-github-runtime@v3
       - name: Start without a .env file
         run: |
           test ! -f .env
-          docker compose up -d --build --wait
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build --wait
       - name: Web and API respond on port 3000
         run: |
           curl -fsS http://localhost:3000 | grep -q "<title>Sahayak: speak"
