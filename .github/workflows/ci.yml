@@ -93,6 +93,13 @@ jobs:
         run: flutter analyze
       - name: Tests
         run: flutter test
+      - name: Build the web app once for the compose check
+        run: flutter build web --release --no-web-resources-cdn --base-href /app/
+      - uses: actions/upload-artifact@v5
+        with:
+          name: web-build
+          path: app/build/web
+          retention-days: 1
 
   compose:
     needs: [changes, backend, app]
@@ -104,6 +111,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
       - uses: crazy-max/ghaction-github-runtime@v3
+      - name: Take the web build from the app job
+        if: needs.app.result == 'success'
+        uses: actions/download-artifact@v5
+        with:
+          name: web-build
+          path: web-prebuilt
+      - name: Choose how the web image is built
+        run: |
+          mkdir -p web-prebuilt
+          if [ -f web-prebuilt/index.html ]; then echo WEB_BUILD=prebuilt >> "$GITHUB_ENV"; else echo WEB_BUILD=source >> "$GITHUB_ENV"; fi
       - name: Start without a .env file
         run: |
           test ! -f .env
