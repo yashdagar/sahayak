@@ -7,6 +7,7 @@ import '../../../core/connectivity/connectivity_controller.dart';
 import '../../../core/network/session_store.dart';
 import '../data/auth_api.dart';
 import '../data/auth_models.dart';
+import '../data/password_keeper.dart';
 
 final authApiProvider = Provider<AuthApi>((ref) => HttpAuthApi(apiBaseUrl()));
 
@@ -47,11 +48,30 @@ class AuthController extends AsyncNotifier<Session?> {
     return reachable.future.whenComplete(subscription.close);
   }
 
-  Future<void> login({required String email, required String password}) =>
-      _signIn(() => _api.login(email: email.trim(), password: password));
+  Future<void> login({
+    required String email,
+    required String password,
+    bool remember = true,
+  }) async {
+    await _signIn(() => _api.login(email: email.trim(), password: password));
+    if (remember) _remember(email, password);
+  }
 
-  Future<void> signup({required String name, required String email, required String password}) =>
-      _signIn(() => _api.signup(name: name.trim(), email: email.trim(), password: password));
+  Future<void> signup({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    await _signIn(() => _api.signup(name: name.trim(), email: email.trim(), password: password));
+    _remember(email, password);
+  }
+
+  void _remember(String email, String password) {
+    final name = state.value?.user.name ?? '';
+    unawaited(
+      ref.read(passwordKeeperProvider).keep(email: email.trim(), password: password, name: name),
+    );
+  }
 
   Future<void> resetPassword({required String token, required String password}) =>
       _signIn(() => _api.resetPassword(token: token, password: password));
