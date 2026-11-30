@@ -15,6 +15,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/language/language.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../conversation/application/conversation_controller.dart';
+import '../../conversation/presentation/conversation_view.dart' show HeardLine;
 import '../../voice/application/voice_controller.dart';
 import '../../voice/presentation/voice_panel.dart';
 import '../application/application_controller.dart';
@@ -87,7 +88,9 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
             icon: const AppIcon(Glyph.delete),
           ),
       ],
-      bottom: open && form.status == ApplicationStatus.review
+      bottom: open && form.status == ApplicationStatus.collecting
+          ? const _VoiceBar()
+          : open && form.status == ApplicationStatus.review
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -194,6 +197,29 @@ class _Review extends StatelessWidget {
 
 const _numberKinds = {'number', 'phone', 'account'};
 
+final _yes = RegExp(
+  r'\b(yes|yeah|ok|okay|sahi|theek|thik|haan|han|ha|correct)\b|हाँ|हां|सही|ठीक|जी',
+);
+final _no = RegExp(r'\b(no|nahi|nahin|galat|wrong)\b|नहीं|ना\b|गलत');
+
+class _VoiceBar extends ConsumerWidget {
+  const _VoiceBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final voice = ref.watch(voiceControllerProvider);
+    final listening = voice.phase == VoicePhase.listening;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (listening) HeardLine(text: voice.partial, live: true, level: voice.level),
+        const VoicePanel(compact: true, paused: false),
+      ],
+    );
+  }
+}
+
 class _Question extends ConsumerStatefulWidget {
   const _Question({super.key, required this.field, required this.saving});
 
@@ -207,6 +233,9 @@ class _Question extends ConsumerStatefulWidget {
 class _QuestionState extends ConsumerState<_Question> {
   final _text = TextEditingController();
   final _focus = FocusNode();
+  String? _said;
+  Object? _pending;
+  String _pendingText = '';
 
   @override
   void initState() {
@@ -230,39 +259,81 @@ class _QuestionState extends ConsumerState<_Question> {
     if (ref.read(voiceControllerProvider).canListen) await voice.startListening();
   }
 
+  Future<void> _tell(String text) async {
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    await ref.read(speakerProvider).speak(text, language: language.speechLocale);
+  }
+
   void _heard(VoiceState? previous, VoiceState next) {
     if (next.phase != VoicePhase.processing || previous?.phase == VoicePhase.processing) return;
     final words = next.heard?.transcript?.trim() ?? '';
     ref.read(voiceControllerProvider.notifier).finishProcessing();
     if (words.isEmpty || widget.saving) return;
     final l = AppLocalizations.of(context);
+    final said = words.toLowerCase();
+    if (_pending != null) {
+      if (_yes.hasMatch(said) && !_no.hasMatch(said)) {
+        unawaited(_confirm());
+      } else if (_no.hasMatch(said)) {
+        unawaited(_again());
+      }
+      return;
+    }
     final field = widget.field;
+    Object? value;
+    var shown = words;
     switch (field.kind) {
       case 'choice':
-        final said = words.toLowerCase();
         final match = field.choices.where(
           (c) =>
               said.contains(c.toLowerCase()) ||
               said.contains(choiceLabel(field.id, c, l).toLowerCase()),
         );
-        if (match.isNotEmpty) unawaited(_save(match.first));
+        if (match.isEmpty) {
+          unawaited(_tell(l.applicationAsk(field.label(hindi: _hindi))));
+          return;
+        }
+        value = match.first;
+        shown = choiceLabel(field.id, match.first, l);
       case 'date':
         final date = spokenDate(words, DateTime.now());
         if (date == null) {
           unawaited(_retryDate());
           return;
         }
-        unawaited(_save(date));
+        value = date;
+        shown = date.split('-').reversed.join('-');
       default:
-        _text.text = words;
-        unawaited(_save(_typed(words)));
+        value = _typed(words);
     }
+    setState(() {
+      _said = words;
+      _pending = value;
+      _pendingText = shown;
+    });
+    unawaited(_tell(l.applicationHeard(shown)));
   }
 
-  Future<void> _retryDate() async {
-    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
-    final said = AppLocalizations.of(context).applicationDateRetry;
-    await ref.read(speakerProvider).speak(said, language: language.speechLocale);
+  Future<void> _retryDate() => _tell(AppLocalizations.of(context).applicationDateRetry);
+
+  bool get _hindi => Localizations.localeOf(context).languageCode == 'hi';
+
+  Future<void> _confirm() async {
+    final value = _pending;
+    if (value == null) return;
+    setState(() {
+      _pending = null;
+      _said = null;
+    });
+    await _save(value);
+  }
+
+  Future<void> _again() async {
+    setState(() {
+      _pending = null;
+      _said = null;
+    });
+    await _ask();
   }
 
   @override
@@ -321,46 +392,57 @@ class _QuestionState extends ConsumerState<_Question> {
         children: [
           Semantics(liveRegion: true, child: Text(l.applicationAsk(label), style: AppText.heading)),
           const SizedBox(height: AppSpace.md),
-          const SizedBox(height: AppSpace.sm),
-          const VoicePanel(compact: true, paused: false),
-          const SizedBox(height: AppSpace.sm),
-          ...switch (field.kind) {
-            'choice' => [
-              for (final choice in field.choices)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.xs),
-                  child: AppButton.secondary(
-                    label: choiceLabel(field.id, choice, l),
-                    onPressed: widget.saving ? null : () => _save(choice),
+          if (_pending != null && _said != null) ...[
+            HeardLine(text: _said!),
+            const SizedBox(height: AppSpace.sm),
+            Semantics(
+              liveRegion: true,
+              child: Text(l.applicationHeard(_pendingText), style: AppText.bodyStrong),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            AppButton(label: l.applicationRight, loading: widget.saving, onPressed: _confirm),
+            const SizedBox(height: AppSpace.xs),
+            AppButton.secondary(label: l.applicationWrong, onPressed: _again),
+          ] else
+            const SizedBox(height: AppSpace.sm),
+          if (_pending == null)
+            ...switch (field.kind) {
+              'choice' => [
+                for (final choice in field.choices)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.xs),
+                    child: AppButton.secondary(
+                      label: choiceLabel(field.id, choice, l),
+                      onPressed: widget.saving ? null : () => _save(choice),
+                    ),
                   ),
+              ],
+              'date' => [
+                AppButton(
+                  label: l.applicationPickDate,
+                  icon: Glyph.calendar,
+                  loading: widget.saving,
+                  onPressed: _pickDate,
                 ),
-            ],
-            'date' => [
-              AppButton(
-                label: l.applicationPickDate,
-                icon: Glyph.calendar,
-                loading: widget.saving,
-                onPressed: _pickDate,
-              ),
-            ],
-            _ => [
-              AppTextField(
-                label: label,
-                hint: l.applicationTypeHere,
-                controller: _text,
-                focusNode: _focus,
-                keyboardType: _numberKinds.contains(field.kind) ? TextInputType.number : null,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (v) => _save(_typed(v)),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              AppButton(
-                label: l.applicationSave,
-                loading: widget.saving,
-                onPressed: () => _save(_typed(_text.text)),
-              ),
-            ],
-          },
+              ],
+              _ => [
+                AppTextField(
+                  label: label,
+                  hint: l.applicationTypeHere,
+                  controller: _text,
+                  focusNode: _focus,
+                  keyboardType: _numberKinds.contains(field.kind) ? TextInputType.number : null,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (v) => _save(_typed(v)),
+                ),
+                const SizedBox(height: AppSpace.sm),
+                AppButton(
+                  label: l.applicationSave,
+                  loading: widget.saving,
+                  onPressed: () => _save(_typed(_text.text)),
+                ),
+              ],
+            },
         ],
       ),
     );
