@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../assets.dart';
 import '../theme.dart';
 import '../tokens.dart';
-import 'app_lottie.dart';
 import 'app_icon.dart';
 
 class Fact {
@@ -177,22 +176,24 @@ class SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: onTap != null,
-    child: Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: accent ? AppColors.success : AppColors.border),
+        boxShadow: AppShadow.soft,
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.sm, AppSpace.sm),
-          child: Row(
-            children: [
-              if (animation case final a?)
-                AppLottie(a, size: 44)
-              else
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: accent ? AppColors.success : AppColors.border),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.sm, AppSpace.sm),
+            child: Row(
+              children: [
                 Container(
                   width: 44,
                   height: 44,
@@ -201,28 +202,33 @@ class SummaryCard extends StatelessWidget {
                     color: accent ? AppColors.successSoft : AppColors.accentSoft,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: AppIcon(icon, size: 28),
+                  child: AppIcon(
+                    animation == null ? icon : glyphFor(animation!),
+                    size: 28,
+                    tint: accent ? const Color(0xFF14412A) : const Color(0xFF4A2F06),
+                  ),
                 ),
-              const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title, style: AppText.bodyStrong),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        style: AppText.caption,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    if (child != null) ...[const SizedBox(height: AppSpace.xs), child!],
-                  ],
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title, style: AppText.bodyStrong),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: AppText.caption,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      if (child != null) ...[const SizedBox(height: AppSpace.xs), child!],
+                    ],
+                  ),
                 ),
-              ),
-              if (onTap != null) const AppIcon(Glyph.chevronRight),
-            ],
+                if (onTap != null) const AppIcon(Glyph.chevronRight),
+              ],
+            ),
           ),
         ),
       ),
@@ -262,7 +268,7 @@ class _FoldSectionState extends State<FoldSection> {
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () => setState(() => _open = !_open),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
             child: Row(
               children: [
                 Expanded(child: Text(widget.title, style: AppText.label)),
@@ -343,7 +349,7 @@ class ActionList extends StatelessWidget {
                         child: AppIcon(
                           item.icon,
                           size: 26,
-                          tint: item.danger ? AppColors.danger : null,
+                          tint: item.danger ? AppColors.danger : const Color(0xFF4A2F06),
                         ),
                       ),
                       const SizedBox(width: AppSpace.md),

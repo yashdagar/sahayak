@@ -149,17 +149,18 @@ class _Avatar extends StatelessWidget {
   final bool speaking;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: AppMotion.base,
+    width: 44,
+    height: 44,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       color: speaking ? AppColors.ink : AppColors.accentSoft,
     ),
     alignment: Alignment.center,
     child: speaking
-        ? const WaveMark(size: 22, level: 0.5)
-        : const AppIcon(Glyph.sparkles, size: 26),
+        ? const SoundBars(size: 20, color: AppColors.onInk)
+        : const WaveMark(size: 24, level: 0.5, color: Color(0xFF4A2F06)),
   );
 }
 

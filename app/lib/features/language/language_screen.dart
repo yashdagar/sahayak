@@ -16,6 +16,7 @@ import '../conversation/application/conversation_controller.dart';
 import '../voice/application/voice_controller.dart';
 import '../voice/presentation/voice_panel.dart';
 import '../../core/design/components/app_icon.dart';
+import '../../core/design/components/tick_mark.dart';
 
 class LanguageScreen extends ConsumerStatefulWidget {
   const LanguageScreen({super.key});
@@ -181,10 +182,10 @@ class _LanguageTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                AppIcon(
-                  selected ? Glyph.checkCircle : Glyph.arrowForward,
-                  tint: selected ? null : AppColors.textTertiary,
-                ),
+                if (selected)
+                  const TickMark()
+                else
+                  const AppIcon(Glyph.arrowForward, tint: AppColors.textTertiary),
               ],
             ),
           ),
