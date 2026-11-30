@@ -18,6 +18,7 @@ import '../../conversation/application/conversation_controller.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/presentation/voice_panel.dart';
 import '../application/application_controller.dart';
+import '../data/spoken_date.dart';
 import '../data/application_models.dart';
 import 'application_parts.dart';
 import '../../../core/design/components/app_icon.dart';
@@ -246,14 +247,22 @@ class _QuestionState extends ConsumerState<_Question> {
         );
         if (match.isNotEmpty) unawaited(_save(match.first));
       case 'date':
-        final parts = RegExp(r'(\d{1,2})\D+(\d{1,2})\D+(\d{4})').firstMatch(words);
-        if (parts == null) return;
-        String two(String n) => n.padLeft(2, '0');
-        unawaited(_save('${parts[3]}-${two(parts[2]!)}-${two(parts[1]!)}'));
+        final date = spokenDate(words, DateTime.now());
+        if (date == null) {
+          unawaited(_retryDate());
+          return;
+        }
+        unawaited(_save(date));
       default:
         _text.text = words;
         unawaited(_save(_typed(words)));
     }
+  }
+
+  Future<void> _retryDate() async {
+    final language = ref.read(languageControllerProvider) ?? AppLanguage.hi;
+    final said = AppLocalizations.of(context).applicationDateRetry;
+    await ref.read(speakerProvider).speak(said, language: language.speechLocale);
   }
 
   @override

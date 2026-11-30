@@ -260,6 +260,7 @@
   },
   "applicationSave": "Save and continue",
   "applicationTypeHere": "Type here",
+  "applicationDateRetry": "I did not catch the date. Please say it like 15 March 1962, or tap Pick a date.",
   "applicationPickDate": "Pick a date",
   "applicationAtPortal": "Given at the office or on the portal",
   "applicationAtPortalNote": "Sahayak never asks for your Aadhaar. You give it at the office or on the portal.",
