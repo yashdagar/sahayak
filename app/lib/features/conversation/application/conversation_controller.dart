@@ -141,6 +141,15 @@ final conversationApiProvider = Provider<ConversationApi>(
   (ref) => HttpConversationApi(apiBaseUrl()),
 );
 
+final formVoiceProvider = NotifierProvider<FormVoice, bool>(FormVoice.new);
+
+class FormVoice extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set({required bool on}) => state = on;
+}
+
 final speakerProvider = Provider<Speaker>((ref) {
   final speaker = SarvamSpeaker(ref.watch(speechApiProvider));
   ref.onDispose(speaker.stop);
@@ -468,6 +477,7 @@ class ConversationController extends Notifier<ConversationState> {
 
   void _onVoice(VoiceState? previous, VoiceState next) {
     if (ref.read(authControllerProvider).value == null) return;
+    if (ref.read(formVoiceProvider)) return;
     if (next.phase == VoicePhase.listening && previous?.phase != VoicePhase.listening) {
       state = state.copyWith(handsFree: true);
       unawaited(_stopSpeaking());

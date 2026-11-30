@@ -112,6 +112,8 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
         else if (!open)
           _Closed(form: form)
         else ...[
+          const Center(child: AppLottie(AppAnimation.formFill, size: 112)),
+          const SizedBox(height: AppSpace.sm),
           FormProgress(form: form),
           const SizedBox(height: AppSpace.md),
           if (form.status == ApplicationStatus.review)
@@ -211,6 +213,7 @@ class _QuestionState extends ConsumerState<_Question> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _focus.requestFocus();
+      ref.read(formVoiceProvider.notifier).set(on: true);
       unawaited(_ask());
     });
   }
@@ -255,6 +258,8 @@ class _QuestionState extends ConsumerState<_Question> {
 
   @override
   void dispose() {
+    final voice = ref.read(formVoiceProvider.notifier);
+    Future.microtask(() => voice.set(on: false));
     unawaited(ref.read(speakerProvider).stop());
     _text.dispose();
     _focus.dispose();
