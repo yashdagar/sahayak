@@ -55,7 +55,11 @@ The blocker is literacy, the exact skill every form demands. A translated screen
 ## Screens
 
 <p align="center">
-<img src="docs/screens/en-welcome.jpg" width="150"> <img src="docs/screens/en-home.jpg" width="150"> <img src="docs/screens/en-profile.jpg" width="150"> <img src="docs/screens/en-application-detail.jpg" width="150"> <img src="docs/screens/en-applications.jpg" width="150">
+<img src="docs/screens/en-welcome.jpg" width="150"> <img src="docs/screens/en-home.jpg" width="150"> <img src="docs/screens/en-profile.jpg" width="150"> <img src="docs/screens/en-application-detail.jpg" width="150"> <img src="docs/screens/en-applications.jpg" width="150"> <img src="docs/screens/en-complaint-letter.jpg" width="150">
+</p>
+
+<p align="center">
+<img src="docs/screens/landing-desktop.jpg" width="640" alt="The landing page">
 </p>
 
 <p align="center">
@@ -76,7 +80,7 @@ One light, warm theme: ink for the main action, saffron as the single accent, a 
 
 ## Status
 
-- **Done:** accounts and security, the design system, every app screen (language, sign up, log in, home, schemes, application with consent, receipt, my applications, profile, your details), voice conversation with Hindi and English, eligibility rules, spoken and typed form filling for the pension and income certificate forms, the printable receipt, Docker Compose, CI, live site.
+- **Done:** accounts and security, the design system, every app screen (language, sign up, log in, home, schemes, application with consent, receipt, my applications, profile, your details), voice conversation with Hindi and English, eligibility rules, spoken and typed form filling for the pension and income certificate forms, the submitted page with a progress timeline, complaint letters, the printable receipt, a pitch landing page with an invite page, Docker Compose, CI, live site.
 - **In progress:** more scheme packs, document reading, portal submission and status tracking, scheme questions, Mem0 memory. The full backlog is [issue #20](https://github.com/yashdagar/sahayak/issues/20).
 
 ## Demo
